@@ -203,6 +203,46 @@ async def clear_session(s: Session = Depends(get_session)):
     return with_drained_events({"cleared": True}, s.engine)
 
 
+def transcript_turns(messages: list[Message]) -> list[dict]:
+    """The user and assistant turns a client shows after a restore or load.
+
+    Tool and system messages are left out, and so is an assistant message
+    that only made tool calls (empty text): a client shows tool steps
+    folded into the answer that follows, so it would render as nothing.
+    """
+    turns = []
+    for m in messages:
+        if m.role not in ("user", "assistant"):
+            continue
+        text = m.text_content()
+        if m.role == "assistant" and not text.strip():
+            continue
+        turn: dict = {"role": m.role, "text": text}
+        attachments = [
+            {"name": getattr(a, "name", "") or "", "kind": a.kind}
+            for a in m.attachments
+        ]
+        if attachments:
+            turn["attachments"] = attachments
+        turns.append(turn)
+    return turns
+
+
+@router.get("/sessions/current/messages")
+async def get_current_messages(s: Session = Depends(get_session)):
+    """The caller's conversation as user and assistant turns.
+
+    After `/sessions/restore` or `/sessions/load/<name>` a client can render
+    the restored conversation instead of only its message count. Internal
+    surface (not `/v1`); the turn shape is `{role, text, attachments?}`.
+    """
+    session = s.engine.session
+    return {
+        "name": session.session_name,
+        "messages": transcript_turns(session.get_messages()),
+    }
+
+
 @router.get("/sessions/last")
 async def get_last_session(s: Session = Depends(get_session)):
     """Get last session state from state file.

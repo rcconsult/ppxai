@@ -41,6 +41,7 @@ GET_ENDPOINTS = [
     "/sessions",
     "/sessions/list",
     "/sessions/last",
+    "/sessions/current/messages",
 ]
 # Filesystem-walking endpoints get headroom: `/files/tree` walks to depth 3,
 # `/files/list` enumerates the tree and `/sessions` opens every candidate

@@ -162,7 +162,8 @@ class TestFileRefCompletion:
     def test_at_sign_fuzzy_matches(self, populated_dir):
         items = complete("@deep", working_dir=str(populated_dir))
         texts = [i["text"] for i in items]
-        assert "@deep.md" in texts
+        # The relative path, not the bare name (tai item 1, 2026-11-29).
+        assert "@subdir/deep.md" in texts
 
     def test_at_sign_no_match(self, populated_dir):
         items = complete("@zzzznonexistent", working_dir=str(populated_dir))

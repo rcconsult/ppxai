@@ -91,9 +91,16 @@ class ContextInjector:
     # Patterns to detect file references
     FILE_PATTERNS = [
         r'@([\w./\-_~]+\.\w+)',               # @/path/file.ext, @./file.ext (explicit reference)
+        r'@"([^"\n]+)"',                      # @"path with spaces/file" (what completion writes for it)
         r'(?:^|\s)([./~][\w./\-_]+\.\w+)',   # ./path/file.ext, ~/file.ext
         r'(?:^|\s)(/[\w./\-_]+\.\w+)',        # /absolute/path/file.ext
     ]
+
+    # `@Makefile`, `@src/LICENSE`: an explicit reference without an
+    # extension. It reads like a mention (`@alice`), so it counts only when
+    # it names a file that exists and isn't a context provider.
+    BARE_AT_PATTERN = r'(?:^|(?<=\s))@([\w./~-]*[\w~-])'
+    CONTEXT_PROVIDER_NAMES = frozenset({"git", "tree", "clipboard", "url"})
 
     # Default bootstrap file aliases (v1.14.0)
     DEFAULT_BOOTSTRAP_FILES = ["AGENTS.md", "CLAUDE.md"]
@@ -372,6 +379,12 @@ class ContextInjector:
         quoted_pattern = r'["\']([^"\']+\.\w+)["\']'
         quoted_matches = re.findall(quoted_pattern, message)
         files.extend(quoted_matches)
+
+        for ref in re.findall(self.BARE_AT_PATTERN, message, re.MULTILINE):
+            if ref in files or ref.lower() in self.CONTEXT_PROVIDER_NAMES:
+                continue
+            if self.resolve_path(ref) is not None:
+                files.append(ref)
 
         return list(set(files))  # dedupe
 
@@ -882,23 +895,27 @@ class ContextInjector:
         files = self.detect_file_references(message)
 
         if self.should_inject(message, files):
+            read: list[str] = []
             for filepath in files:
                 if total_size >= self.MAX_TOTAL_CONTEXT:
                     break
 
                 ctx = self.read_file(filepath)
                 if ctx:
+                    read.append(filepath)
                     # Compute hash and skip if duplicate
                     ctx.hash = compute_content_hash(ctx.content)
                     if ctx.hash not in skip_hashes:
                         injected.append(ctx)
                         total_size += len(ctx.content)
 
-            # Remove @ file references from message (they've been injected)
-            # This prevents the AI from seeing @/path/file.ext and getting confused
-            for filepath in files:
-                # Remove @filepath patterns
-                cleaned_message = re.sub(r'@' + re.escape(filepath) + r'\b', f'`{Path(filepath).name}`', cleaned_message)
+            # Replace the @ references that were read with the file's name,
+            # so the AI doesn't see @/path/file.ext and get confused. Only
+            # those: an @word that named no file (a mention) stays as typed.
+            for filepath in read:
+                name = f'`{Path(filepath).name}`'
+                cleaned_message = cleaned_message.replace(f'@"{filepath}"', name)
+                cleaned_message = re.sub(r'@' + re.escape(filepath) + r'\b', name, cleaned_message)
 
         if not injected:
             return message, []

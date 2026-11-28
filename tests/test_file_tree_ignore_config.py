@@ -42,16 +42,17 @@ class TestGetFileTreeIgnoreDirs:
     """Pure config-layer behavior — no HTTP."""
 
     def test_default_set_matches_legacy_constant(self):
-        # When no override is set, the function returns the same 10
-        # entries the legacy module-level constant had — proves the
-        # promotion to config is behavior-preserving for the default
-        # case (which is every existing user).
+        # When no override is set, the function returns the 10 entries
+        # the legacy module-level constant had, plus `target` — proves
+        # the promotion to config kept the default case (every existing
+        # user) and pins the one deliberate addition.
         from ppxai.config import DEFAULT_FILE_TREE_IGNORE_DIRS
 
         expected = {
             '.git', 'node_modules', '__pycache__',
             '.venv', 'venv', '.tox',
             'dist', 'build', '.eggs', '.mypy_cache',
+            'target',  # added 2026-11-29 for tai's @file completion
         }
         assert set(DEFAULT_FILE_TREE_IGNORE_DIRS) == expected
         # The function may pick up user config — but at the very least

@@ -173,6 +173,7 @@ def get_auto_save_interval() -> int:
 DEFAULT_FILE_TREE_IGNORE_DIRS = [
     '.git', 'node_modules', '__pycache__',
     '.venv', 'venv', '.tox', 'dist', 'build', '.eggs', '.mypy_cache',
+    'target',  # Rust/Maven build output; also skipped by @file completion
 ]
 
 

@@ -50,10 +50,11 @@ All four clients consume the same schema:
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 from typing import Any
 
-from ..config import PROVIDERS, get_provider_config
+from ..config import PROVIDERS, get_file_tree_ignore_dirs, get_provider_config
 
 # Commands that accept path arguments, and what kinds of entries make
 # sense to complete for each.
@@ -66,11 +67,14 @@ _PATH_ARG_COMMANDS: dict[str, dict[str, bool]] = {
     "ls":      {"include_files": True,  "include_dirs": True},
 }
 
-# Directories to skip in @file scanning
-_IGNORE_DIRS = frozenset({
-    ".git", "node_modules", "__pycache__", ".venv", "venv",
-    ".tox", "dist", "build", ".eggs", ".mypy_cache",
-})
+# The @file scan looks at no more than this many files, matched or not, so
+# a query that matches nothing in a huge tree still answers quickly.
+_MAX_SCANNED_FILES = 20_000
+
+# A path made only of these characters is written `@path`; any other path
+# (a space, a quote, a parenthesis) is written `@"path"`. Both forms are
+# what `ContextInjector.FILE_PATTERNS` reads back.
+_PLAIN_AT_PATH = re.compile(r"[\w./~-]+")
 
 # Context-provider shortcuts — handled by ContextInjector, not the
 # filesystem. They appear in the @ dropdown alongside file refs so
@@ -769,6 +773,41 @@ def _last_ws_token(text: str) -> tuple[int, str]:
 # =============================================================================
 
 
+def at_reference(rel_path: str) -> str:
+    """The `@` reference the chat reads back as `rel_path` (forward slashes)."""
+    if _PLAIN_AT_PATH.fullmatch(rel_path):
+        return f"@{rel_path}"
+    return f'@"{rel_path}"'
+
+
+def _matching_files(root: Path, query_lower: str, max_files: int) -> list[tuple[str, str]]:
+    """(name, relative posix path) of files whose name or path contains the query.
+
+    Matches while walking and stops at `max_files` matches, so a folder
+    full of build output can't crowd out the file asked for. Ignored
+    folders (`file_tree.ignore_dirs`, the same list the file tree uses)
+    are pruned, never entered.
+    """
+    ignored = get_file_tree_ignore_dirs()
+    query = query_lower.replace("\\", "/")
+    found: list[tuple[str, str]] = []
+    scanned = 0
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = sorted(d for d in dirnames if d not in ignored)
+        rel_dir = Path(dirpath).relative_to(root).as_posix()
+        for name in sorted(filenames):
+            scanned += 1
+            if scanned > _MAX_SCANNED_FILES:
+                return found
+            rel = name if rel_dir == "." else f"{rel_dir}/{name}"
+            if query and query not in name.lower() and query not in rel.lower():
+                continue
+            found.append((name, rel))
+            if len(found) >= max_files:
+                return found
+    return found
+
+
 def _complete_at_query(
     query: str,
     working_dir: str,
@@ -803,7 +842,7 @@ def _complete_at_query(
 
     # Fast path: skip filesystem scan when the query exclusively matches
     # a context-provider shortcut (e.g. @gi → @git, @tr → @tree). The
-    # rglob("*") is expensive on large repos, network mounts, and
+    # tree walk is expensive on large repos, network mounts, and
     # monorepos — avoid it when the user clearly isn't looking for files.
     # Only scan when: empty query (show everything), no context match
     # (must be a file query), or the query contains path-like characters
@@ -816,33 +855,12 @@ def _complete_at_query(
         and "_" not in query_lower
     )
 
-    # File refs
-    root = Path(working_dir)
-    files: list[tuple[str, str]] = []
-
     if not skip_filesystem:
-        try:
-            for path in root.rglob("*"):
-                if len(files) >= max_files * 2:
-                    break
-                try:
-                    if not path.is_file():
-                        continue
-                    if any(ignored in path.parts for ignored in _IGNORE_DIRS):
-                        continue
-                    rel_path = str(path.relative_to(root))
-                    files.append((path.name, rel_path))
-                except (ValueError, OSError):
-                    pass
-        except (PermissionError, OSError):
-            pass
-
-    for filename, filepath in files[:max_files]:
-        if not query_lower or query_lower in filename.lower() or query_lower in filepath.lower():
+        for filename, rel in _matching_files(Path(working_dir), query_lower, max_files):
             items.append({
-                "text": f"@{filename}",
+                "text": at_reference(rel),
                 "display": filename,
-                "description": filepath,
+                "description": rel,
                 "kind": "file_ref",
                 "replace_start": -replace_len,
             })
