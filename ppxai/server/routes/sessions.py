@@ -232,14 +232,47 @@ def _split_attached_context(text: str) -> tuple[str, list[dict]]:
 
 
 def _turn_text(m: Message) -> str:
-    """A message's text, without placeholders for parts listed as attachments."""
-    if m.attachments and isinstance(m.content, list):
-        return "\n".join(
-            block.get("text", "")
-            for block in m.content
-            if isinstance(block, dict) and block.get("type") == "text"
-        )
-    return m.text_content()
+    """A message's text, without what its attachments put there.
+
+    No `[Image: name]` placeholder for a part listed as an attachment. A
+    file sent with the message (Drop/Attach, /chat's `files`) is merged
+    into the same text block, after the typed prompt, as
+    `<file name="<name>" type="...">` (commands/attach.py
+    build_multimodal_content); the text stops where the first such block
+    for an attached name starts, and the file stays under `attachments`.
+    """
+    if not (m.attachments and isinstance(m.content, list)):
+        return m.text_content()
+    text = "\n".join(
+        block.get("text", "")
+        for block in m.content
+        if isinstance(block, dict) and block.get("type") == "text"
+    )
+    starts = [
+        found.start()
+        for a in m.attachments
+        if getattr(a, "name", "")
+        and (found := re.search(r'(?:\A|\n)<file name="' + re.escape(a.name) + '" type="', text))
+    ]
+    return text[:min(starts)] if starts else text
+
+
+# Prompt-based tool calling stores each tool step as a synthetic pair
+# (engine/chat.py): an assistant "I'll use the X tool." with the call as
+# JSON, then a user "The X tool returned: ..." or "... failed with error:".
+_PROMPT_TOOL_CALL = re.compile(r"I'll use the (\S+) tool\.\n```json\n.*\n```", re.DOTALL)
+
+
+def _is_prompt_tool_step(m: Message, following: Message | None) -> bool:
+    """`m` and `following` are one prompt-mode tool step, not real turns."""
+    if m.role != "assistant" or following is None or following.role != "user":
+        return False
+    call = _PROMPT_TOOL_CALL.fullmatch(m.text_content())
+    if not call:
+        return False
+    reply = following.text_content()
+    tool = call.group(1)
+    return reply.startswith((f"The {tool} tool returned:\n\n", f"The {tool} tool failed with error: "))
 
 
 def transcript_turns(messages: list[Message]) -> list[dict]:
@@ -253,10 +286,22 @@ def transcript_turns(messages: list[Message]) -> list[dict]:
     injected for the model are listed under `attachments` (kind "text")
     instead of their contents. The @ reference itself reads as `name`,
     because the stored message is the one the model got. An attachment
-    is not repeated as an `[Image: name]` placeholder in the text.
+    is not repeated in the text, as an `[Image: name]` placeholder or as
+    the `<file>` block a sent file was inlined as.
+
+    A prompt-mode tool step (the engine's synthetic assistant "I'll use
+    the X tool." + user "The X tool returned: ...") is left out like a
+    native one, so the user's prompt is followed by the final answer.
     """
     turns = []
-    for m in messages:
+    skip_next = False
+    for i, m in enumerate(messages):
+        if skip_next:
+            skip_next = False
+            continue
+        if _is_prompt_tool_step(m, messages[i + 1] if i + 1 < len(messages) else None):
+            skip_next = True
+            continue
         if m.role not in ("user", "assistant"):
             continue
         text = _turn_text(m)

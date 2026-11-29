@@ -10,12 +10,15 @@ answer that follows, so it would render as nothing).
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from ppxai.commands.attach import PendingFile, build_multimodal_content
 from ppxai.engine.context import ContextInjector
 from ppxai.engine.types import ImageAttachmentRef, Message
 from ppxai.server.routes import sessions as sessions_route
@@ -137,6 +140,75 @@ def test_an_injected_source_is_named_on_any_host(source, name):
     stored = f"hi\n\n---\n**Attached context:**\n\n**`{source}`** (2 B):\n```text\nok\n```\n"
     turn = sessions_route.transcript_turns([Message(role="user", content=stored)])[0]
     assert turn == {"role": "user", "text": "hi", "attachments": [{"name": name, "kind": "text"}]}
+
+
+def _sent_with_files(text, files):
+    """The user message as the file-attach pipeline stores it."""
+    pending = [
+        PendingFile(name=n, path=n, media_type="text/plain", size=len(d), kind="text", data=d)
+        for n, d in files
+    ]
+    parts, refs = build_multimodal_content(text, pending)
+    return Message(role="user", content=parts, attachments=refs)
+
+
+def test_a_file_sent_with_the_message_is_listed_not_shown():
+    """popos-tai: a Drop/Attach text file came back as its whole <file> block."""
+    msg = _sent_with_files("count the words", [("lines.txt", b"one two three\n")])
+    assert '<file name="lines.txt"' in msg.text_content()  # what is stored
+    turn = sessions_route.transcript_turns([msg])[0]
+    assert turn == {
+        "role": "user", "text": "count the words",
+        "attachments": [{"name": "lines.txt", "kind": "text"}],
+    }
+
+
+def test_several_sent_files_and_no_typed_text():
+    msg = _sent_with_files("", [("a.txt", b"<file name=\"x\">\n"), ("b.md", b"# b\n")])
+    turn = sessions_route.transcript_turns([msg])[0]
+    assert turn["text"] == ""
+    assert [a["name"] for a in turn["attachments"]] == ["a.txt", "b.md"]
+
+
+def _prompt_tool_step(tool, reply):
+    """The synthetic pair engine/chat.py stores for a prompt-mode tool call."""
+    call = {"tool": tool, "arguments": {"filepath": "ws-note.txt"}}
+    return [
+        Message(role="assistant", content=f"I'll use the {tool} tool.\n```json\n{json.dumps(call, indent=2)}\n```"),
+        Message(role="user", content=reply),
+    ]
+
+
+@pytest.mark.parametrize("reply", [
+    "The display_file tool returned:\n\nOpening /w/ws-note.txt in viewer\n\nNow respond to the user based on this result.",
+    "The display_file tool failed with error: no such file\n\nPlease provide an answer without using that tool, or try a different approach.",
+])
+def test_a_prompt_mode_tool_step_is_left_out(reply):
+    """popos-tai: the engine's synthetic tool pair came back as two turns."""
+    turns = sessions_route.transcript_turns([
+        Message(role="user", content="show ws-note.txt"),
+        *_prompt_tool_step("display_file", reply),
+        Message(role="assistant", content="done"),
+    ])
+    assert turns == [
+        {"role": "user", "text": "show ws-note.txt"},
+        {"role": "assistant", "text": "done"},
+    ]
+
+
+def test_a_lookalike_without_its_reply_is_kept():
+    """Only the exact pair is a tool step; a lone lookalike stays a turn."""
+    step = _prompt_tool_step("display_file", "The other_tool tool returned:\n\nx")
+    assert len(sessions_route.transcript_turns(step)) == 2
+    assert len(sessions_route.transcript_turns(step[:1])) == 1
+
+
+def test_the_engine_still_writes_the_pair_the_route_recognises():
+    """If chat.py changes the synthetic wording, this route must follow."""
+    src = (Path(__file__).resolve().parents[1] / "ppxai" / "engine" / "chat.py").read_text(encoding="utf-8")
+    assert 'f"I\'ll use the {tool_name} tool.\\n```json\\n{json.dumps(tc, indent=2)}\\n```"' in src
+    assert 'f"The {tool_name} tool returned:\\n\\n{result}' in src
+    assert 'f"The {tool_name} tool failed with error: {result}' in src
 
 
 def test_a_user_turn_with_empty_text_is_kept():
