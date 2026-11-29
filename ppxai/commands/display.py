@@ -490,8 +490,10 @@ def _dict_to_tree(data: Any, label: str = "root") -> dict[str, Any]:
         return {"label": f"{label} ({len(data)} items)", "children": children}
 
     else:
-        # Scalar value
-        value_str = str(data)
+        # Scalar value. A boolean or null keeps the file's own spelling
+        # (true/false/null in JSON, YAML, TOML and HCL), not Python's
+        # True/False/None.
+        value_str = json.dumps(data) if data is None or isinstance(data, bool) else str(data)
         if len(value_str) > 50:
             value_str = value_str[:47] + "..."
         return {"label": f"{label}: {value_str}", "children": []}
