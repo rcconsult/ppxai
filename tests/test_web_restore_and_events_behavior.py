@@ -190,6 +190,8 @@ def test_a_code_block_with_a_known_language_is_highlighted():
     src = APP_JS.read_text(encoding="utf-8")
     setup = _method(src, "setupMarkdown")
     libs = json.dumps([str(WEB / "lib" / "marked.min.js"), str(WEB / "lib" / "highlight.min.js")])
+    # Outside the f-string: a backslash in an f-string expression needs 3.12+.
+    setup_js = setup.replace("`", "\\`").replace("${", "\\${")
     r = _run(f"""
 const fs = require('fs'), vm = require('vm');
 const ctx = {{ window: {{}}, console }};
@@ -199,7 +201,7 @@ for (const f of {libs}) vm.runInContext(fs.readFileSync(f, 'utf8'), ctx);
 vm.runInContext(`
     function escapeHtml(s) {{ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }}
     var marked = (typeof marked !== 'undefined') ? marked : window.marked;
-    class App {{ {setup.replace('`', '\\`').replace('${', '\\${')} }}
+    class App {{ {setup_js} }}
     new App().setupMarkdown();
     globalThis.out = JSON.stringify({{
         py: marked.parse('~~~python\\\\ndef f(): return 1\\\\n~~~'),
