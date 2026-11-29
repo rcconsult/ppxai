@@ -4,7 +4,11 @@ Session management endpoints (save, load, clear, restore, merge).
 
 
 
-from pathlib import Path  # noqa: F401 — patched by tests
+import re
+from pathlib import (
+    Path,  # noqa: F401 — patched by tests
+    PureWindowsPath,
+)
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
 
@@ -203,25 +207,69 @@ async def clear_session(s: Session = Depends(get_session)):
     return with_drained_events({"cleared": True}, s.engine)
 
 
+# The section ContextInjector.inject_context appends to a user message that
+# had @ references: "\n\n---\n**Attached context:**\n", then per source
+# "\n**`<source>`** (<size>)[ *(truncated)*]:\n```<lang>\n<content>\n```\n".
+# Same header `/context clear` strips (engine/session_ops.py).
+_ATTACHED_CONTEXT = re.compile(r"\n\n---\n\*\*Attached context:\*\*\n(.*)\Z", re.DOTALL)
+# A source header opens the section or follows the previous block's closing
+# fence, so a matching line inside a file's content is not taken for one.
+_CONTEXT_SOURCE = re.compile(
+    r"(?:\A|```\n)\n\*\*`([^`\n]+)`\*\* \([^)\n]*\)(?: \*\(truncated\)\*)?:\n```"
+)
+
+
+def _split_attached_context(text: str) -> tuple[str, list[dict]]:
+    """The typed part of a user message, and the sources injected into it."""
+    match = _ATTACHED_CONTEXT.search(text)
+    if not match:
+        return text, []
+    sources = []
+    for source in _CONTEXT_SOURCE.findall(match.group(1)):
+        name = source if "://" in source else (PureWindowsPath(source).name or source)
+        sources.append({"name": name, "kind": "text"})
+    return text[:match.start()], sources
+
+
+def _turn_text(m: Message) -> str:
+    """A message's text, without placeholders for parts listed as attachments."""
+    if m.attachments and isinstance(m.content, list):
+        return "\n".join(
+            block.get("text", "")
+            for block in m.content
+            if isinstance(block, dict) and block.get("type") == "text"
+        )
+    return m.text_content()
+
+
 def transcript_turns(messages: list[Message]) -> list[dict]:
     """The user and assistant turns a client shows after a restore or load.
 
     Tool and system messages are left out, and so is an assistant message
     that only made tool calls (empty text): a client shows tool steps
     folded into the answer that follows, so it would render as nothing.
+
+    A user turn shows what was typed: the files and URLs that @ references
+    injected for the model are listed under `attachments` (kind "text")
+    instead of their contents. The @ reference itself reads as `name`,
+    because the stored message is the one the model got. An attachment
+    is not repeated as an `[Image: name]` placeholder in the text.
     """
     turns = []
     for m in messages:
         if m.role not in ("user", "assistant"):
             continue
-        text = m.text_content()
+        text = _turn_text(m)
         if m.role == "assistant" and not text.strip():
             continue
+        injected: list[dict] = []
+        if m.role == "user":
+            text, injected = _split_attached_context(text)
         turn: dict = {"role": m.role, "text": text}
         attachments = [
             {"name": getattr(a, "name", "") or "", "kind": a.kind}
             for a in m.attachments
-        ]
+        ] + injected
         if attachments:
             turn["attachments"] = attachments
         turns.append(turn)
