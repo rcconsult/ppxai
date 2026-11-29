@@ -1551,6 +1551,8 @@ class SessionManager:
                     f"directory is left in place for manual recovery."
                 )
                 raise
+            if self.file_store is not None:
+                self.file_store.session_dir_renamed(tmp_dir, dir_path)
 
             # Finally remove the old flat file. A crash here is safe:
             # the duplicate-detector on load picks the directory (newer

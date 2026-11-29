@@ -381,6 +381,27 @@ class SessionFileStore:
         self._session_dir = uploads_root
         return rel_map
 
+    def session_dir_renamed(self, old_dir: Path, new_dir: Path) -> None:
+        """Follow a session directory that was renamed after `move_to_session`.
+
+        `SessionManager` stages a session's first directory-format save in
+        `<name>.tmp/`, moves the files there, then renames the folder to
+        `<name>/`. The bytes move with the folder; the paths held here
+        must too, or `/files/serve` answers "File bytes missing" and the
+        next `move_to_session` drops every entry as vanished.
+        """
+        old_dir, new_dir = Path(old_dir), Path(new_dir)
+        for meta in self._metadata.values():
+            try:
+                meta.path = new_dir / meta.path.relative_to(old_dir)
+            except ValueError:
+                pass  # not under the renamed folder (still in staging)
+        if self._session_dir is not None:
+            try:
+                self._session_dir = new_dir / Path(self._session_dir).relative_to(old_dir)
+            except ValueError:
+                pass
+
     def restore_from_session(self, session_dir: Path) -> int:
         """Rebuild in-memory state from an on-disk session directory.
 
