@@ -395,6 +395,11 @@ class ApiClient {
         return this.post('/sessions/restore');
     }
 
+    /** The engine's conversation as `{name, messages: [{role, text, attachments?}]}`. */
+    async getCurrentMessages() {
+        return this.get('/sessions/current/messages');
+    }
+
     // === Context (extended) ===
 
     async reloadContext() {

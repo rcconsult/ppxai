@@ -256,6 +256,9 @@ class PpxaiApp {
         // the first AppState write from the connection sequence
         // already fires them.
         this.state.on('workingDir', (cwd) => this._onWorkingDirChanged(cwd));
+        // A different conversation is now the engine's (startup restore,
+        // /load, a page reload onto a running server): show its turns.
+        this.state.on('sessionName', (name) => { if (name) this.showConversation(); });
 
         await this.connectToServer();
         await this._initRemoteHub();
@@ -959,6 +962,21 @@ class PpxaiApp {
                     html(html) {
                         return escapeHtml(String(html));
                     },
+                    // Code blocks in answers are highlighted like the file
+                    // views' (hljs). Returning false keeps marked's own
+                    // block: no language, an unknown one, or no hljs.
+                    code(code, infostring) {
+                        const lang = String(infostring || '').trim().split(/\s+/)[0];
+                        if (!lang || typeof hljs === 'undefined' || !hljs.getLanguage(lang)) {
+                            return false;
+                        }
+                        try {
+                            const html = hljs.highlight(code, { language: lang, ignoreIllegals: true }).value;
+                            return `<pre><code class="hljs language-${escapeHtml(lang)}">${html}</code></pre>\n`;
+                        } catch {
+                            return false;
+                        }
+                    },
                     // An image loads with no click, so a URL a prompt
                     // injection wrote could carry conversation data away.
                     // Only the server's own images load; a web image is a
@@ -1133,12 +1151,12 @@ class PpxaiApp {
             case 'connected':
                 badge.classList.add('connected');
                 this.elements.serverStatus.textContent = 'Connected';
-                badge.title = 'Server connected. Click to stop server.';
+                badge.title = 'Server connected. Use Leave to stop it.';
                 break;
             case 'disconnected':
                 badge.classList.add('disconnected');
                 this.elements.serverStatus.textContent = 'Disconnected';
-                badge.title = 'Server not running. Click to retry connection.\nStart server with: ppxai-server';
+                badge.title = 'Server not running; reconnects automatically.\nStart server with: ppxai-server';
                 break;
             case 'connecting':
                 badge.classList.add('connecting');
@@ -2083,6 +2101,9 @@ class PpxaiApp {
         try {
             const data = await this.apiClient.restoreSession();
             this.showSystemMessage(`✓ Session restored: ${data.name} (${data.message_count} messages)`);
+            // The restore's events carry the new session_name; its
+            // subscriber re-renders the restored conversation.
+            this.commandDispatcher._drainEvents(data.events);
 
             // Update state from restored session — AppState writes
             // fire their respective DOM-side subscribers
@@ -2623,6 +2644,56 @@ class PpxaiApp {
         }
 
         return fullContent;
+    }
+
+    /**
+     * An event that arrived outside a chat stream: in a command's or a
+     * REST mutation's `events[]` (command-dispatcher `_drainEvents`, the
+     * cwd-anchor 409). Only the kinds that need no streaming bubble are
+     * handled, through the same cases as the live stream; stream-only
+     * kinds (chunks, tool steps) have no bubble to land in and are skipped.
+     */
+    processSseEvent(event) {
+        if (!event || !PpxaiApp.OUT_OF_STREAM_EVENTS.has(event.type)) return;
+        this.handleStreamEvent(event, null, '');
+    }
+
+    /**
+     * Show the engine's current conversation (after a restore, /load or a
+     * page reload) from GET /sessions/current/messages. A conversation with
+     * no turns leaves the chat as it is; one with turns replaces it.
+     */
+    async showConversation() {
+        if (this.state.isStreaming) return;
+        const token = (this._conversationRender = (this._conversationRender || 0) + 1);
+        let data;
+        try {
+            data = await this.apiClient.getCurrentMessages();
+        } catch (error) {
+            console.warn('[PpxaiApp] Could not fetch the conversation:', error);
+            return;
+        }
+        // A later call (another session switch) or a chat that started
+        // meanwhile wins.
+        if (token !== this._conversationRender || this.state.isStreaming) return;
+        const turns = Array.isArray(data?.messages) ? data.messages : [];
+        if (turns.length === 0) return;
+
+        this._toolTurn = null;
+        this._currentToolGroup = null;
+        this.elements.messagesContainer.innerHTML = '';
+        this._scrollSpacer.style.height = '0';
+        this.elements.messagesContainer.prepend(this._scrollSpacer);
+        this._domMessageCount = 0;
+        for (const turn of turns) {
+            let text = String(turn.text || '');
+            const names = (turn.attachments || []).map((a) => a && a.name).filter(Boolean);
+            if (names.length) {
+                text += `\n\n\u{1F4CE} ${names.map((n) => `\`${n}\``).join(', ')}`;
+            }
+            this.addMessage(turn.role === 'user' ? 'user' : 'assistant', text);
+        }
+        this.showSystemMessage(`Conversation ${data.name || ''}: ${turns.length} messages`);
     }
 
     async interrupt() {
@@ -4511,6 +4582,12 @@ class PpxaiApp {
         });
     }
 }
+
+// Event kinds `processSseEvent` handles outside a chat stream: each has a
+// `handleStreamEvent` case that needs no streaming bubble.
+PpxaiApp.OUT_OF_STREAM_EVENTS = new Set([
+    'status', 'error', 'warning', 'working_dir_changed', 'state_sync',
+]);
 
 // ── RightPanelFrame helpers ───────────────────────────────────────────────────
 
