@@ -19,7 +19,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -27,10 +27,10 @@
       
     
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -1262,7 +1262,7 @@
 <tr>
 <td><a href="0013-ssh-remote-backend/">0013</a></td>
 <td>SSH remote backend: a local hub reaching remote ppxai servers</td>
-<td>🚧 In progress: proposed 2026-09-26 (seams S1–S7). <strong>Phases 1–5 implemented 2026-09-27/28</strong> (S3 remote contract <code>78e34b8e</code>; S2 SSH transport, S4 session manager, S5 hub proxy + <code>/hub/*</code> API, S6 web client with the SSH Launcher — all on <code>feature/v1.19.4</code>, unreleased). Phase 6 (owner trial) not started. Plan: <a href="../plan-ssh-remote-backend/"><code>../plan-ssh-remote-backend.md</code></a></td>
+<td>✅ Accepted 2026-09-29 — implemented, shipped in v1.19.4 (seams S1–S7; S3 remote contract <code>78e34b8e</code>; S2 SSH transport, S4 session manager, S5 hub proxy + <code>/hub/*</code> API, S6 web client with the SSH Launcher). Phase 6 (owner trial) passed 2026-09-29. Plan: <a href="../plan-ssh-remote-backend/"><code>../plan-ssh-remote-backend.md</code></a></td>
 </tr>
 <tr>
 <td><a href="0014-web-search-layer-and-retrieval-grounding/">0014</a></td>
@@ -1277,12 +1277,32 @@
 <tr>
 <td><a href="0016-load-provider-sdks-on-demand/">0016</a></td>
 <td>Load provider SDKs on demand, through the provider factory</td>
-<td>✅ Accepted 2026-10-11, target v1.19.5, not implemented — prewarm the default provider, drop <code>from ppxai import EngineClient</code>, search backends unchanged; registry as data, one <code>importlib</code> load point, facts in SDK-free modules, OpenAI wire out of <code>base.py</code>, <code>ppxai/__init__.py</code> stops re-exporting the engine; amends the no-lazy-imports rule with one fenced exception</td>
+<td>✅ Implemented 2026-10-20 (accepted 2026-10-11), target v1.19.5, all 6 steps — <code>import ppxai.version</code> 2.4 s → 0.14 s, <code>ppxai.server.http</code> 3.3 s → 1.8 s, SSH-launcher spec 66 s → 38.5 s, suite unchanged; server probes stay ~1.8 s (owner accepted) — prewarm the default provider, drop <code>from ppxai import EngineClient</code>, search backends unchanged; registry as data, one <code>importlib</code> load point, facts in SDK-free modules, OpenAI wire out of <code>base.py</code>, <code>ppxai/__init__.py</code> stops re-exporting the engine; amends the no-lazy-imports rule with one fenced exception</td>
+</tr>
+<tr>
+<td><a href="0017-parent-owned-server-mode/">0017</a></td>
+<td>A parent-owned server mode (<code>ppxai-server --owned</code>)</td>
+<td>✅ Implemented 2026-11-01 (accepted the same day), target v1.19.5 — the parent's <code>PPXAI_API_TOKEN</code> is required and forced first in the auth chain, no loopback exemption (every route but CORS preflight needs the bearer, <code>/health</code> included), binds <code>127.0.0.1</code> port 0 and prints one JSON line <code>{host, port, pid, version}</code> first on stdout, exits on stdin EOF on POSIX; for tai, which launches the server as its child</td>
+</tr>
+<tr>
+<td><a href="0018-runs-know-their-conversation/">0018</a></td>
+<td>Runs know their conversation; a result merges once</td>
+<td>✅ Implemented 2026-11-02 (accepted the same day), target v1.19.5 — <code>RunMeta.session_id</code> (the conversation name, stamped by the server from the launching client, inherited by sub-agents) and <code>merged_at</code>; one registry guard (<code>claim_merge</code>) for the HTTP route and the TUI path refuses a wrong-conversation or repeat merge with a structured 409 (<code>session_mismatch</code> / <code>already_merged</code>); <code>GET /v1/agent/runs</code> gains <code>?session=</code> and <code>?status=</code>; fenced for tai by <code>tests/test_run_session_contract.py</code>, <code>/v1/agent/*</code> otherwise stays unsealed</td>
+</tr>
+<tr>
+<td><a href="0019-one-citation-contract/">0019</a></td>
+<td>One citation contract for chat, <code>/run</code> and <code>/task</code></td>
+<td>✅ Accepted 2026-11-21 — implementation in progress (steps 1–3 of 6 done); owner chose one engine-owned <code>Source</code> type and a per-turn <code>SourceLedger</code> that every producer numbers from (retrieval grounding, the <code>web_search</code> tool); one shape on every surface (<code>/v1/oneshot</code> <code>grounding.sources</code> unchanged, additive <code>RunMeta.sources</code> + run event, chat <code>STREAM_END</code> metadata); sources stored on the message in the transcript, not sent to the model. Numbering across the conversation is recorded, not chosen. Gemini's built-in search grounding: G2, <code>[n]</code> markers placed from <code>grounding_supports</code> (UTF-8 byte offsets, final text only; live-probed). From tai's report that a grounded <code>/run</code> drops its sources</td>
+</tr>
+<tr>
+<td><a href="0020-terminals-by-alias/">0020</a></td>
+<td>Terminals by alias; a command is typed, never run</td>
+<td>✅ Implemented 2026-11-23 (accepted the same day), target v1.19.5 — <code>/terminal [alias] [-- command]</code>; optional <code>name</code> on <code>open_terminal</code> and <code>run_shell</code> (a number from 1, or an RFC 1123 label with a letter; the client keeps the alias map, ppxai stores none); every client types a command and leaves Enter to the user (VS Code <code>sendText(cmd, false)</code>, also for the consent dialog's "Run in Terminal"; web <code>TerminalView.typeText</code>); HTTP clients get a notification instead of the TUI help. From tai's ADR 0013</td>
 </tr>
 </tbody>
 </table>
-<p>Records 0001–0012 are accepted and implemented; 0013 is in progress (phases 1–5 implemented, unreleased); 0014–0015 are accepted and implemented.
-Numbering is sequential — the next record is <code>0017</code>.</p>
+<p>Records 0001–0018 and 0020 are accepted and implemented (0013 shipped in v1.19.4; 0016, 0017, 0018 and 0020 are implemented on <code>feature/v1.19.5</code>, unreleased); 0019 is accepted, implementation in progress.
+Numbering is sequential — the next record is <code>0021</code>.</p>
 <h2 id="about-these-records">About these records<a class="headerlink" href="#about-these-records" title="Permanent link">&para;</a></h2>
 <p>Short, dated records of architecture decisions where the chosen
 option is non-obvious or where we deliberately deferred a "proper"
@@ -1391,10 +1411,10 @@ is locked. (This matches established practice — e.g. ADR 0003 and ADR
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.sections", "navigation.expand", "navigation.top", "search.highlight", "search.suggest", "content.code.copy", "content.code.annotate"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.sections", "navigation.expand", "navigation.top", "search.highlight", "search.suggest", "content.code.copy", "content.code.annotate"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
     
     
-      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

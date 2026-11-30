@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -31,10 +31,10 @@
       
     
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -556,6 +556,17 @@
   
     <nav class="md-nav" aria-label="3. Command reference">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#listing-runs-task-ls-run-ls" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Listing runs (/task ls, /run ls)
+      
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#launch-flags" class="md-nav__link">
@@ -1397,6 +1408,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#listing-runs-task-ls-run-ls" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Listing runs (/task ls, /run ls)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#launch-flags" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1628,20 +1650,52 @@ enable hint.</p>
 </ul>
 <h2 id="3-command-reference">3. Command reference<a class="headerlink" href="#3-command-reference" title="Permanent link">&para;</a></h2>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>/task "&lt;desc&gt;" --tools a,b,c [flags]       launch a run (direct — no verb)
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>/task ls | list                            list runs, newest first
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>/task ls | list [--all] [--status &lt;s&gt;]     list THIS conversation's runs, newest first
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>/task get &lt;id&gt; | watch                     print meta/result + (re)watch
 </span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>/task respond &lt;id&gt; approve|deny|"&lt;text&gt;"   answer a waiting (consent) park
 </span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>/task collect &lt;id&gt;                         collect a held result → finalized
 </span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>/task resume &lt;id&gt;                          continue an interrupted run
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>/task cancel &lt;id&gt;                          cooperative cancel
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>/task cancel &lt;id&gt;                          cancel at once (stops a model call or a running tool)
 </span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>/task help                                 this summary
 </span></code></pre></div>
 <p>Disambiguation: a first token that is a lifecycle verb counts as one only
 when followed by a run id (<code>run_</code> + 12 hex) or nothing — anything else
-launches (<code>/task get the weather --tools web_search</code> launches). <code>show</code>,
+launches. The one exception is <code>ls</code>/<code>list</code>, which also accepts the listing
+flags below (any other flag or word after <code>ls</code> still launches or is refused
+as a near-miss id) (<code>/task get the weather --tools web_search</code> launches). <code>show</code>,
 <code>open</code> and <code>ack</code> still work as aliases of <code>get</code>/<code>collect</code>; the v1.19.0
 verbs <code>task run</code>, and <code>show</code>/<code>ack</code> as <em>canonical</em> names, are retired
 (v1.19.1 breaking change).</p>
+<h3 id="listing-runs-task-ls-run-ls">Listing runs (<code>/task ls</code>, <code>/run ls</code>)<a class="headerlink" href="#listing-runs-task-ls-run-ls" title="Permanent link">&para;</a></h3>
+<p><code>ls</code> shows only <strong>the current conversation's</strong> runs: those whose recorded
+conversation (<code>session_id</code>, ADR 0018) is the one you are in. It works the
+same in all four clients (Rich, Textual, web, VSCode).</p>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><em>(none)</em></td>
+<td>Runs launched from the active conversation. Runs from before v1.19.5, which recorded no conversation, are hidden.</td>
+</tr>
+<tr>
+<td><code>--all</code></td>
+<td>Every conversation. Runs with no recorded conversation appear only here, marked <code>(none)</code>; each row names its conversation.</td>
+</tr>
+<tr>
+<td><code>--status &lt;s&gt;</code></td>
+<td>Only runs in that status (<code>pending</code>, <code>running</code>, <code>waiting</code>, <code>cancelling</code>, <code>completed</code>, <code>completed_pending_ack</code>, <code>finalized</code>, <code>failed</code>, <code>cancelled</code>, <code>interrupted</code>); an unknown status is refused with this list. Combines with <code>--all</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>Sub-agents (runs with a parent) are listed <strong>indented under their parent</strong>,
+also with <code>--all</code>. A sub-agent whose parent is not in the listing (for example
+because <code>--status</code> filtered the parent out) is shown at top level instead of
+being dropped. <code>/run ls</code> takes the same flags over the one-off runs.</p>
 <h3 id="launch-flags">Launch flags<a class="headerlink" href="#launch-flags" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -1654,6 +1708,10 @@ verbs <code>task run</code>, and <code>show</code>/<code>ack</code> as <em>canon
 <tr>
 <td><code>--tools a,b,c</code></td>
 <td><strong>Capability grant</strong> — the ONLY tools the run may call. Required unless a <code>--spec</code>/<code>--skill</code> supplies it. <code>execute_shell_command</code> is always rejected (it would bypass the egress allowlist).</td>
+</tr>
+<tr>
+<td><code>--tools a,spawn_subagent,...</code></td>
+<td><strong>Sub-agents must be granted.</strong> A <code>/task</code> can delegate to a child run only if <code>spawn_subagent</code> is in its grant; nothing adds it for you. Without it the tool does not exist for that run, and a model that tries it is told it is not permitted. The child's tools must be a subset of the parent's grant. Each spawn asks for consent (§5) unless <code>execution.task.consent.spawn_consent</code> is <code>"auto"</code>.</td>
 </tr>
 <tr>
 <td><code>--spec &lt;name&gt;</code></td>
@@ -1729,7 +1787,15 @@ default <code>execution.collect: "yes"</code>, a successful top-level run lands 
 down) but the result is held until <code>/task collect &lt;id&gt;</code> (or the Collect
 button) collects it → <code>finalized</code> <strong>and plain-merges the result text into
 your active session</strong> — the model sees it on your next turn. A
-disconnected UI never loses a result. Uncollected holds are finalized by a
+disconnected UI never loses a result.
+<strong>A result merges once, into the conversation that launched it (ADR 0018,
+v1.19.5).</strong> Each run records the conversation it was started from. If a
+different conversation is active, collect refuses and names the run's
+conversation: switch back to it and collect there. Nothing is ever
+appended to a conversation that isn't loaded. A second collect of the same
+run reports that it was already merged, and the client treats that as
+done. Runs started before v1.19.5 have no recorded conversation and merge
+into the active one, once. Uncollected holds are finalized by a
 lazy reaper after <code>execution.task.budgets.result_retention_s</code> (default
 3600 s; <code>0</code> = hold until explicit ack; data is never deleted, only marked
 collected).
@@ -2011,10 +2077,10 @@ bare <code>/task</code> goes back to being rejected.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.sections", "navigation.expand", "navigation.top", "search.highlight", "search.suggest", "content.code.copy", "content.code.annotate"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.sections", "navigation.expand", "navigation.top", "search.highlight", "search.suggest", "content.code.copy", "content.code.annotate"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
     
     
-      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

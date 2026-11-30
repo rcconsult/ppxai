@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -31,10 +31,10 @@
       
     
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -2806,12 +2806,12 @@ any of these keys today has <strong>zero effect</strong>.</p>
 wrong</strong>, and it was wrong in a way that mattered: it described the
 <em>container-specific</em> key correctly and then generalised from it.</p>
 <p>The narrow part is true — <code>tools.container.require_consent</code> <strong>is</strong> inert,
-parsed by <code>get_container_config()</code> (<code>ppxai/config/tools.py:193</code>) and never
+parsed by <code>get_container_config()</code> (<code>ppxai/config/tools.py:205</code>) and never
 called by anything. But the six consent-gated tools have no gate of their
 own. <code>ConsentCLITool.execute()</code>
 (<code>ppxai/engine/tools/builtin/container.py:129-142</code>) calls
 <code>engine.request_shell_consent()</code>, and <code>request_shell_consent</code>
-(<code>ppxai/engine/consent_ops.py:100-142</code>) returns <strong>True with no prompt</strong> in
+(<code>ppxai/engine/consent_ops.py:110-147</code>) returns <strong>True with no prompt</strong> in
 three cases:</p>
 <table>
 <thead>
@@ -2825,23 +2825,23 @@ three cases:</p>
 <tr>
 <td>1</td>
 <td>The command classifies <strong>SAFE</strong></td>
-<td><code>classify_command()</code> → <code>classify_shell_command()</code> (<code>ppxai/common/consent.py:92-157</code>). SAFE means "matched a regex in <code>tools.shell.allowed_commands</code>".</td>
+<td><code>classify_command()</code> → <code>classify_shell_command()</code> (<code>ppxai/common/consent.py:108-173</code>). SAFE means "matched a regex in <code>tools.shell.allowed_commands</code>".</td>
 </tr>
 <tr>
 <td>2</td>
 <td>Session shell-consent mode is <strong>ALWAYS</strong></td>
-<td><code>consent_ops.py:131-132</code> — this is what the <strong>"Always Allow"</strong> button in the prompt above sets.</td>
+<td><code>consent_ops.py:141-142</code> — this is what the <strong>"Always Allow"</strong> button in the prompt above sets.</td>
 </tr>
 <tr>
 <td>3</td>
 <td>The exact command string is already in the session's allowed set</td>
-<td><code>consent_ops.py:137-138</code> — set by a prior per-command approval.</td>
+<td><code>consent_ops.py:146-147</code> — set by a prior per-command approval.</td>
 </tr>
 </tbody>
 </table>
 <p><strong>(1) is the one to know about</strong>, because it is durable and silent.
 <code>tools.shell.allowed_commands</code> is a live, user-editable regex list
-(<code>ppxai/config/tools.py:86</code>; defaults at <code>ppxai/config/defaults.py:42-73</code>).
+(<code>ppxai/config/tools.py:87</code>; defaults at <code>ppxai/config/defaults.py:42-73</code>).
 The shipped defaults contain <strong>no</strong> docker, podman or kubectl pattern —
 verified 2026-09-20, so out of the box every destructive container
 operation does prompt. But adding, say, <code>^docker\s+(start|stop|restart)</code>
@@ -2851,7 +2851,7 @@ check to fall back on. If you edit <code>allowed_commands</code>, you are editin
 container consent too, whether or not you meant to.</p>
 <p>Fail-safe directions still hold: a <code>NEVER</code>-classified command is refused
 outright, and with no consent callback registered the default is <strong>deny</strong>
-(<code>consent_ops.py:143-144</code>).</p>
+(<code>consent_ops.py:150-151</code>).</p>
 <p>See <a href="#configuration">Configuration</a>.</p>
 <hr />
 <h2 id="troubleshooting">Troubleshooting<a class="headerlink" href="#troubleshooting" title="Permanent link">&para;</a></h2>
@@ -3049,10 +3049,10 @@ CLI wrapper instead.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.sections", "navigation.expand", "navigation.top", "search.highlight", "search.suggest", "content.code.copy", "content.code.annotate"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.sections", "navigation.expand", "navigation.top", "search.highlight", "search.suggest", "content.code.copy", "content.code.annotate"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
     
     
-      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

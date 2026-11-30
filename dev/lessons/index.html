@@ -19,7 +19,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -27,10 +27,10 @@
       
     
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -1348,6 +1348,10 @@ discoverable later.</p>
   ppxai-server binds a FIXED port (54320); a stale server makes a freshly
   spawned binary die silently, so acceptance tests the OLD process — free
   the port first (<code>gateway-smoke.py</code> now guards this)</li>
+<li><a href="killing-a-onefile-binary-kills-only-its-bootloader/">killing-a-onefile-binary-kills-only-its-bootloader.md</a> —
+  installed binaries are PyInstaller one-file builds: <code>kill()</code> on the spawned
+  PID ends the bootloader and orphans the real server on Windows; send
+  <code>/shutdown</code>, then <code>taskkill /T /F</code> (POSIX: own session + group signal)</li>
 <li><a href="perplexity-alternation-retired-orphan-toolcalls-is-real/">perplexity-alternation-retired-orphan-toolcalls-is-real.md</a> —
   the recurring tools-chat 400 is the provider-agnostic orphan
   <code>assistant.tool_calls</code> case, not a provider-specific alternation rule —
@@ -1362,7 +1366,7 @@ discoverable later.</p>
 <li><a href="qwen-27b-vl-empirically-supported/">qwen-27b-vl-empirically-supported.md</a> —
   the 27B-FP8 Qwen line empirically accepts <code>image_url</code> content via vLLM;
   the shipped facts table lacked <code>supports_vision=True</code> entries for them
-  (fixed 2026-06-08; now <code>model_facts.py:706-719</code>, glob widened to
+  (fixed 2026-06-08; now the <code>Qwen/Qwen3.[568]-27B-FP8*</code> row in <code>model_facts.py</code>, glob widened to
   <code>Qwen/Qwen3.[568]-27B-FP8*</code> when 3.8 replaced 3.6 in place)</li>
 <li><a href="web-assets-served-from-ppxai-home/">web-assets-served-from-ppxai-home.md</a> —
   clients serve the web UI from <code>~/.ppxai/web</code>, not the repo source tree;
@@ -1463,6 +1467,11 @@ discoverable later.</p>
   repeats interleaved with other calls); catching it needs BOTH a per-turn
   occurrence count and an argument-independent per-tool budget, not either
   alone (2026-09-22 incident: 15 <code>web_search</code> calls, 0 loop-detector hits).</li>
+<li><a href="vscode-shell-terminals-take-input-from-other-extensions/">vscode-shell-terminals-take-input-from-other-extensions.md</a>
+  — any extension can type into a shell terminal you created, and VS Code
+  sends Ctrl+C to a busy one first: Python Environments' <code>.venv</code> activation
+  killed the <code>sendText</code>-started server ~3 s after Start (<code>reason: ctrl_c</code>).
+  Run long-lived processes in a <code>Pseudoterminal</code> (2026-10-14).</li>
 </ul>
 
 
@@ -1535,10 +1544,10 @@ discoverable later.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.sections", "navigation.expand", "navigation.top", "search.highlight", "search.suggest", "content.code.copy", "content.code.annotate"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.sections", "navigation.expand", "navigation.top", "search.highlight", "search.suggest", "content.code.copy", "content.code.annotate"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
     
     
-      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

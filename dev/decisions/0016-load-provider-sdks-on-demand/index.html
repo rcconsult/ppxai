@@ -19,7 +19,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -27,10 +27,10 @@
       
     
     
-      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -1309,6 +1309,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Expected effect">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#measured-step-6-2026-10-20" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Measured (step 6, 2026-10-20)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1377,7 +1394,7 @@
 
 <h1 id="adr-0016-load-provider-sdks-on-demand-through-the-provider-factory">ADR 0016: Load provider SDKs on demand, through the provider factory<a class="headerlink" href="#adr-0016-load-provider-sdks-on-demand-through-the-provider-factory" title="Permanent link">&para;</a></h1>
 <ul>
-<li><strong>Status:</strong> Accepted (2026-10-11): owner answered all four open questions, below. Not implemented yet</li>
+<li><strong>Status:</strong> Implemented (2026-10-20, all six steps; measured under "Expected effect"). Accepted 2026-10-11: owner answered all four open questions, below. Steps 1–2 landed on <code>feature/v1.19.5</code> (2026-10-13), step 3 on 2026-10-19, step 4 on 2026-10-20, step 5 on 2026-10-20 with a narrowed server-probe fence (§7 note; owner accepted ~1.8 s probes 2026-10-20); step 6 (re-measure) on 2026-10-20</li>
 <li><strong>Deciders:</strong> owner</li>
 <li><strong>Target:</strong> v1.19.5 (owner, 2026-10-11). Not part of v1.19.4.</li>
 <li><strong>Amends:</strong> the project's no-lazy-imports rule
@@ -1551,6 +1568,27 @@ its install extra (<code>install_extra_hint</code>, as the Gemini and Anthropic
 modules do today).</p>
 <p>Start-up loads only the configured default provider. A provider switch
 loads the new one, once per process.</p>
+<p><strong>As built (step 4, 2026-10-20).</strong> Three refinements to the text above:</p>
+<ul>
+<li>The notices are emitted by <code>provider_ops.set_provider</code> (through
+  <code>_load_provider_module</code>), not <code>create_provider()</code>: the registry has no
+  engine to queue events on. <code>data</code> is the human text, as for every other
+  STATUS, and the structured fields above are in <code>metadata</code> (<code>kind</code>,
+  <code>provider</code>, <code>seconds</code>; <code>provider_load_failed</code> with <code>module</code> on the ERROR).</li>
+<li>Both STATUS notices are queued <strong>after</strong> the import. A switch is a
+  command, and its events reach every client with the command's response
+  (switches are refused while a response streams), so a "Loading" queued
+  first would still arrive next to the "Loaded".</li>
+<li>A load under 0.1 s (<code>ANNOUNCE_LOAD_AFTER_S</code>) is not announced: its SDK
+  was already in memory, e.g. openrouter after openai.</li>
+</ul>
+<p>Where each client shows them: web from <code>/command/provider</code>'s envelope and,
+new, from <code>POST /providers</code> in the provider dropdown; VSCode from
+<code>_drainEnvelopeEvents</code> (which now handles <code>status</code> and <code>error</code>) for both
+the command and the provider quick pick; Rich and Textual drain the engine
+queue in their <code>set_provider</code> (nothing drained it in the TUIs before). A
+failed load is <code>POST /providers</code>' 400 detail. Tests:
+<code>tests/test_provider_loading_events.py</code>.</p>
 <h3 id="6-ppxai__init__py-stops-re-exporting-the-engine">6. <code>ppxai/__init__.py</code> stops re-exporting the engine<a class="headerlink" href="#6-ppxai__init__py-stops-re-exporting-the-engine" title="Permanent link">&para;</a></h3>
 <p>It keeps <code>__version__</code> and the config re-exports (0.08 s), and drops
 <code>EngineClient</code>. <code>from ppxai.engine import EngineClient</code>, the documented
@@ -1580,6 +1618,21 @@ narrow:</p>
 <li><code>get_provider_facts(name)</code> for every registered name loads none of
     them;</li>
 <li>creating a Gemini provider loads neither <code>openai</code> nor <code>anthropic</code>.</li>
+<li><strong>As built (step 5, 2026-10-20):</strong> the first and third hold and are
+    fenced (<code>tests/test_cheap_import_paths.py</code>,
+    <code>tests/test_provider_sdk_free_modules.py</code>). The second and fourth hold
+    for <code>anthropic</code> and <code>google.genai</code> only, and are fenced that far
+    (<code>test_cheap_import_paths.py::TestServerProbes</code>,
+    <code>test_provider_registry.py::test_the_gemini_class_loads_no_anthropic</code>):
+    any import under <code>ppxai.engine</code> runs <code>ppxai/engine/__init__.py</code>, which
+    loads <code>EngineClient</code> and with it <code>engine/search/perplexity.py</code>, which
+    imports <code>openai</code> at module top (owner decision 3). The probes are also
+    parsed in <code>server/http.py::run_server</code>, after the whole server module
+    is imported.
+    Probes measured ~1.8 s on the macOS dev host (about 3.2 s before this
+    ADR). Making them cheap needs a probe-first entry point, i.e. one more
+    named exception to the import rule. <strong>Owner, 2026-10-20: accept the
+    ~1.8 s probes for now</strong>; no probe-first entry point.</li>
 <li><strong>Every registry entry resolves:</strong> each <code>(module, class)</code> imports
   (skipping a missing optional extra) and the class subclasses
   <code>BaseProvider</code>.</li>
@@ -1594,6 +1647,100 @@ narrow:</p>
 <li>A Gemini session skips <code>openai</code> and <code>anthropic</code>; an OpenRouter or OpenAI
   session skips <code>anthropic</code> and <code>google.genai</code>.</li>
 <li>The 31 test sites that spawn a fresh interpreter (Item 83) get cheaper.</li>
+</ul>
+<h3 id="measured-step-6-2026-10-20">Measured (step 6, 2026-10-20)<a class="headerlink" href="#measured-step-6-2026-10-20" title="Permanent link">&para;</a></h3>
+<p>macOS dev host (Intel, 4 physical / 8 logical cores), one venv, v1.19.4
+(<code>0a02eb68</code>, before any step) against <code>feature/v1.19.5</code> @ <code>81dab79b</code>. Each
+figure is the median of 5 cold interpreters with an empty <code>HOME</code>
+(<code>PYTHONPATH</code> = the tree); "importtime" is <code>-X importtime</code>'s cumulative
+figure for the module.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>v1.19.4 wall</th>
+<th>v1.19.4 importtime</th>
+<th>1.19.5 wall</th>
+<th>1.19.5 importtime</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>import ppxai.version</code></td>
+<td>2.43 s</td>
+<td>2.12 s</td>
+<td><strong>0.14 s</strong></td>
+<td>0.08 s</td>
+</tr>
+<tr>
+<td><code>import ppxai</code></td>
+<td>2.42 s</td>
+<td>2.10 s</td>
+<td><strong>0.14 s</strong></td>
+<td>0.09 s</td>
+</tr>
+<tr>
+<td><code>import ppxai.config</code></td>
+<td>2.45 s</td>
+<td>2.13 s</td>
+<td><strong>0.14 s</strong></td>
+<td>0.08 s</td>
+</tr>
+<tr>
+<td><code>import ppxai.engine</code></td>
+<td>2.56 s</td>
+<td>2.22 s</td>
+<td><strong>1.06 s</strong></td>
+<td>0.89 s</td>
+</tr>
+<tr>
+<td><code>import ppxai.engine.providers</code></td>
+<td>2.47 s</td>
+<td>2.20 s</td>
+<td><strong>1.05 s</strong></td>
+<td>0.95 s</td>
+</tr>
+<tr>
+<td><code>import ppxai.server.http</code></td>
+<td>3.34 s</td>
+<td>2.87 s</td>
+<td><strong>1.82 s</strong></td>
+<td>1.61 s</td>
+</tr>
+<tr>
+<td><code>ppxai-server --version</code> / <code>--registry-contract</code> / <code>--list --json</code> (from source)</td>
+<td>3.31 / 3.29 / 3.33 s</td>
+<td></td>
+<td><strong>1.81 / 1.80 / 1.81 s</strong></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>SDKs loaded by <code>import ppxai.engine</code> or <code>ppxai.server.http</code>: all three
+before, <code>openai</code> only after (owner decision 3). The SDKs alone are
+unchanged (openai 0.86 s, anthropic 1.14 s, google.genai 0.94 s,
+fastapi 0.57 s wall).</p>
+<p>Against the estimates:</p>
+<ul>
+<li><strong>Remote probes: 3.3 s → 1.8 s, not "well under 1 s".</strong> They still
+  import the whole server (§7 note); the owner accepted ~1.8 s on
+  2026-10-20. The installed one-file binary's <code>--version</code> is ~3.7 s,
+  most of it PyInstaller unpacking itself, so a remote probe against an
+  installed binary gains less than the source figure.</li>
+<li><strong>SSH-launcher Playwright spec: 66 s → 38.5 s</strong> (7 tests, two runs each;
+  v1.19.4's code run by pointing the spec's server spawns at the old tree).
+  The two slowest tests, which had been close to their 30 s limit: launch
+  15.6 s → 9.8 s, Stop 22.7 s → 12.9 s.</li>
+<li><strong>Sessions skip unused SDKs:</strong> yes, measured above and fenced
+  (<code>tests/test_provider_registry.py</code>, <code>tests/test_cheap_import_paths.py</code>),
+  except that every session loads <code>openai</code> (decision 3).</li>
+<li><strong>The suite: no measurable change.</strong> With the same 7 skips, v1.19.4 ran
+  7,450 tests in 159 s and 1.19.5 ran 7,539 in 170 s, back to back; two
+  earlier back-to-back pairs gave 139–147 s and 147–153 s. Per test that
+  is ~21 ms against ~23 ms, inside the run-to-run spread from host load
+  (Item 83). The spawn sites save ~1.5 s each, a few seconds of wall at
+  6 workers. This branch also added about ten tests that start fresh
+  interpreters.</li>
 </ul>
 <h2 id="alternatives-considered">Alternatives considered<a class="headerlink" href="#alternatives-considered" title="Permanent link">&para;</a></h2>
 <ul>
@@ -1734,10 +1881,10 @@ narrow:</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.sections", "navigation.expand", "navigation.top", "search.highlight", "search.suggest", "content.code.copy", "content.code.annotate"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.sections", "navigation.expand", "navigation.top", "search.highlight", "search.suggest", "content.code.copy", "content.code.annotate"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
     
     
-      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

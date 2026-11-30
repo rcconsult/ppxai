@@ -19,7 +19,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -27,10 +27,10 @@
       
     
     
-      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -1678,6 +1678,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#item-87-openai-says-six-models-shut-off-2026-12-11-the-deprecations-page-confirms-only-two-providers-openai-deprecations-closed-2026-11-11" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Item 87 — OpenAI says six models shut off 2026-12-11; the deprecations page confirms only two [providers / openai / deprecations] — ✅ CLOSED 2026-11-11
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2122,8 +2133,8 @@ Tests: <code>tests/test_scoped_grant_validation.py</code> (9).</p>
 <hr />
 <h3 id="item-51-gemini-oneshot-returned-the-models-reasoning-as-the-answer-providers-gemini-fixed-2026-07-22-bugfixv1191-edb74500">Item 51 — Gemini <code>oneshot()</code> returned the model's reasoning as the answer [providers / gemini] — ✅ FIXED (2026-07-22, <code>bugfix/v1.19.1</code> <code>edb74500</code>)<a class="headerlink" href="#item-51-gemini-oneshot-returned-the-models-reasoning-as-the-answer-providers-gemini-fixed-2026-07-22-bugfixv1191-edb74500" title="Permanent link">&para;</a></h3>
 <p>Observed live 2026-07-22: an <code>/agentrun</code> weather query on
-<code>gemini-3.1-pro-preview</code> returned <em>"</em><em>My Thought Process: Weather Inquiry for
-Castelfranco Veneto</em><em> — Okay, the user wants weather information… I'll need to
+<code>gemini-3.1-pro-preview</code> returned <em>"<strong>My Thought Process: Weather Inquiry for
+Castelfranco Veneto</strong> — Okay, the user wants weather information… I'll need to
 clean up that typo…"</em> as the <strong>result</strong>.</p>
 <p>Root cause: <code>chat()</code> has always split thinking parts out (<code>part.thought</code> →
 <code>REASONING_CHUNK</code>, kept out of <code>full_response</code>), but <code>oneshot()</code> concatenated
@@ -4237,6 +4248,67 @@ NEW unresolved link in <code>docs/archive/</code> (a baseline count, shrink-only
 so the number cannot grow again.</p>
 <p><strong>Why not now:</strong> the archive is historical by design; nobody navigates it
 link by link, and no live document depends on it.</p>
+<h3 id="item-87-openai-says-six-models-shut-off-2026-12-11-the-deprecations-page-confirms-only-two-providers-openai-deprecations-closed-2026-11-11">Item 87 — OpenAI says six models shut off 2026-12-11; the deprecations page confirms only two [providers / openai / deprecations] — ✅ CLOSED 2026-11-11<a class="headerlink" href="#item-87-openai-says-six-models-shut-off-2026-12-11-the-deprecations-page-confirms-only-two-providers-openai-deprecations-closed-2026-11-11" title="Permanent link">&para;</a></h3>
+<p><strong>Filed 2026-11-11</strong> (owner: "record open item"). Source: an OpenAI reminder
+email to the owner naming <strong>gpt-5.5, gpt-5.4-mini, gpt-5.4-nano, gpt-5.5-pro,
+o3, o3-pro</strong>, access shut off <strong>2026-12-11</strong>. It names no replacements (its
+"replacement models here" link was not in the pasted text).</p>
+<p><strong>Checked against <a href="https://developers.openai.com/api/docs/deprecations">OpenAI's deprecations page</a>
+on 2026-11-11:</strong></p>
+<table>
+<thead>
+<tr>
+<th>model</th>
+<th>email</th>
+<th>deprecations page</th>
+<th><code>engine/model_deprecations.py</code> today</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>o3</code>, <code>o3-pro</code></td>
+<td>2026-12-11</td>
+<td>2026-12-11 (announced 2026-06-11) → <code>gpt-5.6-sol</code> (o3-pro: <code>reasoning.mode: pro</code>)</td>
+<td>only the snapshots <code>o3-2025-04-16</code> / <code>o3-pro-2025-06-10</code>; the bare aliases have no row, so <code>/doctor</code> misses them</td>
+</tr>
+<tr>
+<td><code>gpt-5.4-nano</code></td>
+<td>2026-12-11</td>
+<td><strong>2027-04-01</strong> → <code>gpt-6-luna</code></td>
+<td>2027-04-01</td>
+</tr>
+<tr>
+<td><code>gpt-5.5</code>, <code>gpt-5.5-pro</code>, <code>gpt-5.4-mini</code></td>
+<td>2026-12-11</td>
+<td><strong>not listed</strong></td>
+<td>no row</td>
+</tr>
+</tbody>
+</table>
+<p>The same 2026-06-11 notice also lists bare <code>gpt-5</code>, <code>gpt-5-mini</code>, <code>gpt-5-nano</code>,
+<code>gpt-5-pro</code>; the table has only their snapshots.</p>
+<p><strong>Where the four unconfirmed models are used:</strong> the owner's HOME config
+(<code>providers.openai</code> <code>default_model</code> + <code>coding_model</code> and
+<code>execution.default_subagent.model</code> are <code>gpt-5.4-mini</code>; <code>gpt-5.5</code>/<code>gpt-5.5-pro</code>
+listed); the repo <code>ppxai-config.json</code> and <code>ppxai-config.example.json</code>
+(gpt-5.5, gpt-5.5-pro, gpt-5.4-mini, gpt-5.4-nano); AGENTS.md hint blocks
+<code>gpt-5.5*</code>, <code>gpt-5.4-mini*</code>, <code>gpt-5.4-nano*</code>, <code>o3*</code>; and the "vision-capable
+model (e.g. gpt-5.5 …)" example in <code>server/routes/chat.py</code> (×3),
+<code>commands/attach.py</code>, <code>engine/file_preprocessing.py</code>, <code>web/app.js</code>.</p>
+<p><strong>Proposed, awaiting the owner:</strong>
+1. Page-confirmed now: add bare <code>o3</code>, <code>o3-pro</code>, <code>gpt-5</code>, <code>gpt-5-mini</code>,
+   <code>gpt-5-nano</code>, <code>gpt-5-pro</code> rows (2026-12-11, the page's replacements).
+2. On the email's word: rows for gpt-5.5 / gpt-5.5-pro (→ <code>gpt-6-sol</code>) and
+   gpt-5.4-mini (→ <code>gpt-6-luna</code>), gpt-5.4-nano moved to 2026-12-11; mark the
+   shipped configs <code>__comment_RETIRES</code>; swap the vision-error example.
+   Replacements are a guess following the 2026-10-01 pattern unless the
+   email's link says otherwise.
+3. HOME config: <code>gpt-5.4-mini</code> → <code>gpt-6-luna</code> (backup first).</p>
+<p><strong>Trigger to revisit:</strong> owner decision, the deprecations page listing the four,
+or <strong>2026-12-11</strong> at the latest (after that a HOME default of <code>gpt-5.4-mini</code>
+fails every OpenAI call and every default sub-agent). Effort: 1 ~20 min;
+2 + 3 ~1 h.</p>
+<p><strong>Closed 2026-11-11:</strong> OpenAI sent a correction the same day: the body of the first email listed the wrong models; the subject was right. The six models are gpt-5, gpt-5-mini, gpt-5-nano, gpt-5-pro, o3, o3-pro, exactly the deprecations page's 2026-12-11 entry. Step 1 above was done (6 bare alias rows); steps 2 and 3 are moot.</p>
 
 
 
@@ -4308,10 +4380,10 @@ link by link, and no live document depends on it.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.sections", "navigation.expand", "navigation.top", "search.highlight", "search.suggest", "content.code.copy", "content.code.annotate"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.sections", "navigation.expand", "navigation.top", "search.highlight", "search.suggest", "content.code.copy", "content.code.annotate"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
     
     
-      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

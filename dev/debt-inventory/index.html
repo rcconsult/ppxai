@@ -19,7 +19,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -27,10 +27,10 @@
       
     
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -1191,6 +1191,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#item-88-google-genai-relies-on-a-typing-internal-python-317-removes-watch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Item 88 — google-genai relies on a typing internal Python 3.17 removes [watch]
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#item-72-the-additive-ca-tls-guarantee-is-pinned-only-on-cafile-hosts-testing-tls" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1290,15 +1301,15 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#item-38-model-catalog-watch-list-verified-live-2026-08-31" class="md-nav__link">
+  <a href="#item-38-model-catalog-watch-list-verified-live-2026-08-31-gemini-deprecation-table-stale-as-of-2026-11-11" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Item 38 — model-catalog watch list (verified live 2026-08-31)
+        Item 38 — model-catalog watch list (verified live 2026-08-31; Gemini deprecation table stale as of 2026-11-11)
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Item 38 — model-catalog watch list (verified live 2026-08-31)">
+    <nav class="md-nav" aria-label="Item 38 — model-catalog watch list (verified live 2026-08-31; Gemini deprecation table stale as of 2026-11-11)">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -1521,6 +1532,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#item-86-gemini-4-argon-gemini-4-argon-is-out-ppxai-has-no-row-for-it-providers-gemini-reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Item 86 — Gemini 4 Argon (gemini-4-argon) is out; ppxai has no row for it [providers / gemini / reference]
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1618,8 +1640,8 @@ quoting them</strong> — this table is a map, not a source.</p>
 <tbody>
 <tr>
 <td><strong>71</strong></td>
-<td>the Anthropic provider has never made a live API call</td>
-<td><strong>accepted + documented, NO ACTION</strong> — marked untested on all five surfaces; ships as a known limitation. Not a release blocker</td>
+<td>the Anthropic provider was never tested live. <strong>Largely resolved 2026-11-22</strong>: one-shot, streamed one-shot with a stop, <code>/v1/agent/run</code> complete + cancel, and <code>/task</code> with tools (one and two <code>read_file</code> steps, adaptive thinking on) all pass live on <code>claude-haiku-5-5</code> / <code>claude-sonnet-5-5</code>, after fixing the tool-call field names and the event payload shapes. Still unverified live: pricing rows, prompt-caching savings, image input, <code>/auto</code></td>
+<td>open for the residue; the owner decides whether to archive it</td>
 </tr>
 <tr>
 <td><strong>72</strong></td>
@@ -1639,7 +1661,7 @@ quoting them</strong> — this table is a map, not a source.</p>
 <tr>
 <td><strong>54</strong></td>
 <td>Gemini fleet migration</td>
-<td><strong>not a deadline item any more</strong> — all four facts closed 2026-08-31/09-01; waits on Google shipping a GA Pro</td>
+<td><strong>not a deadline item any more</strong> — all four facts closed 2026-08-31/09-01; re-probed 2026-11-20: still no GA 3.x Pro, but <code>gemini-4-argon</code> answers live; target switches to it once Item 86 adopts it; obligation due 2027-01-15</td>
 </tr>
 <tr>
 <td><strong>3</strong></td>
@@ -1679,7 +1701,7 @@ quoting them</strong> — this table is a map, not a source.</p>
 <tr>
 <td><strong>38</strong></td>
 <td>model-catalog watch list</td>
-<td>recurring sweep; last one found 4 dead NVIDIA ids shipping</td>
+<td><strong>2026-11-11 sweep: Gemini deprecation table stale</strong> — 4 wrong rows (one calls live <code>gemini-2.5-flash-lite</code> dead), <code>gemini-3.1-flash-lite</code> (shuts 2027-05-07) missing; recorded, not fixed</td>
 </tr>
 <tr>
 <td><strong>55</strong></td>
@@ -1750,6 +1772,16 @@ quoting them</strong> — this table is a map, not a source.</p>
 <td><strong>84</strong></td>
 <td>the web terminal has no Windows backend, and the shell tool runs cmd.exe while the prompts ask for PowerShell</td>
 <td>owner decision 2026-09-28: record as debt, don't build it now</td>
+</tr>
+<tr>
+<td><strong>86</strong></td>
+<td>Gemini 4 Argon (<code>gemini-4-argon</code>) is out; ppxai has no row for it</td>
+<td><strong>trigger met 2026-11-20</strong> — all four Gemini 4 models (Carbon, Argon, Neon, Hydrogen) answer and call tools on our key; <code>thought_signature</code> mandatory; adopt (seed rows, prices, config, benchmark), then Item 54 points at it — Carbon vs Argon as the target is open; <strong>owner 2026-11-20: record only, no Gemini work yet</strong>; promo ends 2026-11-30</td>
+</tr>
+<tr>
+<td><strong>88</strong></td>
+<td>google-genai uses <code>typing._UnionGenericAlias</code>, deprecated on Python 3.15 and removed in 3.17</td>
+<td>watch; nothing breaks before 3.17; reported by vm-win32-ppxai 2026-11-22</td>
 </tr>
 </tbody>
 </table>
@@ -1833,6 +1865,20 @@ a tool call, one repeat request to confirm cache reads appear.</p>
 <p><strong>Trigger to revisit:</strong> the first bug report against this provider; or any
 release that would put it in front of users.</p>
 <hr />
+<h3 id="item-88-google-genai-relies-on-a-typing-internal-python-317-removes-watch">Item 88 — google-genai relies on a typing internal Python 3.17 removes [watch]<a class="headerlink" href="#item-88-google-genai-relies-on-a-typing-internal-python-317-removes-watch" title="Permanent link">&para;</a></h3>
+<p>Filed 2026-11-22 (owner: "all go"), from vm-win32-ppxai's report on Python
+3.15.2: importing <code>google.genai</code> emits a <code>DeprecationWarning</code> for
+<code>typing._UnionGenericAlias</code>, which Python 3.15 deprecates and 3.17 removes.
+On 3.17, unless google-genai changes first, the import fails, and ppxai's
+Gemini provider falls back to the OpenAI-compatible endpoint (ADR 0016's
+<code>_registered_class</code>), which carries tool-call thought signatures only since
+2026-11-22.</p>
+<p><strong>What to do:</strong> nothing until 3.17 betas. Then check the installed
+google-genai on 3.17 (<code>python -W error::DeprecationWarning -c "import
+google.genai"</code>), and bump the ceiling-pinned range (KI-001 benchmark gate,
+<code>docs/known-issues.md</code>) to a release that no longer uses it. <strong>Check
+before quoting:</strong> re-run the warning check on the current lock first; the
+warning text is from one host.</p>
 <h3 id="item-72-the-additive-ca-tls-guarantee-is-pinned-only-on-cafile-hosts-testing-tls">Item 72 — the additive-CA TLS guarantee is pinned only on cafile hosts [testing / tls]<a class="headerlink" href="#item-72-the-additive-ca-tls-guarantee-is-pinned-only-on-cafile-hosts-testing-tls" title="Permanent link">&para;</a></h3>
 <p><strong>Parked 2026-10-11 (owner): not for v1.19.4; revisit in a later version's iteration.</strong></p>
 <p><strong>Filed 2026-09-10.</strong> Surfaced while fixing the Linux-only trust-store
@@ -2274,7 +2320,68 @@ vector backends are separate, larger, dependency-bearing add-ons.</p>
 resolving ADR 0003 — the registry's hardcoded filesystem layout made the
 missing abstraction visible).</p>
 <hr />
-<h3 id="item-38-model-catalog-watch-list-verified-live-2026-08-31">Item 38 — model-catalog watch list (verified live 2026-08-31)<a class="headerlink" href="#item-38-model-catalog-watch-list-verified-live-2026-08-31" title="Permanent link">&para;</a></h3>
+<h3 id="item-38-model-catalog-watch-list-verified-live-2026-08-31-gemini-deprecation-table-stale-as-of-2026-11-11">Item 38 — model-catalog watch list (verified live 2026-08-31; Gemini deprecation table stale as of 2026-11-11)<a class="headerlink" href="#item-38-model-catalog-watch-list-verified-live-2026-08-31-gemini-deprecation-table-stale-as-of-2026-11-11" title="Permanent link">&para;</a></h3>
+<p><strong>Sweep 2026-11-11 — THE GEMINI DEPRECATION TABLE IS STALE (open, owner
+decision: record, don't fix yet).</strong> Compared <code>GEMINI_DEPRECATIONS</code>
+(<code>engine/model_deprecations.py</code>, header still "verified 2026-04-12") with
+Google's deprecations page, now at <a href="https://aistudio.google.com/docs/deprecations">https://aistudio.google.com/docs/deprecations</a>
+(the <code>ai.google.dev/gemini-api/docs/deprecations</code> URL in the module docstring
+301-redirects there). Read through WebFetch's summarizer — <strong>spot-check the
+2.5 rows before editing</strong>: their dates moved LATER, which is unusual.</p>
+<table>
+<thead>
+<tr>
+<th>model</th>
+<th>our row</th>
+<th>Google's page 2026-11-11</th>
+<th>effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gemini-2.5-flash-lite</code></td>
+<td>shutdown 2026-10-16</td>
+<td><strong>no shutdown announced</strong></td>
+<td><code>/doctor</code> calls a live model dead</td>
+</tr>
+<tr>
+<td><code>gemini-2.5-pro</code></td>
+<td>2026-10-16 → <code>gemini-3.1-pro-preview</code></td>
+<td><strong>2026-12-01</strong>, auto-routed after → <code>gemini-3.8-flash</code></td>
+<td>wrong date + replacement</td>
+</tr>
+<tr>
+<td><code>gemini-2.5-flash</code></td>
+<td>2026-10-16 → <code>gemini-3.6-flash</code></td>
+<td><strong>2026-12-01</strong>, auto-routed after → <code>gemini-3.5-flash-lite</code></td>
+<td>wrong date + replacement</td>
+</tr>
+<tr>
+<td><code>gemini-2.5-flash-image</code></td>
+<td>2026-10-02 → <code>gemini-3.1-flash-image</code></td>
+<td><strong>2027-03-15</strong> → <code>gemini-3.1-flash-lite-image</code></td>
+<td>wrong date + replacement</td>
+</tr>
+<tr>
+<td><code>gemini-3.5-flash</code>, <code>gemini-3.7-flash</code></td>
+<td>2026-10-11 / 2026-10-17</td>
+<td>"N/A — no longer in AI Studio; API requests route automatically" → 3.6-flash / 3.8-flash</td>
+<td>fine, reason text should say auto-routed, not dead</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Missing rows:</strong> <code>gemini-3.1-flash-lite</code> → <strong>2027-05-07</strong>, replacement
+<code>gemini-3.5-flash-lite</code> (shipped 6× across the repo and HOME configs);
+dead snapshots a hand-written config may still name — <code>gemini-2.0-flash-001</code>,
+<code>gemini-2.0-flash-lite-001</code>, <code>gemini-2.0-flash-lite-preview(-02-05)</code>,
+<code>gemini-2.5-pro-preview-03-25/-05-06/-06-05</code>, <code>gemini-2.5-flash-preview-05-20/-09-2025</code>,
+<code>gemini-2.5-flash-lite-preview-09-2025</code>.</p>
+<p><strong>Related:</strong> the repo <code>ppxai-config.json</code> still ships <code>gemini-3.5-flash</code>
+(auto-routed, still answers); the HOME config has
+<code>gemini-3.1-pro-preview-customtools</code>, which the page does not list;
+<code>gemini-4-carbon</code> released 2026-11-10 (next to Argon, Item 86).</p>
+<p><strong>To fix:</strong> correct the four rows, add the missing ones, re-date the header and
+source URL, bump <code>test_gemini_deprecation_count</code> (pins 10). ~30 min.</p>
 <p><strong>Sweep 2026-08-31 — FOUR CONFIGURED NVIDIA MODELS WERE DEAD.</strong> The first
 sweep in this item's history to find real breakage, and it had been shipping
 for weeks: two of the four reached end of life <strong>before</strong> the previous sweep
@@ -2659,8 +2766,20 @@ successor in the Pro tier</strong>, re-confirmed live rather than inherited from
 the August note. <code>gemini-3.1-flash-lite</code> carries its own 2027-05-07 sunset.
 Revisit when Google ships a GA Pro.
 Re-probed 2026-10-11 (<code>scripts/probe-gemini-pro-tier.py</code>, 62 models): still
-no GA 3.x Pro, only the two <code>gemini-3.1-pro-preview</code> ids. Next check is the
-2026-11-14 dated obligation.</p>
+no GA 3.x Pro, only the two <code>gemini-3.1-pro-preview</code> ids.
+<strong>Re-probed 2026-11-20</strong> (66 models, the 2026-11-14 dated obligation): still
+no GA 3.x Pro, same two previews (<code>3.1-pro-preview-01-2026</code>). New since
+10-11: <strong>Gemini 4 is listed</strong> — <code>gemini-4-argon</code>, <code>gemini-4-carbon</code>,
+<code>gemini-4-hydrogen</code>, <code>gemini-4-neon</code>, all with <code>generateContent</code>, all with
+<code>version</code> <code>3.0</code> (a placeholder, not a pinned version).
+<code>scripts/probe-gemini-pro-tier.py</code> only looks at 3.x, so it does not report
+them. <code>gemini-4-argon</code> answered a live <code>generateContent</code> on the owner's key
+(HTTP 200, 3.1 s, 41 tokens). <strong>Owner decision 2026-11-20:</strong> keep
+<code>gemini-3.1-pro-preview</code> as the target for now; adopt Argon through Item 86
+first (seed row, prices, benchmark), then switch the two rows to it and
+delete the dated obligation. The same day the owner deferred all Gemini
+work (record only; see Item 86). Next check: the obligation, now due
+2027-01-15.</p>
 <p><strong>Facts (verified on ai.google.dev 2026-08-01):</strong>
 1. <strong>2.5-line shutdown, earliest 2026-10-16:</strong> <code>gemini-2.5-flash</code> →
    <code>gemini-3.6-flash</code> ($1.50/$7.50, <strong>GA</strong>); <code>gemini-2.5-pro</code> →
@@ -3431,7 +3550,15 @@ clean checkpoint, never mid-tool-call → no truncated <code>events.jsonl</code>
 but <em>not immediate</em>. <code>cancelling → cancelled</code> can lag by the in-flight call's
 duration. Acceptable for MVP; a future increment could race <code>check()</code> against
 the blocking await (e.g. <code>asyncio.wait</code> with a cancel event) for snappier
-cancellation. Document the latency in the API guide; no code change for MVP.</p>
+cancellation. Document the latency in the API guide; no code change for MVP.
+<strong>RESOLVED 2026-11-22</strong> (owner: "user asking stop we stop"): a cancel now
+stops a model call or search at once (option B, <code>RunControl.interruptible</code>)
+and a running tool, sub-agent waits included (<code>RunControl.stop_tool</code>: the
+tool is cancelled, gets <code>TOOL_STOP_GRACE_S</code> = 5 s to clean up, then the run
+ends <code>cancelled</code>, resumable). The "never mid-tool-call" guarantee is given
+up on purpose: a tool cut off mid-way can leave a partial artifact in the
+workdir. See section C of
+docs/analysis-chat-streaming-and-interrupts.md.</p>
 <p><strong>f. Egress is application-layer; no DNS-rebinding / private-IP defense
 (secondary review 2026-06-16).</strong> <code>NetworkPolicy.check()</code>
 (<code>engine/tools/network_policy.py:222</code>) matches <code>urlparse(url).hostname</code> against
@@ -3550,8 +3677,8 @@ modular-prompt refactor.</p>
   useless on those tiers. Resolution: a single config flag
   <code>tools.web_search.oneshot_grounding</code> (default <strong>off</strong>) that, when on, switches
   <em>search-capable</em> providers into the PROVIDER'S OWN web search at construction
-  (Gemini <code>enable_grounding=True</code>; Perplexity sonar<em> searches intrinsically).
-  </em><em>Option A, not B:</em><em> retrieval stays inside the provider API call — no
+  (Gemini <code>enable_grounding=True</code>; Perplexity sonar* searches intrinsically).
+  <strong>Option A, not B:</strong> retrieval stays inside the provider API call — no
   <code>web_search</code>/<code>fetch_url</code> tool is exposed to the model, so the egress perimeter
   is unchanged and <code>NetworkPolicy</code> (the <code>/task</code>-only egress firewall) is NOT
   involved. Capability-gated: no-op for OpenAI/NVIDIA (<code>web_search:false</code>), so
@@ -3559,10 +3686,10 @@ modular-prompt refactor.</p>
   <code>routes/oneshot.py::_build_provider</code> (the shared construction site —
   <code>agent_v1._v1_provider_or_400</code> delegates here, so both oneshot tiers pick it
   up). Tests: <code>test_oneshot_grounding.py</code> (flag plumbing, capability gate,
-  build-wiring, + a </em><em>perimeter-lock AST test</em><em> that fails if a web-tool symbol
+  build-wiring, + a <strong>perimeter-lock AST test</strong> that fails if a web-tool symbol
   is ever referenced in oneshot CODE — guards against drift to Option B). Docs:
-  <code>docs/api-gateway.md</code> Notes, <code>docs/archive/plan-oneshot-grounding.md</code>. </em><em>Deferred
-  (out of scope, low value):</em>* Perplexity model-substitution when a non-sonar
+  <code>docs/api-gateway.md</code> Notes, <code>docs/archive/plan-oneshot-grounding.md</code>. <strong>Deferred
+  (out of scope, low value):</strong> Perplexity model-substitution when a non-sonar
   model is requested under the flag — risks downgrading a deliberately chosen
   reasoning model, so left to the caller to pass a sonar model.</li>
 <li><strong>(l) DONE — <code>/v1/agent/run</code> loopback carve-out (refines §H, 2026-06-17).</strong>
@@ -4208,6 +4335,15 @@ specific); share or cache the fresh-interpreter probes; stop importing
 provider SDKs that no configured provider uses, which the no-lazy-imports
 rule currently forbids; or accept the cost. Not done: a commit bisect, and
 a re-measure of the Windows serial baseline.</p>
+<p><strong>Re-measured 2026-10-20 after ADR 0016</strong> (provider SDKs load on demand;
+macOS dev host, <code>-n auto</code> capped at 6): <code>import ppxai.server.http</code> 3.34 s →
+1.82 s wall (2.87 s → 1.61 s importtime), and every <code>ppxai-server</code> spawn
+pays the difference. The suite's wall time did not move measurably: v1.19.4
+7,450 tests in 159 s against 1.19.5's 7,539 in 170 s, back to back (earlier
+pairs 139/147 s and 147/153 s), ~21 ms vs ~23 ms per test, inside the host
+load spread. So the start-up cost was real but not what dominates the wall
+time; oversubscription (cause 1) is untouched by it. Full table: ADR 0016
+"Measured".</p>
 <h3 id="item-84-the-web-terminal-has-no-windows-backend-and-the-shell-tool-runs-cmdexe-while-the-prompts-ask-for-powershell-server-tools-windows">Item 84 — the web terminal has no Windows backend, and the shell tool runs cmd.exe while the prompts ask for PowerShell [server / tools / Windows]<a class="headerlink" href="#item-84-the-web-terminal-has-no-windows-backend-and-the-shell-tool-runs-cmdexe-while-the-prompts-ask-for-powershell-server-tools-windows" title="Permanent link">&para;</a></h3>
 <p><strong>Parked 2026-10-11 (owner): not for v1.19.4; revisit in a later version's iteration.</strong></p>
 <p><strong>Filed 2026-09-28</strong> (owner decision: record as debt, don't build it now).</p>
@@ -4248,6 +4384,162 @@ syntax fails unless the model itself wraps the command in
 <p><strong>Why not now:</strong> Windows users have the chat shell tool; the interactive
 terminal has been Unix-only since v1.17.1 and nobody has asked for it
 until now.</p>
+<h3 id="item-86-gemini-4-argon-gemini-4-argon-is-out-ppxai-has-no-row-for-it-providers-gemini-reference">Item 86 — Gemini 4 Argon (<code>gemini-4-argon</code>) is out; ppxai has no row for it [providers / gemini / reference]<a class="headerlink" href="#item-86-gemini-4-argon-gemini-4-argon-is-out-ppxai-has-no-row-for-it-providers-gemini-reference" title="Permanent link">&para;</a></h3>
+<p><strong>Filed 2026-10-13 for reference</strong> (owner). No seed row, no example-config
+entry, no HOME-config entry (grepped <code>ppxai/</code>, <code>ppxai-config.example.json</code>).</p>
+<p><strong>Pricing</strong> (official <a href="https://ai.google.dev/gemini-api/docs/pricing">pricing page</a>,
+read 2026-10-13), USD per 1M tokens, paid tier only (no Free tier, not on
+the AI Pro plan):</p>
+<table>
+<thead>
+<tr>
+<th>tier</th>
+<th>through 2026-11-30 (promo)</th>
+<th>from 2026-12-01</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Standard input</td>
+<td>$2.00</td>
+<td>$4.00</td>
+</tr>
+<tr>
+<td>Standard output (incl. thinking)</td>
+<td>$10.00</td>
+<td>$20.00</td>
+</tr>
+<tr>
+<td>Cached input</td>
+<td>$0.10</td>
+<td>$0.20</td>
+</tr>
+<tr>
+<td>Batch / Flex input / output</td>
+<td>$1.00 / $5.00</td>
+<td>$2.00 / $10.00</td>
+</tr>
+<tr>
+<td>Priority input / output</td>
+<td>$3.60 / $18.00</td>
+<td>$7.20 / $36.00</td>
+</tr>
+</tbody>
+</table>
+<p>Flat rate (no prompt-length tiers). Implicit caching only — explicit caching
+is not supported. Context: up to 1M input+output tokens (press, not checked
+against the model card). For comparison, the default <code>gemini-3.8-flash</code> is
+$0.75 / $3.75 until 2026-12-31, then $1.50 / $7.50.</p>
+<p><strong>Unverified:</strong> API access on the owner's key. Press reported a 404 from the
+API on 2026-10-01 and an initially restricted launch; the 2026-10-11
+<code>scripts/probe-gemini-pro-tier.py</code> run did not list it.</p>
+<p><strong>Relation to Item 54:</strong> Item 54 waits on a GA successor in the Pro tier for
+the two <code>gemini-3.1-pro-preview</code> deprecation targets. If Argon is GA and
+answers on the real path, it may be that successor — decide at the
+2026-11-14 re-probe.</p>
+<p><strong>If adopted:</strong> a seed row (restricted sampling params like the 3.6+ rows,
+<code>thought_signature</code> handling as for Gemini 3), prices with BOTH the promo and
+the 2026-12-01 step recorded (a promo price in a facts block goes stale
+silently), an example-config entry, and a benchmark run per AGENTS.md before
+any hint or default moves.</p>
+<p><strong>Trigger MET 2026-11-20:</strong> the Item 54 re-probe found <code>gemini-4-argon</code> in
+ListModels (66 models; also <code>gemini-4-carbon</code>, <code>-hydrogen</code>, <code>-neon</code>), and a
+live <code>generateContent</code> succeeded on the owner's key: HTTP 200 in 3.1 s,
+<code>modelVersion</code> <code>gemini-4-argon</code>, reply <code>ok</code>, 36 prompt + 5 output tokens,
+<code>serviceTier</code> standard. ListModels gives <code>inputTokenLimit</code> 1,048,576 (the
+1M press figure holds for input), <code>outputTokenLimit</code> 32,768, <code>thinking</code>
+true, <code>version</code> <code>3.0</code> (placeholder). Owner decision: adopt it here first,
+then Item 54 switches its two deprecation rows to it. Was: a live
+<code>generateContent</code> succeeds on <code>gemini-4-argon</code>, or the Item 54 re-probe on
+2026-11-14. Effort: probe ~15 min; seed + config +
+benchmark ~half day.</p>
+<p><strong>Gemini 4 fleet check, 2026-11-20</strong> (the same session, all four models, raw
+REST on the owner's key):</p>
+<table>
+<thead>
+<tr>
+<th>id</th>
+<th>plain reply</th>
+<th>tool call → round 2</th>
+<th>thinking tokens on "ok"</th>
+<th>ListModels in / out</th>
+<th>price, USD / 1M in / out / cached</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gemini-4-carbon</code></td>
+<td>200, 5.3 s</td>
+<td>✅ (first call 33.5 s)</td>
+<td>66</td>
+<td>1,048,576 / 32,768</td>
+<td>$2 / $10 / $0.10 to 2026-11-30, then $4 / $20 / $0.20</td>
+</tr>
+<tr>
+<td><code>gemini-4-argon</code></td>
+<td>200, 5.0 s</td>
+<td>✅</td>
+<td>none reported</td>
+<td>1,048,576 / 32,768</td>
+<td>same as Carbon</td>
+</tr>
+<tr>
+<td><code>gemini-4-neon</code></td>
+<td>200, 2.4 s</td>
+<td>✅</td>
+<td>32</td>
+<td>1,048,576 / 65,536</td>
+<td>$3 / $15 / $0.15, no promo</td>
+</tr>
+<tr>
+<td><code>gemini-4-hydrogen</code></td>
+<td>200, 3.0 s</td>
+<td>✅</td>
+<td>52</td>
+<td>1,048,576 / 65,536</td>
+<td>$1.50 / $7.50 / $0.075, <strong>free tier</strong></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong><code>thought_signature</code> is mandatory on all four</strong>, as on Gemini 3: round 2
+  with the <code>functionCall</code> part's signature dropped is HTTP 400 "Function call
+  is missing a thought_signature in functionCall parts". Kept, all four
+  answer correctly.</li>
+<li><strong>New: every <code>functionCall</code> carries an <code>id</code></strong> (<code>call_&lt;digits&gt;</code>).
+  <code>providers/gemini.py:837</code> says Gemini "only populates FunctionCall.id in
+  some API configurations"; whether ppxai echoes it back on the
+  <code>functionResponse</code> is unchecked (the raw probe sent no id back and Gemini
+  accepted it).</li>
+<li><strong>Positioning</strong> (AI Studio models page, read 2026-11-20; read through a
+  summariser, so re-check before quoting): Carbon "our strongest reasoning
+  model"; Neon "frontier-level intelligence"; Argon "our efficient Gemini 4
+  frontier reasoning model … lower token use per turn than Carbon";
+  Hydrogen speed and efficiency for everyday coding and agentic work. <strong>None
+  is labelled Pro/Flash/Flash-Lite, nor Preview or GA.</strong> The page gives up
+  to 64K output for all four, while ListModels says 32,768 for Carbon and
+  Argon.</li>
+<li><strong>This reopens the Item 54 choice:</strong> if "the Pro successor" means the
+  strongest reasoner, that is Carbon, not Argon. The owner picked Argon
+  before these facts were known; the decision stands until the owner
+  revisits it.</li>
+<li><strong>Owner decision 2026-11-20: record only, no Gemini work yet.</strong> No seed
+  rows, no config entries, no benchmark, no deprecation-table change (that
+  includes Item 38's stale rows). The promo price step on 2026-12-01 is
+  noted, not acted on.</li>
+<li><strong>Also seen on the models page, unverified:</strong> Google now routes the 2.5
+  shutdown traffic (<code>gemini-2.5-pro</code> → <code>gemini-3.8-flash</code>, <code>gemini-2.5-flash</code>
+  → <code>gemini-3.5-flash-lite</code>), and the 2.5 Flash-Lite note says new projects
+  should use "Gemini 4 Hydrogen or 3.5 Flash-Lite". Both disagree with rows
+  in <code>GEMINI_DEPRECATIONS</code>, which is the Item 38 2026-11-11 staleness finding.</li>
+<li><strong>Rest of the fleet (51 <code>gemini-*</code> ids listed):</strong> besides Gemini 4,
+  chat-capable ids ppxai has no row for: <code>gemini-3.5-flash-lite</code>, the
+  <code>gemini-omni-*-flash</code> family, and the <code>gemini-flash-latest</code> /
+  <code>gemini-flash-lite-latest</code> / <code>gemini-pro-latest</code> aliases. All seven
+  deprecated ids that are still listed still answer ListModels: the 2.5
+  line, <code>gemini-3.1-flash-lite-preview</code>, <code>gemini-3.5-flash</code>,
+  <code>gemini-3.7-flash</code>.</li>
+</ul>
 <h2 id="closed-recent">Closed (recent)<a class="headerlink" href="#closed-recent" title="Permanent link">&para;</a></h2>
 <p>One-liners only. Most have full bodies + evidence trails archived in
 <a href="../archive/DEBT-INVENTORY-CLOSED/">docs/archive/DEBT-INVENTORY-CLOSED.md</a>;
@@ -4256,6 +4548,7 @@ Items 56-60 were never archived — their bodies were deleted on close and
 the one-liner below is all that remains of each.</p>
 <ul>
 <li><strong>Item 46</strong> — <code>/task</code> tools consent-free AND path-unconfined by default — closed 2026-10-11, both halves (owner decisions). Posture (<code>1bcd6180</code>): <code>execution.task.sandbox.enforcement</code> defaults to <code>"in_process"</code> and the seal confines a run TO its requested workdir (else the session folder, else a per-run scratch folder); <code>BUILTIN_DENY</code> (credentials) applies sealed or not, <code>read_paths.deny</code> applies with the seal off, <code>workdir_ignored</code> is always False. Upgrade regression (<code>d0b5b26e</code>): <code>config.initialize()</code> raises <code>RetiredSecurityKeyError</code> while <code>tools.agent.sandbox</code> is present, and every entry point exits with the message. Fenced by <code>tests/test_retired_security_key_refusal.py</code>, <code>tests/test_task_session_workdir.py</code>, <code>tests/test_filesystem_policy.py::TestBuiltinDenyAndSealOff</code>. Full body archived in <a href="../archive/DEBT-INVENTORY-CLOSED/">docs/archive/DEBT-INVENTORY-CLOSED.md</a>.</li>
+<li><strong>Item 87</strong> — OpenAI's 2026-12-11 shutdown email — closed 2026-11-11. OpenAI's corrected notice (2026-11-11) names gpt-5, gpt-5-mini, gpt-5-nano, gpt-5-pro, o3, o3-pro, matching the deprecations page; the first email's gpt-5.5 / gpt-5.5-pro / gpt-5.4-mini / gpt-5.4-nano were its error (gpt-5.4-nano stays 2027-04-01). The six bare aliases now have rows in <code>engine/model_deprecations.py</code>. Full body archived in <a href="../archive/DEBT-INVENTORY-CLOSED/">docs/archive/DEBT-INVENTORY-CLOSED.md</a>.</li>
 <li><strong>Item 85</strong> — ~296 relative links inside <code>docs/archive/</code> didn't resolve — fixed 2026-10-11 (<code>60e60dda</code>): 357 links repaired, and <code>TestDocLinksResolve</code> now covers <code>docs/archive/</code> with a 5-entry <code>ARCHIVE_LINK_EXEMPT</code> set. Full body archived in <a href="../archive/DEBT-INVENTORY-CLOSED/">docs/archive/DEBT-INVENTORY-CLOSED.md</a>.</li>
 <li><strong>Item 80</strong> — a non-repeating multi-tool cycle trips neither guard — closed 2026-09-26 by making its outcome better and its shape visible, not by detecting it (owner chose options B+C+logging). The iteration cap used to end every such turn on a canned "limit reached" line. Now one tools-withdrawn answer pass runs after the last tool iteration (<code>ToolGuardReason.ITERATION_CAP</code>, additive; <code>max_iterations_reached</code> still set), a single converge notice goes out at ~70% of the cap, and the cap, the notice, both guards and the zombie breaker log <code>ToolManager.describe_call_pattern()</code> (shape, repeating cycle, per-tool distinct-args counts, tail). A detector that refuses the alternating shape is still declined, because exploration looks the same. The logged pattern is the evidence for designing one if an incident recurs. Fenced by <code>tests/test_tool_loop_guard.py::TestIterationCap</code> / <code>TestCallPattern</code> and the reason-vocabulary fence. Full body archived in <a href="../archive/DEBT-INVENTORY-CLOSED/">docs/archive/DEBT-INVENTORY-CLOSED.md</a>.</li>
 <li><strong>Item 81</strong> — test-order provider-class leak — closed 2026-09-26. <code>test_custom_endpoint_integration.py::custom_engine</code> purged <code>ppxai.engine.providers*</code> from <code>sys.modules</code> without restoring them, even on its skip path, so later modules compared classes from two imports. The purge was obsolete, because <code>tls_verify()</code> resolves at client build, so it is deleted. Fenced by <code>tests/test_no_sys_modules_purge.py</code> (AST check against computed-name <code>sys.modules</code> deletes in-process, mutation-verified). Full body archived in <a href="../archive/DEBT-INVENTORY-CLOSED/">docs/archive/DEBT-INVENTORY-CLOSED.md</a>.</li>
@@ -4371,10 +4664,10 @@ the one-liner below is all that remains of each.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.sections", "navigation.expand", "navigation.top", "search.highlight", "search.suggest", "content.code.copy", "content.code.annotate"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.sections", "navigation.expand", "navigation.top", "search.highlight", "search.suggest", "content.code.copy", "content.code.annotate"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
     
     
-      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

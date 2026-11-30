@@ -19,7 +19,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -27,10 +27,10 @@
       
     
     
-      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -1273,10 +1273,10 @@ direction: a stale personal config masked a real regression on one host while
 CI (which has no user config) stayed green.</p>
 <p>Since then, <code>tests/conftest.py::pytest_configure</code> copies the <strong>tracked</strong>
 <code>ppxai-config.json</code> into the throwaway test home and pins
-<code>PPXAI_CONFIG_FILE</code> at that copy (Item 69, <code>conftest.py:264-296</code>), and the
+<code>PPXAI_CONFIG_FILE</code> at that copy (Item 69, in <code>conftest.py</code>), and the
 session-scoped <code>_the_developers_config_is_unreachable</code> fixture points the
 <code>USER_CONFIG_FILE</code> fallback constant at a path that does not exist
-(<code>conftest.py:336-360</code>). <code>_redirect_home_to_tmp()</code> also moves <code>HOME</code> itself
+(in <code>conftest.py</code>). <code>_redirect_home_to_tmp()</code> also moves <code>HOME</code> itself
 before the first <code>ppxai</code> import (Item 78), so the suite cannot resolve the
 real <code>~/.ppxai/ppxai-config.json</code> even from a cleared environment.</p>
 <p><strong>Practical effect today:</strong> your own <code>~/.ppxai/ppxai-config.json</code> cannot
@@ -1378,10 +1378,10 @@ property of the host, not of the code.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.sections", "navigation.expand", "navigation.top", "search.highlight", "search.suggest", "content.code.copy", "content.code.annotate"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.sections", "navigation.expand", "navigation.top", "search.highlight", "search.suggest", "content.code.copy", "content.code.annotate"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
     
     
-      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

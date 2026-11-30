@@ -19,7 +19,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -27,10 +27,10 @@
       
     
     
-      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -1412,9 +1412,9 @@ runnable steps. Each is one PR-sized increment on
 - [x] Inc 2 — background execution + live status — trialed + committed
 - [x] Inc 3 — events.jsonl + GET …/events (replay + SSE) — trialed + committed
 - [x] Inc 4 — capability grant + tool allowlist (AC-1 sandbox seam) — trialed + committed (<code>acee4821</code>)
-- [x] Inc 5 — egress allowlist + NETWORK_POLICY_<em> (AC-2 ship-gate) — </em><em>trial-verified</em><em> (<code>3519e919</code>): live deny/allow/fail-closed + shell-reject on nvidia Nemotron
-- [x] Inc 6 — budgets + cancel + conditional-resume checkpoint — </em><em>trial-verified</em><em> (<code>cc0d75a1</code>): iteration→interrupted, cancel→cancelled, 409 on terminal (token-budget by test only)
-- [x] Inc 7 — spawn_subagent (the N=1 sub-agent) — </em><em>trial-verified</em>* (<code>cc0d75a1</code>+fixes): live spawn, parent/child link via <code>parent_run_id</code>, result collection, subset rules. Requires <code>tools.agent.spawn_consent="auto"</code> for API-driven spawns.
+- [x] Inc 5 — egress allowlist + NETWORK_POLICY_* (AC-2 ship-gate) — <strong>trial-verified</strong> (<code>3519e919</code>): live deny/allow/fail-closed + shell-reject on nvidia Nemotron
+- [x] Inc 6 — budgets + cancel + conditional-resume checkpoint — <strong>trial-verified</strong> (<code>cc0d75a1</code>): iteration→interrupted, cancel→cancelled, 409 on terminal (token-budget by test only)
+- [x] Inc 7 — spawn_subagent (the N=1 sub-agent) — <strong>trial-verified</strong> (<code>cc0d75a1</code>+fixes): live spawn, parent/child link via <code>parent_run_id</code>, result collection, subset rules. Requires <code>tools.agent.spawn_consent="auto"</code> for API-driven spawns.
 - [x] Inc 8 — /v1/tokens + per-run authz (pluggable secret sources; reads scoped to the run's owner) — committed + live-trial-verified
 - [x] Inc 9 — AppState background_agents mirror — committed + live-trial-verified</p>
 <p>All nine increments are committed and live-trial-verified, plus post-Inc-9 hardening §A–§K (see <a href="../../agent-platform-call-graphs/">agent-platform-call-graphs.md</a>). Next: interactive sub-agent UX — the <code>/task</code> command family + interactive <code>/respond</code>·<code>/ack</code>·<code>/resume</code> endpoints. Design: <a href="../../agent-task-lifecycle.html">agent-task-lifecycle.html</a> (run-state machine) and <a href="../../agent-task-command-design.html">agent-task-command-design.html</a> (<code>/task</code> command surface + spec/skill files + <code>tools.agent.sandbox</code> sealing). Incremental build plan (T1–T9, each live-trialable): <a href="../../plan-task-command-sequencing/">plan-task-command-sequencing.md</a>.</p>
@@ -1769,10 +1769,10 @@ streaming <code>/v1/oneshot</code>.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.sections", "navigation.expand", "navigation.top", "search.highlight", "search.suggest", "content.code.copy", "content.code.annotate"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.sections", "navigation.expand", "navigation.top", "search.highlight", "search.suggest", "content.code.copy", "content.code.annotate"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
     
     
-      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

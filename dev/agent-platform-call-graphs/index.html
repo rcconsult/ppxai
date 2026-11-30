@@ -19,7 +19,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -27,10 +27,10 @@
       
     
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -1419,6 +1419,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#stopping-a-call-on-cancel-option-b-2026-11-22" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stopping a call on cancel (option B, 2026-11-22)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#post-v1agenttask-budgetcancel-polling-delta-over-inc-5" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2116,24 +2127,82 @@ is NOT task.cancel()'d; it stops at the next tool-loop checkpoint.</p>
 </span><span id="__span-13-19"><a id="__codelineno-13-19" name="__codelineno-13-19" href="#__codelineno-13-19"></a>     _cancel_run_cascade(child)   ← cancelling a parent never orphans a
 </span><span id="__span-13-20"><a id="__codelineno-13-20" name="__codelineno-13-20" href="#__codelineno-13-20"></a>     sub-agent (recursion-safe via `seen`, cycle-guarded). [post-Inc-9 §E]
 </span></code></pre></div>
+<h3 id="stopping-a-call-on-cancel-option-b-2026-11-22">Stopping a call on cancel (option B, 2026-11-22)<a class="headerlink" href="#stopping-a-call-on-cancel-option-b-2026-11-22" title="Permanent link">&para;</a></h3>
+<p>A cancel used to wait for the run's next <code>check()</code>. A <code>/run</code> never reaches
+one, and a <code>/task</code> waits out its current model call. Now every model call
+and search a run waits on goes through <code>RunControl.interruptible</code>, and
+<code>cancel_run</code> also sets <code>RunControl.cancel_event</code>:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>cancel_run(run_id):
+</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>  control.cancel_requested = True
+</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>  control.cancel_event.set()               ← wakes interruptible()
+</span><span id="__span-14-4"><a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>
+</span><span id="__span-14-5"><a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>RunControl.interruptible(call, stop=CallStop(), resumable=…):
+</span><span id="__span-14-6"><a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a>  wait(call, cancel_event.wait())          ← first one wins
+</span><span id="__span-14-7"><a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a>  call won       → its result (CallAbortedError + cancel → cancelled)
+</span><span id="__span-14-8"><a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a>  cancel won     → stop.stop()             ← runs the provider's closer
+</span><span id="__span-14-9"><a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a>                   call.cancel()
+</span><span id="__span-14-10"><a id="__codelineno-14-10" name="__codelineno-14-10" href="#__codelineno-14-10"></a>                   raise RunCancelledDuringCall(resumable)
+</span><span id="__span-14-11"><a id="__codelineno-14-11" name="__codelineno-14-11" href="#__codelineno-14-11"></a>                                           → _drive: finish_run(cancelled)
+</span><span id="__span-14-12"><a id="__codelineno-14-12" name="__codelineno-14-12" href="#__codelineno-14-12"></a>
+</span><span id="__span-14-13"><a id="__codelineno-14-13" name="__codelineno-14-13" href="#__codelineno-14-13"></a>/run   [routes/agent_v1.py::_runner]
+</span><span id="__span-14-14"><a id="__codelineno-14-14" name="__codelineno-14-14" href="#__codelineno-14-14"></a>  interruptible(_retrieve_for_grounding(…))
+</span><span id="__span-14-15"><a id="__codelineno-14-15" name="__codelineno-14-15" href="#__codelineno-14-15"></a>  interruptible(to_thread(provider.oneshot_stoppable, stop=…), stop=…)
+</span><span id="__span-14-16"><a id="__codelineno-14-16" name="__codelineno-14-16" href="#__codelineno-14-16"></a>  interruptible(ground_native(…))
+</span><span id="__span-14-17"><a id="__codelineno-14-17" name="__codelineno-14-17" href="#__codelineno-14-17"></a>    oneshot_stoppable: the oneshot request, sent streamed;
+</span><span id="__span-14-18"><a id="__codelineno-14-18" name="__codelineno-14-18" href="#__codelineno-14-18"></a>      stop shuts the stream's socket down (call_stop.close_http_stream;
+</span><span id="__span-14-19"><a id="__codelineno-14-19" name="__codelineno-14-19" href="#__codelineno-14-19"></a>      never closed from the stopping thread) → the blocked read fails →
+</span><span id="__span-14-20"><a id="__codelineno-14-20" name="__codelineno-14-20" href="#__codelineno-14-20"></a>      CallAbortedError; the worker closes the stream itself
+</span><span id="__span-14-21"><a id="__codelineno-14-21" name="__codelineno-14-21" href="#__codelineno-14-21"></a>      Gemini: no response handle → httpx response hook
+</span><span id="__span-14-22"><a id="__codelineno-14-22" name="__codelineno-14-22" href="#__codelineno-14-22"></a>      (call_stop.register_response) inside call_stop.active(stop)
+</span><span id="__span-14-23"><a id="__codelineno-14-23" name="__codelineno-14-23" href="#__codelineno-14-23"></a>    POST /v1/oneshot keeps provider.oneshot (wire unchanged)
+</span><span id="__span-14-24"><a id="__codelineno-14-24" name="__codelineno-14-24" href="#__codelineno-14-24"></a>
+</span><span id="__span-14-25"><a id="__codelineno-14-25" name="__codelineno-14-25" href="#__codelineno-14-25"></a>/task  [engine/task_runner.py::_runner]
+</span><span id="__span-14-26"><a id="__codelineno-14-26" name="__codelineno-14-26" href="#__codelineno-14-26"></a>  with install_interrupter(control):       ← ContextVar, call_stop.py
+</span><span id="__span-14-27"><a id="__codelineno-14-27" name="__codelineno-14-27" href="#__codelineno-14-27"></a>    async for ev in engine.chat(task):
+</span><span id="__span-14-28"><a id="__codelineno-14-28" name="__codelineno-14-28" href="#__codelineno-14-28"></a>      chat_with_tools → _provider_events(ctx, …)   [engine/chat.py]
+</span><span id="__span-14-29"><a id="__codelineno-14-29" name="__codelineno-14-29" href="#__codelineno-14-29"></a>        interrupter installed → interruptible(collect(provider.chat(
+</span><span id="__span-14-30"><a id="__codelineno-14-30" name="__codelineno-14-30" href="#__codelineno-14-30"></a>          stream=False)), stop=…, resumable=True)
+</span><span id="__span-14-31"><a id="__codelineno-14-31" name="__codelineno-14-31" href="#__codelineno-14-31"></a>        stop → provider.abort_in_flight()
+</span><span id="__span-14-32"><a id="__codelineno-14-32" name="__codelineno-14-32" href="#__codelineno-14-32"></a>           mark the run's own client closed (call_stop.refuse_new_requests:
+</span><span id="__span-14-33"><a id="__codelineno-14-33" name="__codelineno-14-33" href="#__codelineno-14-33"></a>           the OpenAI SDK would retry, resending the request), then shut
+</span><span id="__span-14-34"><a id="__codelineno-14-34" name="__codelineno-14-34" href="#__codelineno-14-34"></a>           down its pool sockets
+</span><span id="__span-14-35"><a id="__codelineno-14-35" name="__codelineno-14-35" href="#__codelineno-14-35"></a>        none installed (/chat) → plain pass-through
+</span></code></pre></div>
+<p>A running tool is stopped too (2026-11-22), but more gently:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>_execute_single_tool  [engine/chat.py]
+</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>  tool_task = create_task(tool_manager.execute_tool(...))
+</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>  while not tool_task.done():               ← polls every 50 ms
+</span><span id="__span-15-4"><a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>    interrupter.cancel_requested → interrupter.stop_tool(tool_task, tool=…)
+</span><span id="__span-15-5"><a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a>      tool_task.cancel()                    ← shell: kills its process group
+</span><span id="__span-15-6"><a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a>      wait up to TOOL_STOP_GRACE_S (5 s) for it to unwind
+</span><span id="__span-15-7"><a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a>      raise RunCancelledDuringCall(resumable=True)
+</span><span id="__span-15-8"><a id="__codelineno-15-8" name="__codelineno-15-8" href="#__codelineno-15-8"></a>  except RunStopped: raise                  ← not turned into a TOOL_ERROR
+</span><span id="__span-15-9"><a id="__codelineno-15-9" name="__codelineno-15-9" href="#__codelineno-15-9"></a>
+</span><span id="__span-15-10"><a id="__codelineno-15-10" name="__codelineno-15-10" href="#__codelineno-15-10"></a>task_runner._runner
+</span><span id="__span-15-11"><a id="__codelineno-15-11" name="__codelineno-15-11" href="#__codelineno-15-11"></a>  TOOL_CALL (after check())   → open_tool = (name, t0)
+</span><span id="__span-15-12"><a id="__codelineno-15-12" name="__codelineno-15-12" href="#__codelineno-15-12"></a>  TOOL_RESULT / TOOL_ERROR    → emit tool_result {tool, status ok|error,
+</span><span id="__span-15-13"><a id="__codelineno-15-13" name="__codelineno-15-13" href="#__codelineno-15-13"></a>                                 result|error, duration_s}
+</span><span id="__span-15-14"><a id="__codelineno-15-14" name="__codelineno-15-14" href="#__codelineno-15-14"></a>  RunStopped with open_tool   → emit tool_result {tool, status: cancelled,
+</span><span id="__span-15-15"><a id="__codelineno-15-15" name="__codelineno-15-15" href="#__codelineno-15-15"></a>                                 duration_s}; re-raise
+</span></code></pre></div>
 <h3 id="post-v1agenttask-budgetcancel-polling-delta-over-inc-5">POST /v1/agent/task — budget/cancel polling (delta over Inc 5)<a class="headerlink" href="#post-v1agenttask-budgetcancel-polling-delta-over-inc-5" title="Permanent link">&para;</a></h3>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>start_run(..., budget=_budget_dict(req.budget))  → RunMeta.budget persisted
-</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>_runner(m):
-</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>  control = registry.get_control(m.run_id)
-</span><span id="__span-14-4"><a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>  async for ev in engine.chat(task):
-</span><span id="__span-14-5"><a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>    ev == TOOL_CALL:
-</span><span id="__span-14-6"><a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a>       control.check(now=monotonic())   ← raises RunCancelled/RunBudgetExceeded
-</span><span id="__span-14-7"><a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a>          cancel_requested              → RunCancelled  (status cancelled)
-</span><span id="__span-14-8"><a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a>          iterations &gt;= budget.iterations → RunBudgetExceeded (interrupted)
-</span><span id="__span-14-9"><a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a>          elapsed   &gt;= budget.time_s    → RunBudgetExceeded
-</span><span id="__span-14-10"><a id="__codelineno-14-10" name="__codelineno-14-10" href="#__codelineno-14-10"></a>          tokens    &gt;= budget.tokens    → RunBudgetExceeded
-</span><span id="__span-14-11"><a id="__codelineno-14-11" name="__codelineno-14-11" href="#__codelineno-14-11"></a>       control.iterations += 1          ← count AFTER check (allow N, stop N+1)
+<div class="language-text highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>start_run(..., budget=_budget_dict(req.budget))  → RunMeta.budget persisted
+</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>_runner(m):
+</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>  control = registry.get_control(m.run_id)
+</span><span id="__span-16-4"><a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>  async for ev in engine.chat(task):
+</span><span id="__span-16-5"><a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a>    ev == TOOL_CALL:
+</span><span id="__span-16-6"><a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a>       control.check(now=monotonic())   ← raises RunCancelled/RunBudgetExceeded
+</span><span id="__span-16-7"><a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a>          cancel_requested              → RunCancelled  (status cancelled)
+</span><span id="__span-16-8"><a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a>          iterations &gt;= budget.iterations → RunBudgetExceeded (interrupted)
+</span><span id="__span-16-9"><a id="__codelineno-16-9" name="__codelineno-16-9" href="#__codelineno-16-9"></a>          elapsed   &gt;= budget.time_s    → RunBudgetExceeded
+</span><span id="__span-16-10"><a id="__codelineno-16-10" name="__codelineno-16-10" href="#__codelineno-16-10"></a>          tokens    &gt;= budget.tokens    → RunBudgetExceeded
+</span><span id="__span-16-11"><a id="__codelineno-16-11" name="__codelineno-16-11" href="#__codelineno-16-11"></a>       control.iterations += 1          ← count AFTER check (allow N, stop N+1)
 </span></code></pre></div>
 <h3 id="post-v1agentrunscancel">POST /v1/agent/runs/<id>/cancel<a class="headerlink" href="#post-v1agentrunscancel" title="Permanent link">&para;</a></h3>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>cancel_agent_run(run_id):
-</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>  meta = get_run(run_id)               none → 404
-</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>  registry.cancel_run(run_id)          in-flight → flip flag, 200 cancelling
-</span><span id="__span-15-4"><a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>                                       terminal  → 409 not cancellable
+<div class="language-text highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>cancel_agent_run(run_id):
+</span><span id="__span-17-2"><a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>  meta = get_run(run_id)               none → 404
+</span><span id="__span-17-3"><a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>  registry.cancel_run(run_id)          in-flight → flip flag, 200 cancelling
+</span><span id="__span-17-4"><a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a>                                       terminal  → 409 not cancellable
 </span></code></pre></div>
 <h2 id="increment-7-spawn_subagent-n1-sub-agent">Increment 7 — spawn_subagent (N=1 sub-agent)<a class="headerlink" href="#increment-7-spawn_subagent-n1-sub-agent" title="Permanent link">&para;</a></h2>
 <p>Added: <code>engine/tools/agent_spawn.py</code>. Changed: <code>routes/agent_v1.py</code>
@@ -2142,53 +2211,53 @@ spawn tool for top-level granted runs). Execution model: a parent run's tool
 call mints + runs ONE child run (own run_id, linked by parent_run_id) and
 blocks on it.</p>
 <h3 id="tool-registration-depth-gate-enginetask_runnerpy-build_task_runner-moved-there-in-v1191-agent_v1-only-re-exports">tool registration (depth gate)  [engine/task_runner.py build_task_runner — moved there in v1.19.1; agent_v1 only re-exports]<a class="headerlink" href="#tool-registration-depth-gate-enginetask_runnerpy-build_task_runner-moved-there-in-v1191-agent_v1-only-re-exports" title="Permanent link">&para;</a></h3>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>build_task_runner(registry, ..., tools, allow_outbound, allow_spawn):
-</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>  _runner(m):
-</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>    engine.enable_tools()
-</span><span id="__span-16-4"><a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>    if allow_spawn AND "spawn_subagent" in tools:      ← only top-level + granted
-</span><span id="__span-16-5"><a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a>        engine.tool_manager.register_tool(SpawnSubagentTool(
-</span><span id="__span-16-6"><a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a>            registry, parent_run_id=m.run_id,
-</span><span id="__span-16-7"><a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a>            parent_owner=m.owner,                       ← child inherits owner (8b)
-</span><span id="__span-16-8"><a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a>            parent_tools=tools, parent_allow_outbound=allow_outbound,
-</span><span id="__span-16-9"><a id="__codelineno-16-9" name="__codelineno-16-9" href="#__codelineno-16-9"></a>            parent_provider, parent_model, request_consent, consent_policy))
-</span><span id="__span-16-10"><a id="__codelineno-16-10" name="__codelineno-16-10" href="#__codelineno-16-10"></a>    engine.tool_manager = ScopedToolManager(...)        ← AC-1/AC-2 wrap as usual
-</span><span id="__span-16-11"><a id="__codelineno-16-11" name="__codelineno-16-11" href="#__codelineno-16-11"></a>  # child runs are built allow_spawn=False -&gt; tool NEVER registered -&gt; depth=1
+<div class="language-text highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>build_task_runner(registry, ..., tools, allow_outbound, allow_spawn):
+</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>  _runner(m):
+</span><span id="__span-18-3"><a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>    engine.enable_tools()
+</span><span id="__span-18-4"><a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a>    if allow_spawn AND "spawn_subagent" in tools:      ← only top-level + granted
+</span><span id="__span-18-5"><a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a>        engine.tool_manager.register_tool(SpawnSubagentTool(
+</span><span id="__span-18-6"><a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a>            registry, parent_run_id=m.run_id,
+</span><span id="__span-18-7"><a id="__codelineno-18-7" name="__codelineno-18-7" href="#__codelineno-18-7"></a>            parent_owner=m.owner,                       ← child inherits owner (8b)
+</span><span id="__span-18-8"><a id="__codelineno-18-8" name="__codelineno-18-8" href="#__codelineno-18-8"></a>            parent_tools=tools, parent_allow_outbound=allow_outbound,
+</span><span id="__span-18-9"><a id="__codelineno-18-9" name="__codelineno-18-9" href="#__codelineno-18-9"></a>            parent_provider, parent_model, request_consent, consent_policy))
+</span><span id="__span-18-10"><a id="__codelineno-18-10" name="__codelineno-18-10" href="#__codelineno-18-10"></a>    engine.tool_manager = ScopedToolManager(...)        ← AC-1/AC-2 wrap as usual
+</span><span id="__span-18-11"><a id="__codelineno-18-11" name="__codelineno-18-11" href="#__codelineno-18-11"></a>  # child runs are built allow_spawn=False -&gt; tool NEVER registered -&gt; depth=1
 </span></code></pre></div>
 <h3 id="spawnsubagenttoolexecute-enginetoolsagent_spawnpy">SpawnSubagentTool.execute  [engine/tools/agent_spawn.py]<a class="headerlink" href="#spawnsubagenttoolexecute-enginetoolsagent_spawnpy" title="Permanent link">&para;</a></h3>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>execute(task, tools=[], allow_outbound=[]):
-</span><span id="__span-17-2"><a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>  1. _check_grant_subset(child_tools):
-</span><span id="__span-17-3"><a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>       shell in child            → _deny(grant)   (AC-2)
-</span><span id="__span-17-4"><a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a>       child_tools ⊄ parent_tools→ _deny(grant)   (no escalation)
-</span><span id="__span-17-5"><a id="__codelineno-17-5" name="__codelineno-17-5" href="#__codelineno-17-5"></a>  2. _check_egress_subset(child_allow):
-</span><span id="__span-17-6"><a id="__codelineno-17-6" name="__codelineno-17-6" href="#__codelineno-17-6"></a>       any child (host,path) not Allow under parent_policy → _deny(egress)
-</span><span id="__span-17-7"><a id="__codelineno-17-7" name="__codelineno-17-7" href="#__codelineno-17-7"></a>  3. consent gate (policy = execution.task.consent.spawn_consent):
-</span><span id="__span-17-8"><a id="__codelineno-17-8" name="__codelineno-17-8" href="#__codelineno-17-8"></a>       "auto"            → skip prompt (subset rules ARE the boundary)
-</span><span id="__span-17-9"><a id="__codelineno-17-9" name="__codelineno-17-9" href="#__codelineno-17-9"></a>       "deny" + no chan  → _deny(consent)   ← server context, no human to ask
-</span><span id="__span-17-10"><a id="__codelineno-17-10" name="__codelineno-17-10" href="#__codelineno-17-10"></a>       "deny" + channel  → request_consent(summary) False → _deny(consent)
-</span><span id="__span-17-11"><a id="__codelineno-17-11" name="__codelineno-17-11" href="#__codelineno-17-11"></a>  4. child = registry.start_run(task, tools=child_tools,
-</span><span id="__span-17-12"><a id="__codelineno-17-12" name="__codelineno-17-12" href="#__codelineno-17-12"></a>              network=child_allow, parent_run_id=parent_run_id,
-</span><span id="__span-17-13"><a id="__codelineno-17-13" name="__codelineno-17-13" href="#__codelineno-17-13"></a>              owner=parent_owner)              ← own run_id; inherits owner (8b)
-</span><span id="__span-17-14"><a id="__codelineno-17-14" name="__codelineno-17-14" href="#__codelineno-17-14"></a>     emit subagent_spawned (parent stream, lifecycle)
-</span><span id="__span-17-15"><a id="__codelineno-17-15" name="__codelineno-17-15" href="#__codelineno-17-15"></a>  5. runner = build_task_runner(..., allow_spawn=False)   ← child can't spawn
-</span><span id="__span-17-16"><a id="__codelineno-17-16" name="__codelineno-17-16" href="#__codelineno-17-16"></a>     registry.run_in_background(child, runner)
-</span><span id="__span-17-17"><a id="__codelineno-17-17" name="__codelineno-17-17" href="#__codelineno-17-17"></a>  6. status,body,err = await _await_child(child.run_id, child.budget)
-</span><span id="__span-17-18"><a id="__codelineno-17-18" name="__codelineno-17-18" href="#__codelineno-17-18"></a>        awaits registry.get_run_task(child) directly (no disk-poll);  ← N=1
-</span><span id="__span-17-19"><a id="__codelineno-17-19" name="__codelineno-17-19" href="#__codelineno-17-19"></a>        ALSO polls parent_control.cancel_requested on a ~100ms tick → if the
-</span><span id="__span-17-20"><a id="__codelineno-17-20" name="__codelineno-17-20" href="#__codelineno-17-20"></a>        PARENT is cancelled while awaiting, cancels the child promptly
-</span><span id="__span-17-21"><a id="__codelineno-17-21" name="__codelineno-17-21" href="#__codelineno-17-21"></a>        (not after wait_cap). [post-Inc-9 §E]
-</span><span id="__span-17-22"><a id="__codelineno-17-22" name="__codelineno-17-22" href="#__codelineno-17-22"></a>        wait cap = child time_s + margin, else 300s; on timeout CANCELS
-</span><span id="__span-17-23"><a id="__codelineno-17-23" name="__codelineno-17-23" href="#__codelineno-17-23"></a>        the child (never orphaned)
-</span><span id="__span-17-24"><a id="__codelineno-17-24" name="__codelineno-17-24" href="#__codelineno-17-24"></a>     emit subagent_finished (parent stream, result)
-</span><span id="__span-17-25"><a id="__codelineno-17-25" name="__codelineno-17-25" href="#__codelineno-17-25"></a>     return "[sub-agent &lt;id&gt; completed]\n&lt;body&gt;"  (or ended:&lt;status&gt;)
-</span><span id="__span-17-26"><a id="__codelineno-17-26" name="__codelineno-17-26" href="#__codelineno-17-26"></a>
-</span><span id="__span-17-27"><a id="__codelineno-17-27" name="__codelineno-17-27" href="#__codelineno-17-27"></a>_deny(reason, kind): emits spawn_denied event (consent kind → category
-</span><span id="__span-17-28"><a id="__codelineno-17-28" name="__codelineno-17-28" href="#__codelineno-17-28"></a>  consent, else lifecycle) AND returns the model-readable Error. NO refusal
-</span><span id="__span-17-29"><a id="__codelineno-17-29" name="__codelineno-17-29" href="#__codelineno-17-29"></a>  is silent — every refusal both mints NO child AND leaves a stream trace.
-</span><span id="__span-17-30"><a id="__codelineno-17-30" name="__codelineno-17-30" href="#__codelineno-17-30"></a>Consent policy default "deny": over /v1/agent/task there is no interactive
-</span><span id="__span-17-31"><a id="__codelineno-17-31" name="__codelineno-17-31" href="#__codelineno-17-31"></a>  consent channel, so spawn is refused unless
-</span><span id="__span-17-32"><a id="__codelineno-17-32" name="__codelineno-17-32" href="#__codelineno-17-32"></a>  execution.task.consent.spawn_consent="auto"
-</span><span id="__span-17-33"><a id="__codelineno-17-33" name="__codelineno-17-33" href="#__codelineno-17-33"></a>  (subset rules still gate). Proper AGENT_WAITING/respond flow (ADR §8)
-</span><span id="__span-17-34"><a id="__codelineno-17-34" name="__codelineno-17-34" href="#__codelineno-17-34"></a>  supersedes this later.
+<div class="language-text highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>execute(task, tools=[], allow_outbound=[]):
+</span><span id="__span-19-2"><a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a>  1. _check_grant_subset(child_tools):
+</span><span id="__span-19-3"><a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a>       shell in child            → _deny(grant)   (AC-2)
+</span><span id="__span-19-4"><a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a>       child_tools ⊄ parent_tools→ _deny(grant)   (no escalation)
+</span><span id="__span-19-5"><a id="__codelineno-19-5" name="__codelineno-19-5" href="#__codelineno-19-5"></a>  2. _check_egress_subset(child_allow):
+</span><span id="__span-19-6"><a id="__codelineno-19-6" name="__codelineno-19-6" href="#__codelineno-19-6"></a>       any child (host,path) not Allow under parent_policy → _deny(egress)
+</span><span id="__span-19-7"><a id="__codelineno-19-7" name="__codelineno-19-7" href="#__codelineno-19-7"></a>  3. consent gate (policy = execution.task.consent.spawn_consent):
+</span><span id="__span-19-8"><a id="__codelineno-19-8" name="__codelineno-19-8" href="#__codelineno-19-8"></a>       "auto"            → skip prompt (subset rules ARE the boundary)
+</span><span id="__span-19-9"><a id="__codelineno-19-9" name="__codelineno-19-9" href="#__codelineno-19-9"></a>       "deny" + no chan  → _deny(consent)   ← server context, no human to ask
+</span><span id="__span-19-10"><a id="__codelineno-19-10" name="__codelineno-19-10" href="#__codelineno-19-10"></a>       "deny" + channel  → request_consent(summary) False → _deny(consent)
+</span><span id="__span-19-11"><a id="__codelineno-19-11" name="__codelineno-19-11" href="#__codelineno-19-11"></a>  4. child = registry.start_run(task, tools=child_tools,
+</span><span id="__span-19-12"><a id="__codelineno-19-12" name="__codelineno-19-12" href="#__codelineno-19-12"></a>              network=child_allow, parent_run_id=parent_run_id,
+</span><span id="__span-19-13"><a id="__codelineno-19-13" name="__codelineno-19-13" href="#__codelineno-19-13"></a>              owner=parent_owner)              ← own run_id; inherits owner (8b)
+</span><span id="__span-19-14"><a id="__codelineno-19-14" name="__codelineno-19-14" href="#__codelineno-19-14"></a>     emit subagent_spawned (parent stream, lifecycle)
+</span><span id="__span-19-15"><a id="__codelineno-19-15" name="__codelineno-19-15" href="#__codelineno-19-15"></a>  5. runner = build_task_runner(..., allow_spawn=False)   ← child can't spawn
+</span><span id="__span-19-16"><a id="__codelineno-19-16" name="__codelineno-19-16" href="#__codelineno-19-16"></a>     registry.run_in_background(child, runner)
+</span><span id="__span-19-17"><a id="__codelineno-19-17" name="__codelineno-19-17" href="#__codelineno-19-17"></a>  6. status,body,err = await _await_child(child.run_id, child.budget)
+</span><span id="__span-19-18"><a id="__codelineno-19-18" name="__codelineno-19-18" href="#__codelineno-19-18"></a>        awaits registry.get_run_task(child) directly (no disk-poll);  ← N=1
+</span><span id="__span-19-19"><a id="__codelineno-19-19" name="__codelineno-19-19" href="#__codelineno-19-19"></a>        ALSO polls parent_control.cancel_requested on a ~100ms tick → if the
+</span><span id="__span-19-20"><a id="__codelineno-19-20" name="__codelineno-19-20" href="#__codelineno-19-20"></a>        PARENT is cancelled while awaiting, cancels the child promptly
+</span><span id="__span-19-21"><a id="__codelineno-19-21" name="__codelineno-19-21" href="#__codelineno-19-21"></a>        (not after wait_cap). [post-Inc-9 §E]
+</span><span id="__span-19-22"><a id="__codelineno-19-22" name="__codelineno-19-22" href="#__codelineno-19-22"></a>        wait cap = child time_s + margin, else 300s; on timeout CANCELS
+</span><span id="__span-19-23"><a id="__codelineno-19-23" name="__codelineno-19-23" href="#__codelineno-19-23"></a>        the child (never orphaned)
+</span><span id="__span-19-24"><a id="__codelineno-19-24" name="__codelineno-19-24" href="#__codelineno-19-24"></a>     emit subagent_finished (parent stream, result)
+</span><span id="__span-19-25"><a id="__codelineno-19-25" name="__codelineno-19-25" href="#__codelineno-19-25"></a>     return "[sub-agent &lt;id&gt; completed]\n&lt;body&gt;"  (or ended:&lt;status&gt;)
+</span><span id="__span-19-26"><a id="__codelineno-19-26" name="__codelineno-19-26" href="#__codelineno-19-26"></a>
+</span><span id="__span-19-27"><a id="__codelineno-19-27" name="__codelineno-19-27" href="#__codelineno-19-27"></a>_deny(reason, kind): emits spawn_denied event (consent kind → category
+</span><span id="__span-19-28"><a id="__codelineno-19-28" name="__codelineno-19-28" href="#__codelineno-19-28"></a>  consent, else lifecycle) AND returns the model-readable Error. NO refusal
+</span><span id="__span-19-29"><a id="__codelineno-19-29" name="__codelineno-19-29" href="#__codelineno-19-29"></a>  is silent — every refusal both mints NO child AND leaves a stream trace.
+</span><span id="__span-19-30"><a id="__codelineno-19-30" name="__codelineno-19-30" href="#__codelineno-19-30"></a>Consent policy default "deny": over /v1/agent/task there is no interactive
+</span><span id="__span-19-31"><a id="__codelineno-19-31" name="__codelineno-19-31" href="#__codelineno-19-31"></a>  consent channel, so spawn is refused unless
+</span><span id="__span-19-32"><a id="__codelineno-19-32" name="__codelineno-19-32" href="#__codelineno-19-32"></a>  execution.task.consent.spawn_consent="auto"
+</span><span id="__span-19-33"><a id="__codelineno-19-33" name="__codelineno-19-33" href="#__codelineno-19-33"></a>  (subset rules still gate). Proper AGENT_WAITING/respond flow (ADR §8)
+</span><span id="__span-19-34"><a id="__codelineno-19-34" name="__codelineno-19-34" href="#__codelineno-19-34"></a>  supersedes this later.
 </span></code></pre></div>
 <h2 id="increment-8a-pluggable-secret-source-framework-v1tokens">Increment 8a — pluggable secret-source framework (<code>/v1/tokens</code>)<a class="headerlink" href="#increment-8a-pluggable-secret-source-framework-v1tokens" title="Permanent link">&para;</a></h2>
 <p>Added: <code>server/secrets/{base,env,file,chain,__init__}.py</code>,
@@ -2198,45 +2267,45 @@ env-var compare). No execution-model change to agent runs; this is the
 credential layer that Inc 8b's per-run authz will consume.</p>
 <p>The seam (ADR 0003 §C2): one <code>SecretProvider</code> Protocol, many backends,
 consumers blind to which.</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>auth_middleware (http.py)
-</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>  -&gt; auth.check_request(request)                  # exemptions checked IN ORDER:
-</span><span id="__span-18-3"><a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>       1. not is_auth_enabled()      -&gt; proceed   # no provider enforces a token
-</span><span id="__span-18-4"><a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a>            -&gt; is_auth_enabled(): a MINT-capable (file) provider enforces by
-</span><span id="__span-18-5"><a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a>               mere presence (empty store =&gt; still 401, not open); env enforces
-</span><span id="__span-18-6"><a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a>               only when its var is set. [post-Inc-9 §H]
-</span><span id="__span-18-7"><a id="__codelineno-18-7" name="__codelineno-18-7" href="#__codelineno-18-7"></a>       2. method == OPTIONS          -&gt; proceed   # CORS preflight (no auth hdr)
-</span><span id="__span-18-8"><a id="__codelineno-18-8" name="__codelineno-18-8" href="#__codelineno-18-8"></a>       3. loopback POST /v1/tokens w/ mutable store -&gt; proceed  # bootstrap mint
-</span><span id="__span-18-9"><a id="__codelineno-18-9" name="__codelineno-18-9" href="#__codelineno-18-9"></a>            (NOT gated on the store being empty — repeat local mints deliberate)
-</span><span id="__span-18-10"><a id="__codelineno-18-10" name="__codelineno-18-10" href="#__codelineno-18-10"></a>       4. loopback UI/static/chat    -&gt; proceed   # local browser carries no
-</span><span id="__span-18-11"><a id="__codelineno-18-11" name="__codelineno-18-11" href="#__codelineno-18-11"></a>            bearer; EXEMPT iff path NOT under (/v1/agent, /v1/tokens) — the
-</span><span id="__span-18-12"><a id="__codelineno-18-12" name="__codelineno-18-12" href="#__codelineno-18-12"></a>            sensitive API stays protected even from loopback. Remote NEVER
-</span><span id="__span-18-13"><a id="__codelineno-18-13" name="__codelineno-18-13" href="#__codelineno-18-13"></a>            exempt. [post-Inc-9 §H]
-</span><span id="__span-18-14"><a id="__codelineno-18-14" name="__codelineno-18-14" href="#__codelineno-18-14"></a>       5. chain.resolve(bearer)                   # first provider to match wins
-</span><span id="__span-18-15"><a id="__codelineno-18-15" name="__codelineno-18-15" href="#__codelineno-18-15"></a>            -&gt; EnvSecretProvider.resolve()        #   PPXAI_API_TOKEN compare (read-only)
-</span><span id="__span-18-16"><a id="__codelineno-18-16" name="__codelineno-18-16" href="#__codelineno-18-16"></a>            -&gt; FileSecretProvider.resolve()       #   salted-SHA256 verify vs tokens.json
-</span><span id="__span-18-17"><a id="__codelineno-18-17" name="__codelineno-18-17" href="#__codelineno-18-17"></a>          None  -&gt; 401 JSONResponse
-</span><span id="__span-18-18"><a id="__codelineno-18-18" name="__codelineno-18-18" href="#__codelineno-18-18"></a>          match -&gt; request.state.principal = TokenRecord  # owner stashed (8b) -&gt; proceed
+<div class="language-text highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>auth_middleware (http.py)
+</span><span id="__span-20-2"><a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a>  -&gt; auth.check_request(request)                  # exemptions checked IN ORDER:
+</span><span id="__span-20-3"><a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a>       1. not is_auth_enabled()      -&gt; proceed   # no provider enforces a token
+</span><span id="__span-20-4"><a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a>            -&gt; is_auth_enabled(): a MINT-capable (file) provider enforces by
+</span><span id="__span-20-5"><a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a>               mere presence (empty store =&gt; still 401, not open); env enforces
+</span><span id="__span-20-6"><a id="__codelineno-20-6" name="__codelineno-20-6" href="#__codelineno-20-6"></a>               only when its var is set. [post-Inc-9 §H]
+</span><span id="__span-20-7"><a id="__codelineno-20-7" name="__codelineno-20-7" href="#__codelineno-20-7"></a>       2. method == OPTIONS          -&gt; proceed   # CORS preflight (no auth hdr)
+</span><span id="__span-20-8"><a id="__codelineno-20-8" name="__codelineno-20-8" href="#__codelineno-20-8"></a>       3. loopback POST /v1/tokens w/ mutable store -&gt; proceed  # bootstrap mint
+</span><span id="__span-20-9"><a id="__codelineno-20-9" name="__codelineno-20-9" href="#__codelineno-20-9"></a>            (NOT gated on the store being empty — repeat local mints deliberate)
+</span><span id="__span-20-10"><a id="__codelineno-20-10" name="__codelineno-20-10" href="#__codelineno-20-10"></a>       4. loopback UI/static/chat    -&gt; proceed   # local browser carries no
+</span><span id="__span-20-11"><a id="__codelineno-20-11" name="__codelineno-20-11" href="#__codelineno-20-11"></a>            bearer; EXEMPT iff path NOT under (/v1/agent, /v1/tokens) — the
+</span><span id="__span-20-12"><a id="__codelineno-20-12" name="__codelineno-20-12" href="#__codelineno-20-12"></a>            sensitive API stays protected even from loopback. Remote NEVER
+</span><span id="__span-20-13"><a id="__codelineno-20-13" name="__codelineno-20-13" href="#__codelineno-20-13"></a>            exempt. [post-Inc-9 §H]
+</span><span id="__span-20-14"><a id="__codelineno-20-14" name="__codelineno-20-14" href="#__codelineno-20-14"></a>       5. chain.resolve(bearer)                   # first provider to match wins
+</span><span id="__span-20-15"><a id="__codelineno-20-15" name="__codelineno-20-15" href="#__codelineno-20-15"></a>            -&gt; EnvSecretProvider.resolve()        #   PPXAI_API_TOKEN compare (read-only)
+</span><span id="__span-20-16"><a id="__codelineno-20-16" name="__codelineno-20-16" href="#__codelineno-20-16"></a>            -&gt; FileSecretProvider.resolve()       #   salted-SHA256 verify vs tokens.json
+</span><span id="__span-20-17"><a id="__codelineno-20-17" name="__codelineno-20-17" href="#__codelineno-20-17"></a>          None  -&gt; 401 JSONResponse
+</span><span id="__span-20-18"><a id="__codelineno-20-18" name="__codelineno-20-18" href="#__codelineno-20-18"></a>          match -&gt; request.state.principal = TokenRecord  # owner stashed (8b) -&gt; proceed
 </span></code></pre></div>
 <h3 id="get-v1tokens-list-token-metadata-never-material"><code>GET /v1/tokens</code> — list token metadata (never material)<a class="headerlink" href="#get-v1tokens-list-token-metadata-never-material" title="Permanent link">&para;</a></h3>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>list_tokens()
-</span><span id="__span-19-2"><a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a>  -&gt; get_secret_provider().list()               # concatenate list-capable providers
-</span><span id="__span-19-3"><a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a>       (CapabilityError =&gt; 405)                  # read-only-only chain (env/k8s)
-</span><span id="__span-19-4"><a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a>  -&gt; [TokenMeta(...)]                            # token_id/owner/roles/expires_at/revoked/source
+<div class="language-text highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>list_tokens()
+</span><span id="__span-21-2"><a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a>  -&gt; get_secret_provider().list()               # concatenate list-capable providers
+</span><span id="__span-21-3"><a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a>       (CapabilityError =&gt; 405)                  # read-only-only chain (env/k8s)
+</span><span id="__span-21-4"><a id="__codelineno-21-4" name="__codelineno-21-4" href="#__codelineno-21-4"></a>  -&gt; [TokenMeta(...)]                            # token_id/owner/roles/expires_at/revoked/source
 </span></code></pre></div>
 <h3 id="post-v1tokens-mint-material-returned-once"><code>POST /v1/tokens</code> — mint (material returned ONCE)<a class="headerlink" href="#post-v1tokens-mint-material-returned-once" title="Permanent link">&para;</a></h3>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>mint_token(MintTokenRequest{owner, roles, ttl_s})
-</span><span id="__span-20-2"><a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a>  -&gt; get_secret_provider().mint(owner, roles, ttl_s)
-</span><span id="__span-20-3"><a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a>       -&gt; _first_with(CAP_MINT)                  # routes to file; env/k8s lack it
-</span><span id="__span-20-4"><a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a>            -&gt; FileSecretProvider.mint()         # 256-bit material; store salted hash
-</span><span id="__span-20-5"><a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a>       (CapabilityError =&gt; 405 | ValueError =&gt; 422)
-</span><span id="__span-20-6"><a id="__codelineno-20-6" name="__codelineno-20-6" href="#__codelineno-20-6"></a>  -&gt; MintTokenResponse{token=material, meta}     # material echoed once, never logged/persisted raw
+<div class="language-text highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>mint_token(MintTokenRequest{owner, roles, ttl_s})
+</span><span id="__span-22-2"><a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a>  -&gt; get_secret_provider().mint(owner, roles, ttl_s)
+</span><span id="__span-22-3"><a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a>       -&gt; _first_with(CAP_MINT)                  # routes to file; env/k8s lack it
+</span><span id="__span-22-4"><a id="__codelineno-22-4" name="__codelineno-22-4" href="#__codelineno-22-4"></a>            -&gt; FileSecretProvider.mint()         # 256-bit material; store salted hash
+</span><span id="__span-22-5"><a id="__codelineno-22-5" name="__codelineno-22-5" href="#__codelineno-22-5"></a>       (CapabilityError =&gt; 405 | ValueError =&gt; 422)
+</span><span id="__span-22-6"><a id="__codelineno-22-6" name="__codelineno-22-6" href="#__codelineno-22-6"></a>  -&gt; MintTokenResponse{token=material, meta}     # material echoed once, never logged/persisted raw
 </span></code></pre></div>
 <h3 id="delete-v1tokenstoken_id-revoke"><code>DELETE /v1/tokens/{token_id}</code> — revoke<a class="headerlink" href="#delete-v1tokenstoken_id-revoke" title="Permanent link">&para;</a></h3>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>revoke_token(token_id)
-</span><span id="__span-21-2"><a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a>  -&gt; get_secret_provider().revoke(token_id)      # every revoke-capable provider
-</span><span id="__span-21-3"><a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a>       (CapabilityError =&gt; 405)
-</span><span id="__span-21-4"><a id="__codelineno-21-4" name="__codelineno-21-4" href="#__codelineno-21-4"></a>       (False =&gt; 404)
-</span><span id="__span-21-5"><a id="__codelineno-21-5" name="__codelineno-21-5" href="#__codelineno-21-5"></a>  -&gt; {ok, token_id, revoked}
+<div class="language-text highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a>revoke_token(token_id)
+</span><span id="__span-23-2"><a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a>  -&gt; get_secret_provider().revoke(token_id)      # every revoke-capable provider
+</span><span id="__span-23-3"><a id="__codelineno-23-3" name="__codelineno-23-3" href="#__codelineno-23-3"></a>       (CapabilityError =&gt; 405)
+</span><span id="__span-23-4"><a id="__codelineno-23-4" name="__codelineno-23-4" href="#__codelineno-23-4"></a>       (False =&gt; 404)
+</span><span id="__span-23-5"><a id="__codelineno-23-5" name="__codelineno-23-5" href="#__codelineno-23-5"></a>  -&gt; {ok, token_id, revoked}
 </span></code></pre></div>
 <p>Config: <code>server.secrets.providers</code> (omit =&gt; single env provider =
 legacy behavior). Backward-compat: <code>test_auth_middleware.py</code> unchanged
@@ -2249,24 +2318,24 @@ per-run routes enforce ownership. No execution-model change.</p>
 loopback UX). Auth enabled =&gt; run stamped with creator's owner; a read is
 allowed iff <code>caller.owner == run.owner</code>; an unowned run (pre-8b /
 sub-agent) is readable by any authenticated caller.</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a># create — stamp owner from the middleware-set principal
-</span><span id="__span-22-2"><a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a>POST /v1/agent/run  | /v1/agent/task
-</span><span id="__span-22-3"><a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a>  -&gt; _caller_owner(request)               # request.state.principal.owner (or None)
-</span><span id="__span-22-4"><a id="__codelineno-22-4" name="__codelineno-22-4" href="#__codelineno-22-4"></a>  -&gt; registry.start_run(..., owner=&lt;owner&gt;)   # RunMeta.owner persisted
-</span><span id="__span-22-5"><a id="__codelineno-22-5" name="__codelineno-22-5" href="#__codelineno-22-5"></a>
-</span><span id="__span-22-6"><a id="__codelineno-22-6" name="__codelineno-22-6" href="#__codelineno-22-6"></a># read/cancel — enforce owner
-</span><span id="__span-22-7"><a id="__codelineno-22-7" name="__codelineno-22-7" href="#__codelineno-22-7"></a>GET  /v1/agent/runs/&lt;id&gt;                   \
-</span><span id="__span-22-8"><a id="__codelineno-22-8" name="__codelineno-22-8" href="#__codelineno-22-8"></a>GET  /v1/agent/runs/&lt;id&gt;/events             &gt;  -&gt; registry.get_run(id) (404 if none)
-</span><span id="__span-22-9"><a id="__codelineno-22-9" name="__codelineno-22-9" href="#__codelineno-22-9"></a>POST /v1/agent/runs/&lt;id&gt;/cancel            /      -&gt; _authorize_run_access(request, meta)
-</span><span id="__span-22-10"><a id="__codelineno-22-10" name="__codelineno-22-10" href="#__codelineno-22-10"></a>                                                       caller=None            -&gt; allow (auth off)
-</span><span id="__span-22-11"><a id="__codelineno-22-11" name="__codelineno-22-11" href="#__codelineno-22-11"></a>                                                       meta.owner=None        -&gt; allow (unowned)
-</span><span id="__span-22-12"><a id="__codelineno-22-12" name="__codelineno-22-12" href="#__codelineno-22-12"></a>                                                       meta.owner==caller     -&gt; allow
-</span><span id="__span-22-13"><a id="__codelineno-22-13" name="__codelineno-22-13" href="#__codelineno-22-13"></a>                                                       else                   -&gt; 403
-</span><span id="__span-22-14"><a id="__codelineno-22-14" name="__codelineno-22-14" href="#__codelineno-22-14"></a>
-</span><span id="__span-22-15"><a id="__codelineno-22-15" name="__codelineno-22-15" href="#__codelineno-22-15"></a># list — filter to caller
-</span><span id="__span-22-16"><a id="__codelineno-22-16" name="__codelineno-22-16" href="#__codelineno-22-16"></a>GET  /v1/agent/runs
-</span><span id="__span-22-17"><a id="__codelineno-22-17" name="__codelineno-22-17" href="#__codelineno-22-17"></a>  -&gt; registry.list_runs()
-</span><span id="__span-22-18"><a id="__codelineno-22-18" name="__codelineno-22-18" href="#__codelineno-22-18"></a>  -&gt; if caller: keep m where m.owner in (None, caller)   # no cross-owner enumeration
+<div class="language-text highlight"><pre><span></span><code><span id="__span-24-1"><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a># create — stamp owner from the middleware-set principal
+</span><span id="__span-24-2"><a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a>POST /v1/agent/run  | /v1/agent/task
+</span><span id="__span-24-3"><a id="__codelineno-24-3" name="__codelineno-24-3" href="#__codelineno-24-3"></a>  -&gt; _caller_owner(request)               # request.state.principal.owner (or None)
+</span><span id="__span-24-4"><a id="__codelineno-24-4" name="__codelineno-24-4" href="#__codelineno-24-4"></a>  -&gt; registry.start_run(..., owner=&lt;owner&gt;)   # RunMeta.owner persisted
+</span><span id="__span-24-5"><a id="__codelineno-24-5" name="__codelineno-24-5" href="#__codelineno-24-5"></a>
+</span><span id="__span-24-6"><a id="__codelineno-24-6" name="__codelineno-24-6" href="#__codelineno-24-6"></a># read/cancel — enforce owner
+</span><span id="__span-24-7"><a id="__codelineno-24-7" name="__codelineno-24-7" href="#__codelineno-24-7"></a>GET  /v1/agent/runs/&lt;id&gt;                   \
+</span><span id="__span-24-8"><a id="__codelineno-24-8" name="__codelineno-24-8" href="#__codelineno-24-8"></a>GET  /v1/agent/runs/&lt;id&gt;/events             &gt;  -&gt; registry.get_run(id) (404 if none)
+</span><span id="__span-24-9"><a id="__codelineno-24-9" name="__codelineno-24-9" href="#__codelineno-24-9"></a>POST /v1/agent/runs/&lt;id&gt;/cancel            /      -&gt; _authorize_run_access(request, meta)
+</span><span id="__span-24-10"><a id="__codelineno-24-10" name="__codelineno-24-10" href="#__codelineno-24-10"></a>                                                       caller=None            -&gt; allow (auth off)
+</span><span id="__span-24-11"><a id="__codelineno-24-11" name="__codelineno-24-11" href="#__codelineno-24-11"></a>                                                       meta.owner=None        -&gt; allow (unowned)
+</span><span id="__span-24-12"><a id="__codelineno-24-12" name="__codelineno-24-12" href="#__codelineno-24-12"></a>                                                       meta.owner==caller     -&gt; allow
+</span><span id="__span-24-13"><a id="__codelineno-24-13" name="__codelineno-24-13" href="#__codelineno-24-13"></a>                                                       else                   -&gt; 403
+</span><span id="__span-24-14"><a id="__codelineno-24-14" name="__codelineno-24-14" href="#__codelineno-24-14"></a>
+</span><span id="__span-24-15"><a id="__codelineno-24-15" name="__codelineno-24-15" href="#__codelineno-24-15"></a># list — filter to caller
+</span><span id="__span-24-16"><a id="__codelineno-24-16" name="__codelineno-24-16" href="#__codelineno-24-16"></a>GET  /v1/agent/runs
+</span><span id="__span-24-17"><a id="__codelineno-24-17" name="__codelineno-24-17" href="#__codelineno-24-17"></a>  -&gt; registry.list_runs()
+</span><span id="__span-24-18"><a id="__codelineno-24-18" name="__codelineno-24-18" href="#__codelineno-24-18"></a>  -&gt; if caller: keep m where m.owner in (None, caller)   # no cross-owner enumeration
 </span></code></pre></div>
 <p>Tests: <code>test_agent_run_authz.py</code> (owner stamping, 403 on foreign token for
 meta/events/cancel, 401 missing, 404 unknown, unowned-readable, list
@@ -2279,21 +2348,21 @@ hook on run start / terminal / cancelling; <code>state.get_agent_run_registry()<
 registers the AppState-mirror hook; <code>GET /state</code> recomputes the field live.
 No execution-model change. The server-global registry is per-session
 AppState's source for the badge.</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a># push on change (run start / finish / cancelling)
-</span><span id="__span-23-2"><a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a>registry._notify_change()
-</span><span id="__span-23-3"><a id="__codelineno-23-3" name="__codelineno-23-3" href="#__codelineno-23-3"></a>  -&gt; mirror hook (registered in get_agent_run_registry)
-</span><span id="__span-23-4"><a id="__codelineno-23-4" name="__codelineno-23-4" href="#__codelineno-23-4"></a>       -&gt; SessionManager.broadcast_background_agents(registry.active_summary())
-</span><span id="__span-23-5"><a id="__codelineno-23-5" name="__codelineno-23-5" href="#__codelineno-23-5"></a>            -&gt; for each engine (default + sessions):
-</span><span id="__span-23-6"><a id="__codelineno-23-6" name="__codelineno-23-6" href="#__codelineno-23-6"></a>                 engine.state.set("background_agents", summary)   # AppState
-</span><span id="__span-23-7"><a id="__codelineno-23-7" name="__codelineno-23-7" href="#__codelineno-23-7"></a>                   -&gt; existing state_sync SSE -&gt; connected clients
-</span><span id="__span-23-8"><a id="__codelineno-23-8" name="__codelineno-23-8" href="#__codelineno-23-8"></a>
-</span><span id="__span-23-9"><a id="__codelineno-23-9" name="__codelineno-23-9" href="#__codelineno-23-9"></a># reconnect (authoritative, survives a missed push)
-</span><span id="__span-23-10"><a id="__codelineno-23-10" name="__codelineno-23-10" href="#__codelineno-23-10"></a>GET /state
-</span><span id="__span-23-11"><a id="__codelineno-23-11" name="__codelineno-23-11" href="#__codelineno-23-11"></a>  -&gt; snapshot of SSE_SYNC_FIELDS
-</span><span id="__span-23-12"><a id="__codelineno-23-12" name="__codelineno-23-12" href="#__codelineno-23-12"></a>  -&gt; payload["background_agents"] = registry.active_summary()  # live recompute
-</span><span id="__span-23-13"><a id="__codelineno-23-13" name="__codelineno-23-13" href="#__codelineno-23-13"></a>
-</span><span id="__span-23-14"><a id="__codelineno-23-14" name="__codelineno-23-14" href="#__codelineno-23-14"></a>active_summary(): list_runs() (newest-first) minus terminal statuses,
-</span><span id="__span-23-15"><a id="__codelineno-23-15" name="__codelineno-23-15" href="#__codelineno-23-15"></a>projected to {run_id, status, task, owner} — never result/error/events.
+<div class="language-text highlight"><pre><span></span><code><span id="__span-25-1"><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a># push on change (run start / finish / cancelling)
+</span><span id="__span-25-2"><a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a>registry._notify_change()
+</span><span id="__span-25-3"><a id="__codelineno-25-3" name="__codelineno-25-3" href="#__codelineno-25-3"></a>  -&gt; mirror hook (registered in get_agent_run_registry)
+</span><span id="__span-25-4"><a id="__codelineno-25-4" name="__codelineno-25-4" href="#__codelineno-25-4"></a>       -&gt; SessionManager.broadcast_background_agents(registry.active_summary())
+</span><span id="__span-25-5"><a id="__codelineno-25-5" name="__codelineno-25-5" href="#__codelineno-25-5"></a>            -&gt; for each engine (default + sessions):
+</span><span id="__span-25-6"><a id="__codelineno-25-6" name="__codelineno-25-6" href="#__codelineno-25-6"></a>                 engine.state.set("background_agents", summary)   # AppState
+</span><span id="__span-25-7"><a id="__codelineno-25-7" name="__codelineno-25-7" href="#__codelineno-25-7"></a>                   -&gt; existing state_sync SSE -&gt; connected clients
+</span><span id="__span-25-8"><a id="__codelineno-25-8" name="__codelineno-25-8" href="#__codelineno-25-8"></a>
+</span><span id="__span-25-9"><a id="__codelineno-25-9" name="__codelineno-25-9" href="#__codelineno-25-9"></a># reconnect (authoritative, survives a missed push)
+</span><span id="__span-25-10"><a id="__codelineno-25-10" name="__codelineno-25-10" href="#__codelineno-25-10"></a>GET /state
+</span><span id="__span-25-11"><a id="__codelineno-25-11" name="__codelineno-25-11" href="#__codelineno-25-11"></a>  -&gt; snapshot of SSE_SYNC_FIELDS
+</span><span id="__span-25-12"><a id="__codelineno-25-12" name="__codelineno-25-12" href="#__codelineno-25-12"></a>  -&gt; payload["background_agents"] = registry.active_summary()  # live recompute
+</span><span id="__span-25-13"><a id="__codelineno-25-13" name="__codelineno-25-13" href="#__codelineno-25-13"></a>
+</span><span id="__span-25-14"><a id="__codelineno-25-14" name="__codelineno-25-14" href="#__codelineno-25-14"></a>active_summary(): list_runs() (newest-first) minus terminal statuses,
+</span><span id="__span-25-15"><a id="__codelineno-25-15" name="__codelineno-25-15" href="#__codelineno-25-15"></a>projected to {run_id, status, task, owner} — never result/error/events.
 </span></code></pre></div>
 <p>Clients are schema-driven (web via window.APP_STATE_SCHEMA, VSCode via the
 bundled copy synced by scripts/sync-schema.js), so they pick up the field
@@ -2389,15 +2458,15 @@ so the egress perimeter is unchanged and <code>NetworkPolicy</code> (the <code>/
 firewall) is NOT involved. Capability-gated: no-op for OpenAI/NVIDIA
 (<code>web_search:false</code>). Both tool-free tiers pick it up from one site
 (<code>agent_v1._v1_provider_or_400</code> delegates to <code>_build_provider</code>).</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-24-1"><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a>POST /v1/oneshot | POST /v1/agent/run
-</span><span id="__span-24-2"><a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a>  -&gt; _build_provider(name)                         [routes/oneshot.py]
-</span><span id="__span-24-3"><a id="__codelineno-24-3" name="__codelineno-24-3" href="#__codelineno-24-3"></a>       -&gt; create_provider(...)                     # unchanged
-</span><span id="__span-24-4"><a id="__codelineno-24-4" name="__codelineno-24-4" href="#__codelineno-24-4"></a>       -&gt; if _oneshot_grounding_enabled():         # tools.web_search.oneshot_grounding
-</span><span id="__span-24-5"><a id="__codelineno-24-5" name="__codelineno-24-5" href="#__codelineno-24-5"></a>            _apply_oneshot_grounding(provider, name)
-</span><span id="__span-24-6"><a id="__codelineno-24-6" name="__codelineno-24-6" href="#__codelineno-24-6"></a>              -&gt; get_provider_config(name).capabilities.web_search ? continue : return  # gate
-</span><span id="__span-24-7"><a id="__codelineno-24-7" name="__codelineno-24-7" href="#__codelineno-24-7"></a>              -&gt; if hasattr(provider,"enable_grounding"): provider.enable_grounding=True # Gemini
-</span><span id="__span-24-8"><a id="__codelineno-24-8" name="__codelineno-24-8" href="#__codelineno-24-8"></a>                 # Perplexity: sonar* searches intrinsically — nothing to flip
-</span><span id="__span-24-9"><a id="__codelineno-24-9" name="__codelineno-24-9" href="#__codelineno-24-9"></a>  -&gt; provider.oneshot(...)                          # grounded call, citations in content
+<div class="language-text highlight"><pre><span></span><code><span id="__span-26-1"><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a>POST /v1/oneshot | POST /v1/agent/run
+</span><span id="__span-26-2"><a id="__codelineno-26-2" name="__codelineno-26-2" href="#__codelineno-26-2"></a>  -&gt; _build_provider(name)                         [routes/oneshot.py]
+</span><span id="__span-26-3"><a id="__codelineno-26-3" name="__codelineno-26-3" href="#__codelineno-26-3"></a>       -&gt; create_provider(...)                     # unchanged
+</span><span id="__span-26-4"><a id="__codelineno-26-4" name="__codelineno-26-4" href="#__codelineno-26-4"></a>       -&gt; if _oneshot_grounding_enabled():         # tools.web_search.oneshot_grounding
+</span><span id="__span-26-5"><a id="__codelineno-26-5" name="__codelineno-26-5" href="#__codelineno-26-5"></a>            _apply_oneshot_grounding(provider, name)
+</span><span id="__span-26-6"><a id="__codelineno-26-6" name="__codelineno-26-6" href="#__codelineno-26-6"></a>              -&gt; get_provider_config(name).capabilities.web_search ? continue : return  # gate
+</span><span id="__span-26-7"><a id="__codelineno-26-7" name="__codelineno-26-7" href="#__codelineno-26-7"></a>              -&gt; if hasattr(provider,"enable_grounding"): provider.enable_grounding=True # Gemini
+</span><span id="__span-26-8"><a id="__codelineno-26-8" name="__codelineno-26-8" href="#__codelineno-26-8"></a>                 # Perplexity: sonar* searches intrinsically — nothing to flip
+</span><span id="__span-26-9"><a id="__codelineno-26-9" name="__codelineno-26-9" href="#__codelineno-26-9"></a>  -&gt; provider.oneshot(...)                          # grounded call, citations in content
 </span></code></pre></div>
 <p>Tests: <code>test_oneshot_grounding.py</code> (flag plumbing, capability gate, build
 wiring, + an AST perimeter-lock test that fails if a web-tool symbol is ever
@@ -2409,13 +2478,13 @@ WHOLE <code>/v1/agent</code> prefix on loopback, which broke the web <code>/agen
 the browser carries no bearer). Fix: two scoped, fail-closed loopback
 exemptions UNDER the protected prefix, so the safe tier works while the
 dangerous/observability surface stays bearer-gated even locally:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-25-1"><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a>check_request (auth enforced, loopback)
-</span><span id="__span-25-2"><a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a>  -&gt; _is_loopback_ui_request:
-</span><span id="__span-25-3"><a id="__codelineno-25-3" name="__codelineno-25-3" href="#__codelineno-25-3"></a>       path == "/v1/agent/run"                          -&gt; EXEMPT  (tool-free oneshot tier)
-</span><span id="__span-25-4"><a id="__codelineno-25-4" name="__codelineno-25-4" href="#__codelineno-25-4"></a>       GET /v1/agent/runs/&lt;id&gt;[/events] AND run UNOWNED -&gt; EXEMPT  (_is_loopback_unowned_run_read)
-</span><span id="__span-25-5"><a id="__codelineno-25-5" name="__codelineno-25-5" href="#__codelineno-25-5"></a>                                                                    # owner==None ⇒ a run the
-</span><span id="__span-25-6"><a id="__codelineno-25-6" name="__codelineno-25-6" href="#__codelineno-25-6"></a>                                                                    # token-less browser created
-</span><span id="__span-25-7"><a id="__codelineno-25-7" name="__codelineno-25-7" href="#__codelineno-25-7"></a>       else under /v1/agent or /v1/tokens               -&gt; PROTECTED (401 without bearer)
+<div class="language-text highlight"><pre><span></span><code><span id="__span-27-1"><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a>check_request (auth enforced, loopback)
+</span><span id="__span-27-2"><a id="__codelineno-27-2" name="__codelineno-27-2" href="#__codelineno-27-2"></a>  -&gt; _is_loopback_ui_request:
+</span><span id="__span-27-3"><a id="__codelineno-27-3" name="__codelineno-27-3" href="#__codelineno-27-3"></a>       path == "/v1/agent/run"                          -&gt; EXEMPT  (tool-free oneshot tier)
+</span><span id="__span-27-4"><a id="__codelineno-27-4" name="__codelineno-27-4" href="#__codelineno-27-4"></a>       GET /v1/agent/runs/&lt;id&gt;[/events] AND run UNOWNED -&gt; EXEMPT  (_is_loopback_unowned_run_read)
+</span><span id="__span-27-5"><a id="__codelineno-27-5" name="__codelineno-27-5" href="#__codelineno-27-5"></a>                                                                    # owner==None ⇒ a run the
+</span><span id="__span-27-6"><a id="__codelineno-27-6" name="__codelineno-27-6" href="#__codelineno-27-6"></a>                                                                    # token-less browser created
+</span><span id="__span-27-7"><a id="__codelineno-27-7" name="__codelineno-27-7" href="#__codelineno-27-7"></a>       else under /v1/agent or /v1/tokens               -&gt; PROTECTED (401 without bearer)
 </span></code></pre></div>
 <p>Why scoped reads: the web <code>/agentrun</code> tails <code>…/events</code> and reads <code>…/&lt;id&gt;</code>.
 Those are exempt ONLY for an UNOWNED run (the kind a token-less local client
@@ -2436,14 +2505,14 @@ launches, prints <code>🤖 run_xxx — running… (chat stays usable…)</code>
 immediately; the tail+result-post runs detached in <code>_watchAgentRunDetached</code>
 (not awaited). Result appends out-of-band when the run finishes; the
 background_agents badge (§Inc 9) shows it running meanwhile.</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-26-1"><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a>chat input "/agentrun &lt;task&gt;"               [web/shared/command-dispatcher.js]
-</span><span id="__span-26-2"><a id="__codelineno-26-2" name="__codelineno-26-2" href="#__codelineno-26-2"></a>  -&gt; _dispatchAgentRun(task)
-</span><span id="__span-26-3"><a id="__codelineno-26-3" name="__codelineno-26-3" href="#__codelineno-26-3"></a>       -&gt; apiClient.post("/v1/agent/run",{task,tools:[]})  -&gt; {run_id}
-</span><span id="__span-26-4"><a id="__codelineno-26-4" name="__codelineno-26-4" href="#__codelineno-26-4"></a>       -&gt; showSystemMessage("🤖 … running…")
-</span><span id="__span-26-5"><a id="__codelineno-26-5" name="__codelineno-26-5" href="#__codelineno-26-5"></a>       -&gt; this._watchAgentRunDetached(runId)   # FIRE-AND-FORGET (no await) → prompt freed
-</span><span id="__span-26-6"><a id="__codelineno-26-6" name="__codelineno-26-6" href="#__codelineno-26-6"></a>  (detached) _watchAgentRunDetached(runId)
-</span><span id="__span-26-7"><a id="__codelineno-26-7" name="__codelineno-26-7" href="#__codelineno-26-7"></a>       -&gt; for await ev of _tailRunEvents(runId): break on agent_run_(complete|error)
-</span><span id="__span-26-8"><a id="__codelineno-26-8" name="__codelineno-26-8" href="#__codelineno-26-8"></a>       -&gt; get /v1/agent/runs/&lt;id&gt; → append result as assistant message
+<div class="language-text highlight"><pre><span></span><code><span id="__span-28-1"><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a>chat input "/agentrun &lt;task&gt;"               [web/shared/command-dispatcher.js]
+</span><span id="__span-28-2"><a id="__codelineno-28-2" name="__codelineno-28-2" href="#__codelineno-28-2"></a>  -&gt; _dispatchAgentRun(task)
+</span><span id="__span-28-3"><a id="__codelineno-28-3" name="__codelineno-28-3" href="#__codelineno-28-3"></a>       -&gt; apiClient.post("/v1/agent/run",{task,tools:[]})  -&gt; {run_id}
+</span><span id="__span-28-4"><a id="__codelineno-28-4" name="__codelineno-28-4" href="#__codelineno-28-4"></a>       -&gt; showSystemMessage("🤖 … running…")
+</span><span id="__span-28-5"><a id="__codelineno-28-5" name="__codelineno-28-5" href="#__codelineno-28-5"></a>       -&gt; this._watchAgentRunDetached(runId)   # FIRE-AND-FORGET (no await) → prompt freed
+</span><span id="__span-28-6"><a id="__codelineno-28-6" name="__codelineno-28-6" href="#__codelineno-28-6"></a>  (detached) _watchAgentRunDetached(runId)
+</span><span id="__span-28-7"><a id="__codelineno-28-7" name="__codelineno-28-7" href="#__codelineno-28-7"></a>       -&gt; for await ev of _tailRunEvents(runId): break on agent_run_(complete|error)
+</span><span id="__span-28-8"><a id="__codelineno-28-8" name="__codelineno-28-8" href="#__codelineno-28-8"></a>       -&gt; get /v1/agent/runs/&lt;id&gt; → append result as assistant message
 </span></code></pre></div>
 <p>NO server change (server already backgrounds runs). DEPLOYMENT NOTE: web JS is
 bundled into the <code>ppxai-desktop</code> binary (<code>ppxai-desktop.spec</code> datas
@@ -2549,19 +2618,19 @@ operator launched the server (caught live: VSCode trial run failed from a
 home-launched server; earlier web successes were a repo-launched-server
 coincidence — client semantics were always identical). Now deterministic
 per-run intent, uniform across <code>/task</code>, resume, and spawned children:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-27-1"><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a>"/task run "…" [--work-dir &lt;p&gt;]"        [web task-controller.js / VSCode taskController.ts]
-</span><span id="__span-27-2"><a id="__codelineno-27-2" name="__codelineno-27-2" href="#__codelineno-27-2"></a>  -&gt; body.workdir = --work-dir | session workingDir (appState)   # like provider/model
-</span><span id="__span-27-3"><a id="__codelineno-27-3" name="__codelineno-27-3" href="#__codelineno-27-3"></a>  -&gt; POST /v1/agent/task {…, workdir}
-</span><span id="__span-27-4"><a id="__codelineno-27-4" name="__codelineno-27-4" href="#__codelineno-27-4"></a>       -&gt; seal ON  -&gt; workdir becomes the jail's write+read root # since 1.19.4 (was: ignored,
-</span><span id="__span-27-5"><a id="__codelineno-27-5" name="__codelineno-27-5" href="#__codelineno-27-5"></a>                       respond {workdir_ignored:false}            #  workdir_ignored:true)
-</span><span id="__span-27-6"><a id="__codelineno-27-6" name="__codelineno-27-6" href="#__codelineno-27-6"></a>       -&gt; seal OFF -&gt; 400 unless isdir; meta.workdir = abspath   # fail at launch, not mid-run
-</span><span id="__span-27-7"><a id="__codelineno-27-7" name="__codelineno-27-7" href="#__codelineno-27-7"></a>  _runner (build_task_runner(workdir=…))
-</span><span id="__span-27-8"><a id="__codelineno-27-8" name="__codelineno-27-8" href="#__codelineno-27-8"></a>       -&gt; sealed:   engine.set_working_dir(&lt;jail&gt;/work)          # unchanged (T2)
-</span><span id="__span-27-9"><a id="__codelineno-27-9" name="__codelineno-27-9" href="#__codelineno-27-9"></a>       -&gt; unsealed: engine.set_working_dir(workdir | get_default_working_dir())
-</span><span id="__span-27-10"><a id="__codelineno-27-10" name="__codelineno-27-10" href="#__codelineno-27-10"></a>                    # session_manager module fn: server.working_dir → home; NEVER getcwd
-</span><span id="__span-27-11"><a id="__codelineno-27-11" name="__codelineno-27-11" href="#__codelineno-27-11"></a>                    # vanished recorded dir (resume case) falls back to the default
-</span><span id="__span-27-12"><a id="__codelineno-27-12" name="__codelineno-27-12" href="#__codelineno-27-12"></a>  resume: build_task_runner(workdir=meta.workdir)                # persisted intent
-</span><span id="__span-27-13"><a id="__codelineno-27-13" name="__codelineno-27-13" href="#__codelineno-27-13"></a>  spawn_subagent: parent_workdir threads to child start_run + runner
+<div class="language-text highlight"><pre><span></span><code><span id="__span-29-1"><a id="__codelineno-29-1" name="__codelineno-29-1" href="#__codelineno-29-1"></a>"/task run "…" [--work-dir &lt;p&gt;]"        [web task-controller.js / VSCode taskController.ts]
+</span><span id="__span-29-2"><a id="__codelineno-29-2" name="__codelineno-29-2" href="#__codelineno-29-2"></a>  -&gt; body.workdir = --work-dir | session workingDir (appState)   # like provider/model
+</span><span id="__span-29-3"><a id="__codelineno-29-3" name="__codelineno-29-3" href="#__codelineno-29-3"></a>  -&gt; POST /v1/agent/task {…, workdir}
+</span><span id="__span-29-4"><a id="__codelineno-29-4" name="__codelineno-29-4" href="#__codelineno-29-4"></a>       -&gt; seal ON  -&gt; workdir becomes the jail's write+read root # since 1.19.4 (was: ignored,
+</span><span id="__span-29-5"><a id="__codelineno-29-5" name="__codelineno-29-5" href="#__codelineno-29-5"></a>                       respond {workdir_ignored:false}            #  workdir_ignored:true)
+</span><span id="__span-29-6"><a id="__codelineno-29-6" name="__codelineno-29-6" href="#__codelineno-29-6"></a>       -&gt; seal OFF -&gt; 400 unless isdir; meta.workdir = abspath   # fail at launch, not mid-run
+</span><span id="__span-29-7"><a id="__codelineno-29-7" name="__codelineno-29-7" href="#__codelineno-29-7"></a>  _runner (build_task_runner(workdir=…))
+</span><span id="__span-29-8"><a id="__codelineno-29-8" name="__codelineno-29-8" href="#__codelineno-29-8"></a>       -&gt; sealed:   engine.set_working_dir(&lt;jail&gt;/work)          # unchanged (T2)
+</span><span id="__span-29-9"><a id="__codelineno-29-9" name="__codelineno-29-9" href="#__codelineno-29-9"></a>       -&gt; unsealed: engine.set_working_dir(workdir | get_default_working_dir())
+</span><span id="__span-29-10"><a id="__codelineno-29-10" name="__codelineno-29-10" href="#__codelineno-29-10"></a>                    # session_manager module fn: server.working_dir → home; NEVER getcwd
+</span><span id="__span-29-11"><a id="__codelineno-29-11" name="__codelineno-29-11" href="#__codelineno-29-11"></a>                    # vanished recorded dir (resume case) falls back to the default
+</span><span id="__span-29-12"><a id="__codelineno-29-12" name="__codelineno-29-12" href="#__codelineno-29-12"></a>  resume: build_task_runner(workdir=meta.workdir)                # persisted intent
+</span><span id="__span-29-13"><a id="__codelineno-29-13" name="__codelineno-29-13" href="#__codelineno-29-13"></a>  spawn_subagent: parent_workdir threads to child start_run + runner
 </span></code></pre></div>
 <p>The tool-free <code>/v1/agent/run</code> tier gets NO workdir (it executes no tools —
 dead plumbing). NO per-run unseal: the seal is operator posture per
@@ -2580,35 +2649,35 @@ Changed: <code>command-dispatcher.js</code> (route <code>/task</code>), <code>co
 <code>index.html</code> (script includes), <code>styles/right-panel-frame.css</code>. <strong>No new endpoints</strong> —
 the tool-capable tier's client, entirely over the Inc-4→9 <code>/v1/agent/*</code> routes.
 (build plan: <code>plan-task-command-sequencing.md</code>.)</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-28-1"><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a>chat input "/task &lt;verb&gt; …"                     [command-dispatcher.js dispatch]
-</span><span id="__span-28-2"><a id="__codelineno-28-2" name="__codelineno-28-2" href="#__codelineno-28-2"></a>└─ cmd === "/task" → tasks.handle(args)          [TaskController]
-</span><span id="__span-28-3"><a id="__codelineno-28-3" name="__codelineno-28-3" href="#__codelineno-28-3"></a>   ├─ run "&lt;desc&gt;" --tools … --allow … --budget … --provider … --model … --system …
-</span><span id="__span-28-4"><a id="__codelineno-28-4" name="__codelineno-28-4" href="#__codelineno-28-4"></a>   │   └─ run(argline)
-</span><span id="__span-28-5"><a id="__codelineno-28-5" name="__codelineno-28-5" href="#__codelineno-28-5"></a>   │      ├─ parseTaskArgs(argline) → {task, tools[], provider, model, system,
-</span><span id="__span-28-6"><a id="__codelineno-28-6" name="__codelineno-28-6" href="#__codelineno-28-6"></a>   │      │                            network.allow_outbound[], budget{}, errors[]}
-</span><span id="__span-28-7"><a id="__codelineno-28-7" name="__codelineno-28-7" href="#__codelineno-28-7"></a>   │      ├─ guards: errors → abort; no task → usage; no tools → "needs a grant"
-</span><span id="__span-28-8"><a id="__codelineno-28-8" name="__codelineno-28-8" href="#__codelineno-28-8"></a>   │      ├─ provider/model fall back to app.state.current{Provider,Model}
-</span><span id="__span-28-9"><a id="__codelineno-28-9" name="__codelineno-28-9" href="#__codelineno-28-9"></a>   │      ├─ apiClient.post("/v1/agent/task", body)          → {run_id, status}
-</span><span id="__span-28-10"><a id="__codelineno-28-10" name="__codelineno-28-10" href="#__codelineno-28-10"></a>   │      │     403 tier-off / 400 shell|no-provider → showSystemMessage(e.message)  [verbatim]
-</span><span id="__span-28-11"><a id="__codelineno-28-11" name="__codelineno-28-11" href="#__codelineno-28-11"></a>   │      ├─ _openPane(run_id, task, {tools,network,budget,provider,model,status})
-</span><span id="__span-28-12"><a id="__codelineno-28-12" name="__codelineno-28-12" href="#__codelineno-28-12"></a>   │      │     → new TaskRunView(...)   [chips: model · grant · ↗egress · ⏲budget]
-</span><span id="__span-28-13"><a id="__codelineno-28-13" name="__codelineno-28-13" href="#__codelineno-28-13"></a>   │      ├─ _breadcrumb(run_id, …)      [clickable "open ▸" in chat]
-</span><span id="__span-28-14"><a id="__codelineno-28-14" name="__codelineno-28-14" href="#__codelineno-28-14"></a>   │      └─ _watchDetached(run_id) ── inherited ───────────────────────┐
-</span><span id="__span-28-15"><a id="__codelineno-28-15" name="__codelineno-28-15" href="#__codelineno-28-15"></a>   ├─ ls | list          → list()   → GET /v1/agent/runs → clickable rows → focus()
-</span><span id="__span-28-16"><a id="__codelineno-28-16" name="__codelineno-28-16" href="#__codelineno-28-16"></a>   ├─ show | open | watch &lt;id&gt; → show(id) → focus(id)  [GET /runs/{id}, setMeta, re-tail]
-</span><span id="__span-28-17"><a id="__codelineno-28-17" name="__codelineno-28-17" href="#__codelineno-28-17"></a>   ├─ cancel &lt;id&gt;        → cancel(id) → POST /v1/agent/runs/&lt;id&gt;/cancel → pane.setStatus("cancelling")
-</span><span id="__span-28-18"><a id="__codelineno-28-18" name="__codelineno-28-18" href="#__codelineno-28-18"></a>   └─ "" | help          → help()
-</span><span id="__span-28-19"><a id="__codelineno-28-19" name="__codelineno-28-19" href="#__codelineno-28-19"></a>                                                                        │
-</span><span id="__span-28-20"><a id="__codelineno-28-20" name="__codelineno-28-20" href="#__codelineno-28-20"></a>   inherited watcher (AgentRunController, reused unchanged): ◄──────────┘
-</span><span id="__span-28-21"><a id="__codelineno-28-21" name="__codelineno-28-21" href="#__codelineno-28-21"></a>   _watchDetached → _runWatch:
-</span><span id="__span-28-22"><a id="__codelineno-28-22" name="__codelineno-28-22" href="#__codelineno-28-22"></a>     for await ev of _tailEvents(&lt;id&gt;?live=1):               [SSE `data:` lines]
-</span><span id="__span-28-23"><a id="__codelineno-28-23" name="__codelineno-28-23" href="#__codelineno-28-23"></a>        live = getViewByPath("agent://run/&lt;id&gt;")
-</span><span id="__span-28-24"><a id="__codelineno-28-24" name="__codelineno-28-24" href="#__codelineno-28-24"></a>        live.appendEvent(ev)   ── TaskRunView live log: tool_call / tool_denied /
-</span><span id="__span-28-25"><a id="__codelineno-28-25" name="__codelineno-28-25" href="#__codelineno-28-25"></a>                                  network_policy_allowed|denied / spawn_denied /
-</span><span id="__span-28-26"><a id="__codelineno-28-26" name="__codelineno-28-26" href="#__codelineno-28-26"></a>                                  subagent_spawned|finished  (else raw type string)
-</span><span id="__span-28-27"><a id="__codelineno-28-27" name="__codelineno-28-27" href="#__codelineno-28-27"></a>        break on agent_run_{complete,error,cancelled,interrupted}
-</span><span id="__span-28-28"><a id="__codelineno-28-28" name="__codelineno-28-28" href="#__codelineno-28-28"></a>     _pollUntilTerminal(&lt;id&gt;)  [degraded fallback if the SSE drops; no run-duration ceiling]
-</span><span id="__span-28-29"><a id="__codelineno-28-29" name="__codelineno-28-29" href="#__codelineno-28-29"></a>     _renderTerminal → pane.setResult(result) | setError(error)   [mirror to chat if no pane]
+<div class="language-text highlight"><pre><span></span><code><span id="__span-30-1"><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a>chat input "/task &lt;verb&gt; …"                     [command-dispatcher.js dispatch]
+</span><span id="__span-30-2"><a id="__codelineno-30-2" name="__codelineno-30-2" href="#__codelineno-30-2"></a>└─ cmd === "/task" → tasks.handle(args)          [TaskController]
+</span><span id="__span-30-3"><a id="__codelineno-30-3" name="__codelineno-30-3" href="#__codelineno-30-3"></a>   ├─ run "&lt;desc&gt;" --tools … --allow … --budget … --provider … --model … --system …
+</span><span id="__span-30-4"><a id="__codelineno-30-4" name="__codelineno-30-4" href="#__codelineno-30-4"></a>   │   └─ run(argline)
+</span><span id="__span-30-5"><a id="__codelineno-30-5" name="__codelineno-30-5" href="#__codelineno-30-5"></a>   │      ├─ parseTaskArgs(argline) → {task, tools[], provider, model, system,
+</span><span id="__span-30-6"><a id="__codelineno-30-6" name="__codelineno-30-6" href="#__codelineno-30-6"></a>   │      │                            network.allow_outbound[], budget{}, errors[]}
+</span><span id="__span-30-7"><a id="__codelineno-30-7" name="__codelineno-30-7" href="#__codelineno-30-7"></a>   │      ├─ guards: errors → abort; no task → usage; no tools → "needs a grant"
+</span><span id="__span-30-8"><a id="__codelineno-30-8" name="__codelineno-30-8" href="#__codelineno-30-8"></a>   │      ├─ provider/model fall back to app.state.current{Provider,Model}
+</span><span id="__span-30-9"><a id="__codelineno-30-9" name="__codelineno-30-9" href="#__codelineno-30-9"></a>   │      ├─ apiClient.post("/v1/agent/task", body)          → {run_id, status}
+</span><span id="__span-30-10"><a id="__codelineno-30-10" name="__codelineno-30-10" href="#__codelineno-30-10"></a>   │      │     403 tier-off / 400 shell|no-provider → showSystemMessage(e.message)  [verbatim]
+</span><span id="__span-30-11"><a id="__codelineno-30-11" name="__codelineno-30-11" href="#__codelineno-30-11"></a>   │      ├─ _openPane(run_id, task, {tools,network,budget,provider,model,status})
+</span><span id="__span-30-12"><a id="__codelineno-30-12" name="__codelineno-30-12" href="#__codelineno-30-12"></a>   │      │     → new TaskRunView(...)   [chips: model · grant · ↗egress · ⏲budget]
+</span><span id="__span-30-13"><a id="__codelineno-30-13" name="__codelineno-30-13" href="#__codelineno-30-13"></a>   │      ├─ _breadcrumb(run_id, …)      [clickable "open ▸" in chat]
+</span><span id="__span-30-14"><a id="__codelineno-30-14" name="__codelineno-30-14" href="#__codelineno-30-14"></a>   │      └─ _watchDetached(run_id) ── inherited ───────────────────────┐
+</span><span id="__span-30-15"><a id="__codelineno-30-15" name="__codelineno-30-15" href="#__codelineno-30-15"></a>   ├─ ls | list          → list()   → GET /v1/agent/runs → clickable rows → focus()
+</span><span id="__span-30-16"><a id="__codelineno-30-16" name="__codelineno-30-16" href="#__codelineno-30-16"></a>   ├─ show | open | watch &lt;id&gt; → show(id) → focus(id)  [GET /runs/{id}, setMeta, re-tail]
+</span><span id="__span-30-17"><a id="__codelineno-30-17" name="__codelineno-30-17" href="#__codelineno-30-17"></a>   ├─ cancel &lt;id&gt;        → cancel(id) → POST /v1/agent/runs/&lt;id&gt;/cancel → pane.setStatus("cancelling")
+</span><span id="__span-30-18"><a id="__codelineno-30-18" name="__codelineno-30-18" href="#__codelineno-30-18"></a>   └─ "" | help          → help()
+</span><span id="__span-30-19"><a id="__codelineno-30-19" name="__codelineno-30-19" href="#__codelineno-30-19"></a>                                                                        │
+</span><span id="__span-30-20"><a id="__codelineno-30-20" name="__codelineno-30-20" href="#__codelineno-30-20"></a>   inherited watcher (AgentRunController, reused unchanged): ◄──────────┘
+</span><span id="__span-30-21"><a id="__codelineno-30-21" name="__codelineno-30-21" href="#__codelineno-30-21"></a>   _watchDetached → _runWatch:
+</span><span id="__span-30-22"><a id="__codelineno-30-22" name="__codelineno-30-22" href="#__codelineno-30-22"></a>     for await ev of _tailEvents(&lt;id&gt;?live=1):               [SSE `data:` lines]
+</span><span id="__span-30-23"><a id="__codelineno-30-23" name="__codelineno-30-23" href="#__codelineno-30-23"></a>        live = getViewByPath("agent://run/&lt;id&gt;")
+</span><span id="__span-30-24"><a id="__codelineno-30-24" name="__codelineno-30-24" href="#__codelineno-30-24"></a>        live.appendEvent(ev)   ── TaskRunView live log: tool_call / tool_denied /
+</span><span id="__span-30-25"><a id="__codelineno-30-25" name="__codelineno-30-25" href="#__codelineno-30-25"></a>                                  network_policy_allowed|denied / spawn_denied /
+</span><span id="__span-30-26"><a id="__codelineno-30-26" name="__codelineno-30-26" href="#__codelineno-30-26"></a>                                  subagent_spawned|finished  (else raw type string)
+</span><span id="__span-30-27"><a id="__codelineno-30-27" name="__codelineno-30-27" href="#__codelineno-30-27"></a>        break on agent_run_{complete,error,cancelled,interrupted}
+</span><span id="__span-30-28"><a id="__codelineno-30-28" name="__codelineno-30-28" href="#__codelineno-30-28"></a>     _pollUntilTerminal(&lt;id&gt;)  [degraded fallback if the SSE drops; no run-duration ceiling]
+</span><span id="__span-30-29"><a id="__codelineno-30-29" name="__codelineno-30-29" href="#__codelineno-30-29"></a>     _renderTerminal → pane.setResult(result) | setError(error)   [mirror to chat if no pane]
 </span></code></pre></div>
 <p><strong>Reuse seam</strong> (why <code>TaskController</code> is ~200 lines, not ~400): the base controller
 was made view-class-agnostic (<code>_viewClass</code>) and grew duck-typed hooks the oneshot
@@ -2637,31 +2706,31 @@ grant get no policy and no scratch folder. The block below is the original T2
 (pre-1.19.4) shape: today a requested workdir is the jail root, and the
 <code>&lt;root&gt;/&lt;run_id&gt;/work</code> scratch folder is only the fallback when none was
 requested.</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-29-1"><a id="__codelineno-29-1" name="__codelineno-29-1" href="#__codelineno-29-1"></a>build_task_runner._runner(m):                   [engine/task_runner.py]
-</span><span id="__span-29-2"><a id="__codelineno-29-2" name="__codelineno-29-2" href="#__codelineno-29-2"></a>  sandbox = get_execution_task_config()["sandbox"]      [config/execution.py]
-</span><span id="__span-29-3"><a id="__codelineno-29-3" name="__codelineno-29-3" href="#__codelineno-29-3"></a>  if sandbox.enforcement == "in_process":
-</span><span id="__span-29-4"><a id="__codelineno-29-4" name="__codelineno-29-4" href="#__codelineno-29-4"></a>     workdir = &lt;sandbox.workdir.root&gt;/&lt;run_id&gt;/work    (mkdir)
-</span><span id="__span-29-5"><a id="__codelineno-29-5" name="__codelineno-29-5" href="#__codelineno-29-5"></a>     engine.set_working_dir(workdir)                   ← relative tool paths resolve here
-</span><span id="__span-29-6"><a id="__codelineno-29-6" name="__codelineno-29-6" href="#__codelineno-29-6"></a>     fs_policy = build_filesystem_policy(sandbox, workdir)
-</span><span id="__span-29-7"><a id="__codelineno-29-7" name="__codelineno-29-7" href="#__codelineno-29-7"></a>                   read_roots = read_paths.allow + skills_dir + specs_dir + workdir
-</span><span id="__span-29-8"><a id="__codelineno-29-8" name="__codelineno-29-8" href="#__codelineno-29-8"></a>                   workdir     = the ONLY write root
-</span><span id="__span-29-9"><a id="__codelineno-29-9" name="__codelineno-29-9" href="#__codelineno-29-9"></a>     _on_path(allowed, payload): if not allowed → emit_event("path_denied", category="filesystem")
-</span><span id="__span-29-10"><a id="__codelineno-29-10" name="__codelineno-29-10" href="#__codelineno-29-10"></a>  engine.tool_manager = ScopedToolManager(..., filesystem_policy=fs_policy, on_path=_on_path)
-</span><span id="__span-29-11"><a id="__codelineno-29-11" name="__codelineno-29-11" href="#__codelineno-29-11"></a>
-</span><span id="__span-29-12"><a id="__codelineno-29-12" name="__codelineno-29-12" href="#__codelineno-29-12"></a>ScopedToolManager.execute_tool(name, **kwargs):        [engine/agent_scoped_tools.py]
-</span><span id="__span-29-13"><a id="__codelineno-29-13" name="__codelineno-29-13" href="#__codelineno-29-13"></a>  grant check → shell check → network check →
-</span><span id="__span-29-14"><a id="__codelineno-29-14" name="__codelineno-29-14" href="#__codelineno-29-14"></a>  if filesystem_policy and is_path_tool(name):         [filesystem_policy._PATH_TOOLS]
-</span><span id="__span-29-15"><a id="__codelineno-29-15" name="__codelineno-29-15" href="#__codelineno-29-15"></a>     d = filesystem_policy.authorize(name, kwargs)
-</span><span id="__span-29-16"><a id="__codelineno-29-16" name="__codelineno-29-16" href="#__codelineno-29-16"></a>         mode, kwarg = _PATH_TOOLS[name]   # read_file→filepath(read), write_file→file_path(write), …
-</span><span id="__span-29-17"><a id="__codelineno-29-17" name="__codelineno-29-17" href="#__codelineno-29-17"></a>         target = resolve(raw)             # expanduser; relative→workdir; realpath unless follow_symlinks
-</span><span id="__span-29-18"><a id="__codelineno-29-18" name="__codelineno-29-18" href="#__codelineno-29-18"></a>         check(mode, target):
-</span><span id="__span-29-19"><a id="__codelineno-29-19" name="__codelineno-29-19" href="#__codelineno-29-19"></a>            deny-glob match → Deny (deny wins)
-</span><span id="__span-29-20"><a id="__codelineno-29-20" name="__codelineno-29-20" href="#__codelineno-29-20"></a>            write → within(workdir) ? Allow : Deny
-</span><span id="__span-29-21"><a id="__codelineno-29-21" name="__codelineno-29-21" href="#__codelineno-29-21"></a>            read  → any within(read_root) ? Allow : Deny   [boundary-anchored via commonpath]
-</span><span id="__span-29-22"><a id="__codelineno-29-22" name="__codelineno-29-22" href="#__codelineno-29-22"></a>     if not d.allowed:
-</span><span id="__span-29-23"><a id="__codelineno-29-23" name="__codelineno-29-23" href="#__codelineno-29-23"></a>        _on_path(False, {tool, mode, target_path, reason})   → path_denied event
-</span><span id="__span-29-24"><a id="__codelineno-29-24" name="__codelineno-29-24" href="#__codelineno-29-24"></a>        return "Error: filesystem access denied …"           # tool NEVER runs
-</span><span id="__span-29-25"><a id="__codelineno-29-25" name="__codelineno-29-25" href="#__codelineno-29-25"></a>  → base.execute_tool(name, **kwargs)
+<div class="language-text highlight"><pre><span></span><code><span id="__span-31-1"><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a>build_task_runner._runner(m):                   [engine/task_runner.py]
+</span><span id="__span-31-2"><a id="__codelineno-31-2" name="__codelineno-31-2" href="#__codelineno-31-2"></a>  sandbox = get_execution_task_config()["sandbox"]      [config/execution.py]
+</span><span id="__span-31-3"><a id="__codelineno-31-3" name="__codelineno-31-3" href="#__codelineno-31-3"></a>  if sandbox.enforcement == "in_process":
+</span><span id="__span-31-4"><a id="__codelineno-31-4" name="__codelineno-31-4" href="#__codelineno-31-4"></a>     workdir = &lt;sandbox.workdir.root&gt;/&lt;run_id&gt;/work    (mkdir)
+</span><span id="__span-31-5"><a id="__codelineno-31-5" name="__codelineno-31-5" href="#__codelineno-31-5"></a>     engine.set_working_dir(workdir)                   ← relative tool paths resolve here
+</span><span id="__span-31-6"><a id="__codelineno-31-6" name="__codelineno-31-6" href="#__codelineno-31-6"></a>     fs_policy = build_filesystem_policy(sandbox, workdir)
+</span><span id="__span-31-7"><a id="__codelineno-31-7" name="__codelineno-31-7" href="#__codelineno-31-7"></a>                   read_roots = read_paths.allow + skills_dir + specs_dir + workdir
+</span><span id="__span-31-8"><a id="__codelineno-31-8" name="__codelineno-31-8" href="#__codelineno-31-8"></a>                   workdir     = the ONLY write root
+</span><span id="__span-31-9"><a id="__codelineno-31-9" name="__codelineno-31-9" href="#__codelineno-31-9"></a>     _on_path(allowed, payload): if not allowed → emit_event("path_denied", category="filesystem")
+</span><span id="__span-31-10"><a id="__codelineno-31-10" name="__codelineno-31-10" href="#__codelineno-31-10"></a>  engine.tool_manager = ScopedToolManager(..., filesystem_policy=fs_policy, on_path=_on_path)
+</span><span id="__span-31-11"><a id="__codelineno-31-11" name="__codelineno-31-11" href="#__codelineno-31-11"></a>
+</span><span id="__span-31-12"><a id="__codelineno-31-12" name="__codelineno-31-12" href="#__codelineno-31-12"></a>ScopedToolManager.execute_tool(name, **kwargs):        [engine/agent_scoped_tools.py]
+</span><span id="__span-31-13"><a id="__codelineno-31-13" name="__codelineno-31-13" href="#__codelineno-31-13"></a>  grant check → shell check → network check →
+</span><span id="__span-31-14"><a id="__codelineno-31-14" name="__codelineno-31-14" href="#__codelineno-31-14"></a>  if filesystem_policy and is_path_tool(name):         [filesystem_policy._PATH_TOOLS]
+</span><span id="__span-31-15"><a id="__codelineno-31-15" name="__codelineno-31-15" href="#__codelineno-31-15"></a>     d = filesystem_policy.authorize(name, kwargs)
+</span><span id="__span-31-16"><a id="__codelineno-31-16" name="__codelineno-31-16" href="#__codelineno-31-16"></a>         mode, kwarg = _PATH_TOOLS[name]   # read_file→filepath(read), write_file→file_path(write), …
+</span><span id="__span-31-17"><a id="__codelineno-31-17" name="__codelineno-31-17" href="#__codelineno-31-17"></a>         target = resolve(raw)             # expanduser; relative→workdir; realpath unless follow_symlinks
+</span><span id="__span-31-18"><a id="__codelineno-31-18" name="__codelineno-31-18" href="#__codelineno-31-18"></a>         check(mode, target):
+</span><span id="__span-31-19"><a id="__codelineno-31-19" name="__codelineno-31-19" href="#__codelineno-31-19"></a>            deny-glob match → Deny (deny wins)
+</span><span id="__span-31-20"><a id="__codelineno-31-20" name="__codelineno-31-20" href="#__codelineno-31-20"></a>            write → within(workdir) ? Allow : Deny
+</span><span id="__span-31-21"><a id="__codelineno-31-21" name="__codelineno-31-21" href="#__codelineno-31-21"></a>            read  → any within(read_root) ? Allow : Deny   [boundary-anchored via commonpath]
+</span><span id="__span-31-22"><a id="__codelineno-31-22" name="__codelineno-31-22" href="#__codelineno-31-22"></a>     if not d.allowed:
+</span><span id="__span-31-23"><a id="__codelineno-31-23" name="__codelineno-31-23" href="#__codelineno-31-23"></a>        _on_path(False, {tool, mode, target_path, reason})   → path_denied event
+</span><span id="__span-31-24"><a id="__codelineno-31-24" name="__codelineno-31-24" href="#__codelineno-31-24"></a>        return "Error: filesystem access denied …"           # tool NEVER runs
+</span><span id="__span-31-25"><a id="__codelineno-31-25" name="__codelineno-31-25" href="#__codelineno-31-25"></a>  → base.execute_tool(name, **kwargs)
 </span></code></pre></div>
 <p>Best-effort under threat model A (a path-prefix jail, not an OS boundary).
 <code>enforcement:"container"</code> (tier-d, T9) realizes the SAME <code>sandbox</code> fields as
@@ -2677,36 +2746,36 @@ ConfigMap mounts, egress a k8s NetworkPolicy. Trial: set
 adapter (was: engine shell-consent, auto-denied over HTTP → now: registry park),
 <code>config/execution.py</code> (<code>consent.consent_ttl_s</code>, default 300 s). New run status: <strong><code>waiting</code></strong>
 (non-terminal — stays in the AppState <code>background_agents</code> mirror).</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-30-1"><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a>spawn_subagent.execute (consent_policy="deny")        [engine/tools/agent_spawn.py]
-</span><span id="__span-30-2"><a id="__codelineno-30-2" name="__codelineno-30-2" href="#__codelineno-30-2"></a>└─ await request_consent(summary) ──► _spawn_consent(summary)   [build_task_runner]
-</span><span id="__span-30-3"><a id="__codelineno-30-3" name="__codelineno-30-3" href="#__codelineno-30-3"></a>   └─ await registry.park_run(m, kind="consent", prompt=summary,
-</span><span id="__span-30-4"><a id="__codelineno-30-4" name="__codelineno-30-4" href="#__codelineno-30-4"></a>                              ttl_s=config.consent.consent_ttl_s)  [agent_runs.py]
-</span><span id="__span-30-5"><a id="__codelineno-30-5" name="__codelineno-30-5" href="#__codelineno-30-5"></a>      ├─ (cancel already pending? → return {approved:False, via:"cancelled"}, no park)
-</span><span id="__span-30-6"><a id="__codelineno-30-6" name="__codelineno-30-6" href="#__codelineno-30-6"></a>      ├─ token = secrets.token_hex(8)
-</span><span id="__span-30-7"><a id="__codelineno-30-7" name="__codelineno-30-7" href="#__codelineno-30-7"></a>      ├─ meta.status="waiting"; meta.waiting={kind,prompt,token,since,expires_at,ttl_s}
-</span><span id="__span-30-8"><a id="__codelineno-30-8" name="__codelineno-30-8" href="#__codelineno-30-8"></a>      │    persist_meta · _index_active · _notify_change    [badge shows ✋ waiting]
-</span><span id="__span-30-9"><a id="__codelineno-30-9" name="__codelineno-30-9" href="#__codelineno-30-9"></a>      ├─ persist_state(run_id, {schema:1, status:"waiting", waiting{…}})   ← state.json
-</span><span id="__span-30-10"><a id="__codelineno-30-10" name="__codelineno-30-10" href="#__codelineno-30-10"></a>      ├─ emit_event("agent_waiting", category="consent", data={…,token})   ← SSE tail
-</span><span id="__span-30-11"><a id="__codelineno-30-11" name="__codelineno-30-11" href="#__codelineno-30-11"></a>      ├─ await wait_for(future, ttl_s)
-</span><span id="__span-30-12"><a id="__codelineno-30-12" name="__codelineno-30-12" href="#__codelineno-30-12"></a>      │    ├─ respond_run resolves        → {approved, text, via:"respond"}
-</span><span id="__span-30-13"><a id="__codelineno-30-13" name="__codelineno-30-13" href="#__codelineno-30-13"></a>      │    ├─ TTL expires                 → {approved:False, via:"timeout"}   [fail-closed]
-</span><span id="__span-30-14"><a id="__codelineno-30-14" name="__codelineno-30-14" href="#__codelineno-30-14"></a>      │    └─ cancel_run resolves waiter  → {approved:False, via:"cancelled"} [no TTL idle]
-</span><span id="__span-30-15"><a id="__codelineno-30-15" name="__codelineno-30-15" href="#__codelineno-30-15"></a>      └─ meta.status="running"; waiting=None; persist_meta + persist_state(last_response)
-</span><span id="__span-30-16"><a id="__codelineno-30-16" name="__codelineno-30-16" href="#__codelineno-30-16"></a>           emit_event("agent_resumed", category="consent", {kind,approved,via})
-</span><span id="__span-30-17"><a id="__codelineno-30-17" name="__codelineno-30-17" href="#__codelineno-30-17"></a>
-</span><span id="__span-30-18"><a id="__codelineno-30-18" name="__codelineno-30-18" href="#__codelineno-30-18"></a>POST /v1/agent/runs/{id}/respond {token, approved?|text?}   [routes/agent_v1.py]
-</span><span id="__span-30-19"><a id="__codelineno-30-19" name="__codelineno-30-19" href="#__codelineno-30-19"></a>├─ 404 unknown · 403 not owner (Inc 8b) · 422 answer-less body
-</span><span id="__span-30-20"><a id="__codelineno-30-20" name="__codelineno-30-20" href="#__codelineno-30-20"></a>├─ registry.respond_run(id, token, approved, text)
-</span><span id="__span-30-21"><a id="__codelineno-30-21" name="__codelineno-30-21" href="#__codelineno-30-21"></a>│    not parked/restarted → (False,…) → 409 · token mismatch → 409 · done → 409
-</span><span id="__span-30-22"><a id="__codelineno-30-22" name="__codelineno-30-22" href="#__codelineno-30-22"></a>│    ok → future.set_result({approved, text, via:"respond"})
-</span><span id="__span-30-23"><a id="__codelineno-30-23" name="__codelineno-30-23" href="#__codelineno-30-23"></a>└─ {ok:true, run_id, status:"running"}
-</span><span id="__span-30-24"><a id="__codelineno-30-24" name="__codelineno-30-24" href="#__codelineno-30-24"></a>
-</span><span id="__span-30-25"><a id="__codelineno-30-25" name="__codelineno-30-25" href="#__codelineno-30-25"></a>client (web):
-</span><span id="__span-30-26"><a id="__codelineno-30-26" name="__codelineno-30-26" href="#__codelineno-30-26"></a>  agent_waiting on the SSE tail → TaskRunView consent card (prompt + note field
-</span><span id="__span-30-27"><a id="__codelineno-30-27" name="__codelineno-30-27" href="#__codelineno-30-27"></a>    + Approve/Deny; token from event data) → setOnRespond → controller.respond()
-</span><span id="__span-30-28"><a id="__codelineno-30-28" name="__codelineno-30-28" href="#__codelineno-30-28"></a>  /task respond &lt;id&gt; approve|deny|"&lt;text&gt;" → GET /runs/{id} → waiting.token →
-</span><span id="__span-30-29"><a id="__codelineno-30-29" name="__codelineno-30-29" href="#__codelineno-30-29"></a>    POST …/respond   (text-only answer to a consent park = deny-with-note)
-</span><span id="__span-30-30"><a id="__codelineno-30-30" name="__codelineno-30-30" href="#__codelineno-30-30"></a>  agent_resumed | setStatus(≠waiting) → card cleared
+<div class="language-text highlight"><pre><span></span><code><span id="__span-32-1"><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a>spawn_subagent.execute (consent_policy="deny")        [engine/tools/agent_spawn.py]
+</span><span id="__span-32-2"><a id="__codelineno-32-2" name="__codelineno-32-2" href="#__codelineno-32-2"></a>└─ await request_consent(summary) ──► _spawn_consent(summary)   [build_task_runner]
+</span><span id="__span-32-3"><a id="__codelineno-32-3" name="__codelineno-32-3" href="#__codelineno-32-3"></a>   └─ await registry.park_run(m, kind="consent", prompt=summary,
+</span><span id="__span-32-4"><a id="__codelineno-32-4" name="__codelineno-32-4" href="#__codelineno-32-4"></a>                              ttl_s=config.consent.consent_ttl_s)  [agent_runs.py]
+</span><span id="__span-32-5"><a id="__codelineno-32-5" name="__codelineno-32-5" href="#__codelineno-32-5"></a>      ├─ (cancel already pending? → return {approved:False, via:"cancelled"}, no park)
+</span><span id="__span-32-6"><a id="__codelineno-32-6" name="__codelineno-32-6" href="#__codelineno-32-6"></a>      ├─ token = secrets.token_hex(8)
+</span><span id="__span-32-7"><a id="__codelineno-32-7" name="__codelineno-32-7" href="#__codelineno-32-7"></a>      ├─ meta.status="waiting"; meta.waiting={kind,prompt,token,since,expires_at,ttl_s}
+</span><span id="__span-32-8"><a id="__codelineno-32-8" name="__codelineno-32-8" href="#__codelineno-32-8"></a>      │    persist_meta · _index_active · _notify_change    [badge shows ✋ waiting]
+</span><span id="__span-32-9"><a id="__codelineno-32-9" name="__codelineno-32-9" href="#__codelineno-32-9"></a>      ├─ persist_state(run_id, {schema:1, status:"waiting", waiting{…}})   ← state.json
+</span><span id="__span-32-10"><a id="__codelineno-32-10" name="__codelineno-32-10" href="#__codelineno-32-10"></a>      ├─ emit_event("agent_waiting", category="consent", data={…,token})   ← SSE tail
+</span><span id="__span-32-11"><a id="__codelineno-32-11" name="__codelineno-32-11" href="#__codelineno-32-11"></a>      ├─ await wait_for(future, ttl_s)
+</span><span id="__span-32-12"><a id="__codelineno-32-12" name="__codelineno-32-12" href="#__codelineno-32-12"></a>      │    ├─ respond_run resolves        → {approved, text, via:"respond"}
+</span><span id="__span-32-13"><a id="__codelineno-32-13" name="__codelineno-32-13" href="#__codelineno-32-13"></a>      │    ├─ TTL expires                 → {approved:False, via:"timeout"}   [fail-closed]
+</span><span id="__span-32-14"><a id="__codelineno-32-14" name="__codelineno-32-14" href="#__codelineno-32-14"></a>      │    └─ cancel_run resolves waiter  → {approved:False, via:"cancelled"} [no TTL idle]
+</span><span id="__span-32-15"><a id="__codelineno-32-15" name="__codelineno-32-15" href="#__codelineno-32-15"></a>      └─ meta.status="running"; waiting=None; persist_meta + persist_state(last_response)
+</span><span id="__span-32-16"><a id="__codelineno-32-16" name="__codelineno-32-16" href="#__codelineno-32-16"></a>           emit_event("agent_resumed", category="consent", {kind,approved,via})
+</span><span id="__span-32-17"><a id="__codelineno-32-17" name="__codelineno-32-17" href="#__codelineno-32-17"></a>
+</span><span id="__span-32-18"><a id="__codelineno-32-18" name="__codelineno-32-18" href="#__codelineno-32-18"></a>POST /v1/agent/runs/{id}/respond {token, approved?|text?}   [routes/agent_v1.py]
+</span><span id="__span-32-19"><a id="__codelineno-32-19" name="__codelineno-32-19" href="#__codelineno-32-19"></a>├─ 404 unknown · 403 not owner (Inc 8b) · 422 answer-less body
+</span><span id="__span-32-20"><a id="__codelineno-32-20" name="__codelineno-32-20" href="#__codelineno-32-20"></a>├─ registry.respond_run(id, token, approved, text)
+</span><span id="__span-32-21"><a id="__codelineno-32-21" name="__codelineno-32-21" href="#__codelineno-32-21"></a>│    not parked/restarted → (False,…) → 409 · token mismatch → 409 · done → 409
+</span><span id="__span-32-22"><a id="__codelineno-32-22" name="__codelineno-32-22" href="#__codelineno-32-22"></a>│    ok → future.set_result({approved, text, via:"respond"})
+</span><span id="__span-32-23"><a id="__codelineno-32-23" name="__codelineno-32-23" href="#__codelineno-32-23"></a>└─ {ok:true, run_id, status:"running"}
+</span><span id="__span-32-24"><a id="__codelineno-32-24" name="__codelineno-32-24" href="#__codelineno-32-24"></a>
+</span><span id="__span-32-25"><a id="__codelineno-32-25" name="__codelineno-32-25" href="#__codelineno-32-25"></a>client (web):
+</span><span id="__span-32-26"><a id="__codelineno-32-26" name="__codelineno-32-26" href="#__codelineno-32-26"></a>  agent_waiting on the SSE tail → TaskRunView consent card (prompt + note field
+</span><span id="__span-32-27"><a id="__codelineno-32-27" name="__codelineno-32-27" href="#__codelineno-32-27"></a>    + Approve/Deny; token from event data) → setOnRespond → controller.respond()
+</span><span id="__span-32-28"><a id="__codelineno-32-28" name="__codelineno-32-28" href="#__codelineno-32-28"></a>  /task respond &lt;id&gt; approve|deny|"&lt;text&gt;" → GET /runs/{id} → waiting.token →
+</span><span id="__span-32-29"><a id="__codelineno-32-29" name="__codelineno-32-29" href="#__codelineno-32-29"></a>    POST …/respond   (text-only answer to a consent park = deny-with-note)
+</span><span id="__span-32-30"><a id="__codelineno-32-30" name="__codelineno-32-30" href="#__codelineno-32-30"></a>  agent_resumed | setStatus(≠waiting) → card cleared
 </span></code></pre></div>
 <p>Restart semantics (deliberate, T5 scope): the park's future is in-memory — a
 parked run does NOT survive a restart <em>in flight</em>; its <code>state.json</code> checkpoint
@@ -2721,35 +2790,35 @@ branch (hold split), GET read paths (lazy reap), <code>config/execution.py</code
 (<code>budgets.result_retention_s</code>, default 3600 s). New statuses: <strong><code>completed_pending_ack</code></strong>
 (run exited, result HELD) and <strong><code>finalized</code></strong> (collected / GC-eligible) — both
 out of the AppState badge set (the run consumes nothing).</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-31-1"><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a>run_in_background._drive success:                     [engine/agent_runs.py]
-</span><span id="__span-31-2"><a id="__codelineno-31-2" name="__codelineno-31-2" href="#__codelineno-31-2"></a>  body = await runner(meta)
-</span><span id="__span-31-3"><a id="__codelineno-31-3" name="__codelineno-31-3" href="#__codelineno-31-3"></a>  ├─ meta.hold_result (top-level /task — the route sets it)
-</span><span id="__span-31-4"><a id="__codelineno-31-4" name="__codelineno-31-4" href="#__codelineno-31-4"></a>  │    finish_run(status="completed_pending_ack", result=body)   ← record persists
-</span><span id="__span-31-5"><a id="__codelineno-31-5" name="__codelineno-31-5" href="#__codelineno-31-5"></a>  │    persist_state({status, result_ready_at, result_chars})    ← state.json
-</span><span id="__span-31-6"><a id="__codelineno-31-6" name="__codelineno-31-6" href="#__codelineno-31-6"></a>  │    emit_event("agent_result_ready", category="result")       ← INSTEAD of agent_run_complete
-</span><span id="__span-31-7"><a id="__codelineno-31-7" name="__codelineno-31-7" href="#__codelineno-31-7"></a>  └─ else (tool-free /run tier · spawn children — collected inline)
-</span><span id="__span-31-8"><a id="__codelineno-31-8" name="__codelineno-31-8" href="#__codelineno-31-8"></a>       finish_run(status="completed") + emit "agent_run_complete"   (unchanged)
-</span><span id="__span-31-9"><a id="__codelineno-31-9" name="__codelineno-31-9" href="#__codelineno-31-9"></a>
-</span><span id="__span-31-10"><a id="__codelineno-31-10" name="__codelineno-31-10" href="#__codelineno-31-10"></a>POST /v1/agent/runs/{id}/ack                          [routes/agent_v1.py]
-</span><span id="__span-31-11"><a id="__codelineno-31-11" name="__codelineno-31-11" href="#__codelineno-31-11"></a>├─ 404 unknown · 403 not owner (Inc 8b)
-</span><span id="__span-31-12"><a id="__codelineno-31-12" name="__codelineno-31-12" href="#__codelineno-31-12"></a>├─ registry.ack_run(id)
-</span><span id="__span-31-13"><a id="__codelineno-31-13" name="__codelineno-31-13" href="#__codelineno-31-13"></a>│    finalized already → (True, "already")  → 200 (idempotent, no dup event)
-</span><span id="__span-31-14"><a id="__codelineno-31-14" name="__codelineno-31-14" href="#__codelineno-31-14"></a>│    not completed_pending_ack → (False, …) → 409 (nothing held)
-</span><span id="__span-31-15"><a id="__codelineno-31-15" name="__codelineno-31-15" href="#__codelineno-31-15"></a>│    else _finalize(via="ack"): status="finalized"; acked_at; persist_meta;
-</span><span id="__span-31-16"><a id="__codelineno-31-16" name="__codelineno-31-16" href="#__codelineno-31-16"></a>│         persist_state({status:"finalized", via, acked_at});
-</span><span id="__span-31-17"><a id="__codelineno-31-17" name="__codelineno-31-17" href="#__codelineno-31-17"></a>│         emit "agent_run_finalized" {via}
-</span><span id="__span-31-18"><a id="__codelineno-31-18" name="__codelineno-31-18" href="#__codelineno-31-18"></a>└─ {ok:true, run_id, status:"finalized"}
-</span><span id="__span-31-19"><a id="__codelineno-31-19" name="__codelineno-31-19" href="#__codelineno-31-19"></a>
-</span><span id="__span-31-20"><a id="__codelineno-31-20" name="__codelineno-31-20" href="#__codelineno-31-20"></a>GET /runs · GET /runs/{id}  (lazy retention backstop — no timer task)
-</span><span id="__span-31-21"><a id="__codelineno-31-21" name="__codelineno-31-21" href="#__codelineno-31-21"></a>└─ registry.maybe_reap_hold(meta, config.budgets.result_retention_s)
-</span><span id="__span-31-22"><a id="__codelineno-31-22" name="__codelineno-31-22" href="#__codelineno-31-22"></a>     held AND finished_at + retention elapsed → _finalize(via="retention")
-</span><span id="__span-31-23"><a id="__codelineno-31-23" name="__codelineno-31-23" href="#__codelineno-31-23"></a>     (0/None disables; finalize marks GC-eligible, deletes NOTHING)
-</span><span id="__span-31-24"><a id="__codelineno-31-24" name="__codelineno-31-24" href="#__codelineno-31-24"></a>
-</span><span id="__span-31-25"><a id="__codelineno-31-25" name="__codelineno-31-25" href="#__codelineno-31-25"></a>client (web):
-</span><span id="__span-31-26"><a id="__codelineno-31-26" name="__codelineno-31-26" href="#__codelineno-31-26"></a>  agent_result_ready on the tail → watcher breaks → pane renders the held
-</span><span id="__span-31-27"><a id="__codelineno-31-27" name="__codelineno-31-27" href="#__codelineno-31-27"></a>    result, status chip 📬 result ready, Collect button visible
-</span><span id="__span-31-28"><a id="__codelineno-31-28" name="__codelineno-31-28" href="#__codelineno-31-28"></a>  Collect button | /task ack &lt;id&gt; → POST …/ack → chip ✅ collected
-</span><span id="__span-31-29"><a id="__codelineno-31-29" name="__codelineno-31-29" href="#__codelineno-31-29"></a>  reopen via /task ls (📬 icon) → focus() GET → result re-rendered from meta
+<div class="language-text highlight"><pre><span></span><code><span id="__span-33-1"><a id="__codelineno-33-1" name="__codelineno-33-1" href="#__codelineno-33-1"></a>run_in_background._drive success:                     [engine/agent_runs.py]
+</span><span id="__span-33-2"><a id="__codelineno-33-2" name="__codelineno-33-2" href="#__codelineno-33-2"></a>  body = await runner(meta)
+</span><span id="__span-33-3"><a id="__codelineno-33-3" name="__codelineno-33-3" href="#__codelineno-33-3"></a>  ├─ meta.hold_result (top-level /task — the route sets it)
+</span><span id="__span-33-4"><a id="__codelineno-33-4" name="__codelineno-33-4" href="#__codelineno-33-4"></a>  │    finish_run(status="completed_pending_ack", result=body)   ← record persists
+</span><span id="__span-33-5"><a id="__codelineno-33-5" name="__codelineno-33-5" href="#__codelineno-33-5"></a>  │    persist_state({status, result_ready_at, result_chars})    ← state.json
+</span><span id="__span-33-6"><a id="__codelineno-33-6" name="__codelineno-33-6" href="#__codelineno-33-6"></a>  │    emit_event("agent_result_ready", category="result")       ← INSTEAD of agent_run_complete
+</span><span id="__span-33-7"><a id="__codelineno-33-7" name="__codelineno-33-7" href="#__codelineno-33-7"></a>  └─ else (tool-free /run tier · spawn children — collected inline)
+</span><span id="__span-33-8"><a id="__codelineno-33-8" name="__codelineno-33-8" href="#__codelineno-33-8"></a>       finish_run(status="completed") + emit "agent_run_complete"   (unchanged)
+</span><span id="__span-33-9"><a id="__codelineno-33-9" name="__codelineno-33-9" href="#__codelineno-33-9"></a>
+</span><span id="__span-33-10"><a id="__codelineno-33-10" name="__codelineno-33-10" href="#__codelineno-33-10"></a>POST /v1/agent/runs/{id}/ack                          [routes/agent_v1.py]
+</span><span id="__span-33-11"><a id="__codelineno-33-11" name="__codelineno-33-11" href="#__codelineno-33-11"></a>├─ 404 unknown · 403 not owner (Inc 8b)
+</span><span id="__span-33-12"><a id="__codelineno-33-12" name="__codelineno-33-12" href="#__codelineno-33-12"></a>├─ registry.ack_run(id)
+</span><span id="__span-33-13"><a id="__codelineno-33-13" name="__codelineno-33-13" href="#__codelineno-33-13"></a>│    finalized already → (True, "already")  → 200 (idempotent, no dup event)
+</span><span id="__span-33-14"><a id="__codelineno-33-14" name="__codelineno-33-14" href="#__codelineno-33-14"></a>│    not completed_pending_ack → (False, …) → 409 (nothing held)
+</span><span id="__span-33-15"><a id="__codelineno-33-15" name="__codelineno-33-15" href="#__codelineno-33-15"></a>│    else _finalize(via="ack"): status="finalized"; acked_at; persist_meta;
+</span><span id="__span-33-16"><a id="__codelineno-33-16" name="__codelineno-33-16" href="#__codelineno-33-16"></a>│         persist_state({status:"finalized", via, acked_at});
+</span><span id="__span-33-17"><a id="__codelineno-33-17" name="__codelineno-33-17" href="#__codelineno-33-17"></a>│         emit "agent_run_finalized" {via}
+</span><span id="__span-33-18"><a id="__codelineno-33-18" name="__codelineno-33-18" href="#__codelineno-33-18"></a>└─ {ok:true, run_id, status:"finalized"}
+</span><span id="__span-33-19"><a id="__codelineno-33-19" name="__codelineno-33-19" href="#__codelineno-33-19"></a>
+</span><span id="__span-33-20"><a id="__codelineno-33-20" name="__codelineno-33-20" href="#__codelineno-33-20"></a>GET /runs · GET /runs/{id}  (lazy retention backstop — no timer task)
+</span><span id="__span-33-21"><a id="__codelineno-33-21" name="__codelineno-33-21" href="#__codelineno-33-21"></a>└─ registry.maybe_reap_hold(meta, config.budgets.result_retention_s)
+</span><span id="__span-33-22"><a id="__codelineno-33-22" name="__codelineno-33-22" href="#__codelineno-33-22"></a>     held AND finished_at + retention elapsed → _finalize(via="retention")
+</span><span id="__span-33-23"><a id="__codelineno-33-23" name="__codelineno-33-23" href="#__codelineno-33-23"></a>     (0/None disables; finalize marks GC-eligible, deletes NOTHING)
+</span><span id="__span-33-24"><a id="__codelineno-33-24" name="__codelineno-33-24" href="#__codelineno-33-24"></a>
+</span><span id="__span-33-25"><a id="__codelineno-33-25" name="__codelineno-33-25" href="#__codelineno-33-25"></a>client (web):
+</span><span id="__span-33-26"><a id="__codelineno-33-26" name="__codelineno-33-26" href="#__codelineno-33-26"></a>  agent_result_ready on the tail → watcher breaks → pane renders the held
+</span><span id="__span-33-27"><a id="__codelineno-33-27" name="__codelineno-33-27" href="#__codelineno-33-27"></a>    result, status chip 📬 result ready, Collect button visible
+</span><span id="__span-33-28"><a id="__codelineno-33-28" name="__codelineno-33-28" href="#__codelineno-33-28"></a>  Collect button | /task ack &lt;id&gt; → POST …/ack → chip ✅ collected
+</span><span id="__span-33-29"><a id="__codelineno-33-29" name="__codelineno-33-29" href="#__codelineno-33-29"></a>  reopen via /task ls (📬 icon) → focus() GET → result re-rendered from meta
 </span></code></pre></div>
 <p>Design choice: <strong>explicit collect</strong> (button + verb), not silent auto-ack-on-view
 — the user issues the receipt, which is what makes the disconnect-then-collect
@@ -2766,36 +2835,36 @@ persisted by the /task route so the rebuild is faithful), Resume button +
 construction), <code>_drive</code>'s RunStopped path (writes a <code>state.json</code> stop
 checkpoint). Debt (r) is <strong>retired</strong>: the Triplet's <code>state.json</code> now has
 producers (T5 park, T6 hold/finalize, T7 stop/sweep/resume) AND its consumer.</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-32-1"><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a>server start → get_agent_run_registry() → registry.sweep_orphans()   [state.py]
-</span><span id="__span-32-2"><a id="__codelineno-32-2" name="__codelineno-32-2" href="#__codelineno-32-2"></a>  for meta in list_meta() where status ∈ {pending,running,waiting,cancelling}
-</span><span id="__span-32-3"><a id="__codelineno-32-3" name="__codelineno-32-3" href="#__codelineno-32-3"></a>                            and run_id not in _run_tasks:
-</span><span id="__span-32-4"><a id="__codelineno-32-4" name="__codelineno-32-4" href="#__codelineno-32-4"></a>     status="interrupted"; error="server restarted…"; waiting=None
-</span><span id="__span-32-5"><a id="__codelineno-32-5" name="__codelineno-32-5" href="#__codelineno-32-5"></a>     resumable = hold_result AND task/tools/provider/model AND no result
-</span><span id="__span-32-6"><a id="__codelineno-32-6" name="__codelineno-32-6" href="#__codelineno-32-6"></a>     persist_meta · persist_state({via:"restart_sweep"}) · emit agent_run_interrupted
-</span><span id="__span-32-7"><a id="__codelineno-32-7" name="__codelineno-32-7" href="#__codelineno-32-7"></a>
-</span><span id="__span-32-8"><a id="__codelineno-32-8" name="__codelineno-32-8" href="#__codelineno-32-8"></a>POST /v1/agent/runs/{id}/resume                       [routes/agent_v1.py]
-</span><span id="__span-32-9"><a id="__codelineno-32-9" name="__codelineno-32-9" href="#__codelineno-32-9"></a>├─ 403 tier off (resume re-enters the tool tier) · 404 unknown · 403 not owner
-</span><span id="__span-32-10"><a id="__codelineno-32-10" name="__codelineno-32-10" href="#__codelineno-32-10"></a>├─ resume_refusal(meta, in_flight=get_run_task(id) is not None) → 409 {reason}:
-</span><span id="__span-32-11"><a id="__codelineno-32-11" name="__codelineno-32-11" href="#__codelineno-32-11"></a>│    in flight · status ∉ {interrupted,cancelled} · not resumable ·
-</span><span id="__span-32-12"><a id="__codelineno-32-12" name="__codelineno-32-12" href="#__codelineno-32-12"></a>│    not hold_result (tool-free /run tier + spawn children refused) ·
-</span><span id="__span-32-13"><a id="__codelineno-32-13" name="__codelineno-32-13" href="#__codelineno-32-13"></a>│    result already recorded · missing task/tools/provider/model
-</span><span id="__span-32-14"><a id="__codelineno-32-14" name="__codelineno-32-14" href="#__codelineno-32-14"></a>├─ _validate_provider_or_400(meta.provider)      [fail fast, run unchanged]
-</span><span id="__span-32-15"><a id="__codelineno-32-15" name="__codelineno-32-15" href="#__codelineno-32-15"></a>├─ runner = build_task_runner(provider/model/task/tools/network from meta,
-</span><span id="__span-32-16"><a id="__codelineno-32-16" name="__codelineno-32-16" href="#__codelineno-32-16"></a>│             system=meta.system, extra_read_paths=meta.read_roots,
-</span><span id="__span-32-17"><a id="__codelineno-32-17" name="__codelineno-32-17" href="#__codelineno-32-17"></a>│             allow_spawn=True)                  [IDENTICAL AC-1/AC-2 sandbox]
-</span><span id="__span-32-18"><a id="__codelineno-32-18" name="__codelineno-32-18" href="#__codelineno-32-18"></a>└─ registry.resume_run(meta, runner)
-</span><span id="__span-32-19"><a id="__codelineno-32-19" name="__codelineno-32-19" href="#__codelineno-32-19"></a>     clear error/finished_at/resumable/waiting
-</span><span id="__span-32-20"><a id="__codelineno-32-20" name="__codelineno-32-20" href="#__codelineno-32-20"></a>     persist_state({status:"running", resumed_from}) · emit "agent_run_resume"
-</span><span id="__span-32-21"><a id="__codelineno-32-21" name="__codelineno-32-21" href="#__codelineno-32-21"></a>     run_in_background(meta, runner)   → fresh budget window, SAME run_id,
-</span><span id="__span-32-22"><a id="__codelineno-32-22" name="__codelineno-32-22" href="#__codelineno-32-22"></a>                                         events APPEND to the same log (seq
-</span><span id="__span-32-23"><a id="__codelineno-32-23" name="__codelineno-32-23" href="#__codelineno-32-23"></a>                                         continues); a T6 hold applies to the
-</span><span id="__span-32-24"><a id="__codelineno-32-24" name="__codelineno-32-24" href="#__codelineno-32-24"></a>                                         resumed leg (hold_result persisted)
-</span><span id="__span-32-25"><a id="__codelineno-32-25" name="__codelineno-32-25" href="#__codelineno-32-25"></a>
-</span><span id="__span-32-26"><a id="__codelineno-32-26" name="__codelineno-32-26" href="#__codelineno-32-26"></a>client (web):
-</span><span id="__span-32-27"><a id="__codelineno-32-27" name="__codelineno-32-27" href="#__codelineno-32-27"></a>  Resume button visible only when meta.resumable AND status interrupted|cancelled
-</span><span id="__span-32-28"><a id="__codelineno-32-28" name="__codelineno-32-28" href="#__codelineno-32-28"></a>  /task resume &lt;id&gt; | button → POST …/resume
-</span><span id="__span-32-29"><a id="__codelineno-32-29" name="__codelineno-32-29" href="#__codelineno-32-29"></a>     409 → refusal reason verbatim; 200 → chip running, pane re-pinned,
-</span><span id="__span-32-30"><a id="__codelineno-32-30" name="__codelineno-32-30" href="#__codelineno-32-30"></a>     detached watcher restarted (the old one broke at the interrupt)
+<div class="language-text highlight"><pre><span></span><code><span id="__span-34-1"><a id="__codelineno-34-1" name="__codelineno-34-1" href="#__codelineno-34-1"></a>server start → get_agent_run_registry() → registry.sweep_orphans()   [state.py]
+</span><span id="__span-34-2"><a id="__codelineno-34-2" name="__codelineno-34-2" href="#__codelineno-34-2"></a>  for meta in list_meta() where status ∈ {pending,running,waiting,cancelling}
+</span><span id="__span-34-3"><a id="__codelineno-34-3" name="__codelineno-34-3" href="#__codelineno-34-3"></a>                            and run_id not in _run_tasks:
+</span><span id="__span-34-4"><a id="__codelineno-34-4" name="__codelineno-34-4" href="#__codelineno-34-4"></a>     status="interrupted"; error="server restarted…"; waiting=None
+</span><span id="__span-34-5"><a id="__codelineno-34-5" name="__codelineno-34-5" href="#__codelineno-34-5"></a>     resumable = hold_result AND task/tools/provider/model AND no result
+</span><span id="__span-34-6"><a id="__codelineno-34-6" name="__codelineno-34-6" href="#__codelineno-34-6"></a>     persist_meta · persist_state({via:"restart_sweep"}) · emit agent_run_interrupted
+</span><span id="__span-34-7"><a id="__codelineno-34-7" name="__codelineno-34-7" href="#__codelineno-34-7"></a>
+</span><span id="__span-34-8"><a id="__codelineno-34-8" name="__codelineno-34-8" href="#__codelineno-34-8"></a>POST /v1/agent/runs/{id}/resume                       [routes/agent_v1.py]
+</span><span id="__span-34-9"><a id="__codelineno-34-9" name="__codelineno-34-9" href="#__codelineno-34-9"></a>├─ 403 tier off (resume re-enters the tool tier) · 404 unknown · 403 not owner
+</span><span id="__span-34-10"><a id="__codelineno-34-10" name="__codelineno-34-10" href="#__codelineno-34-10"></a>├─ resume_refusal(meta, in_flight=get_run_task(id) is not None) → 409 {reason}:
+</span><span id="__span-34-11"><a id="__codelineno-34-11" name="__codelineno-34-11" href="#__codelineno-34-11"></a>│    in flight · status ∉ {interrupted,cancelled} · not resumable ·
+</span><span id="__span-34-12"><a id="__codelineno-34-12" name="__codelineno-34-12" href="#__codelineno-34-12"></a>│    not hold_result (tool-free /run tier + spawn children refused) ·
+</span><span id="__span-34-13"><a id="__codelineno-34-13" name="__codelineno-34-13" href="#__codelineno-34-13"></a>│    result already recorded · missing task/tools/provider/model
+</span><span id="__span-34-14"><a id="__codelineno-34-14" name="__codelineno-34-14" href="#__codelineno-34-14"></a>├─ _validate_provider_or_400(meta.provider)      [fail fast, run unchanged]
+</span><span id="__span-34-15"><a id="__codelineno-34-15" name="__codelineno-34-15" href="#__codelineno-34-15"></a>├─ runner = build_task_runner(provider/model/task/tools/network from meta,
+</span><span id="__span-34-16"><a id="__codelineno-34-16" name="__codelineno-34-16" href="#__codelineno-34-16"></a>│             system=meta.system, extra_read_paths=meta.read_roots,
+</span><span id="__span-34-17"><a id="__codelineno-34-17" name="__codelineno-34-17" href="#__codelineno-34-17"></a>│             allow_spawn=True)                  [IDENTICAL AC-1/AC-2 sandbox]
+</span><span id="__span-34-18"><a id="__codelineno-34-18" name="__codelineno-34-18" href="#__codelineno-34-18"></a>└─ registry.resume_run(meta, runner)
+</span><span id="__span-34-19"><a id="__codelineno-34-19" name="__codelineno-34-19" href="#__codelineno-34-19"></a>     clear error/finished_at/resumable/waiting
+</span><span id="__span-34-20"><a id="__codelineno-34-20" name="__codelineno-34-20" href="#__codelineno-34-20"></a>     persist_state({status:"running", resumed_from}) · emit "agent_run_resume"
+</span><span id="__span-34-21"><a id="__codelineno-34-21" name="__codelineno-34-21" href="#__codelineno-34-21"></a>     run_in_background(meta, runner)   → fresh budget window, SAME run_id,
+</span><span id="__span-34-22"><a id="__codelineno-34-22" name="__codelineno-34-22" href="#__codelineno-34-22"></a>                                         events APPEND to the same log (seq
+</span><span id="__span-34-23"><a id="__codelineno-34-23" name="__codelineno-34-23" href="#__codelineno-34-23"></a>                                         continues); a T6 hold applies to the
+</span><span id="__span-34-24"><a id="__codelineno-34-24" name="__codelineno-34-24" href="#__codelineno-34-24"></a>                                         resumed leg (hold_result persisted)
+</span><span id="__span-34-25"><a id="__codelineno-34-25" name="__codelineno-34-25" href="#__codelineno-34-25"></a>
+</span><span id="__span-34-26"><a id="__codelineno-34-26" name="__codelineno-34-26" href="#__codelineno-34-26"></a>client (web):
+</span><span id="__span-34-27"><a id="__codelineno-34-27" name="__codelineno-34-27" href="#__codelineno-34-27"></a>  Resume button visible only when meta.resumable AND status interrupted|cancelled
+</span><span id="__span-34-28"><a id="__codelineno-34-28" name="__codelineno-34-28" href="#__codelineno-34-28"></a>  /task resume &lt;id&gt; | button → POST …/resume
+</span><span id="__span-34-29"><a id="__codelineno-34-29" name="__codelineno-34-29" href="#__codelineno-34-29"></a>     409 → refusal reason verbatim; 200 → chip running, pane re-pinned,
+</span><span id="__span-34-30"><a id="__codelineno-34-30" name="__codelineno-34-30" href="#__codelineno-34-30"></a>     detached watcher restarted (the old one broke at the interrupt)
 </span></code></pre></div>
 <p>Resume semantics (deliberate): a resume <strong>re-executes the bounded task from its
 start</strong> under the same run identity — the dead leg's conversation state is not
@@ -2816,27 +2885,27 @@ nuance is that <code>launch</code> and <code>resume</code> need a live asyncio l
 <code>ppxai/commands/task.py:52</code>), so the Rich TUI rejects those two verbs with an
 actionable error while every read verb works everywhere. See the plan doc
 §T8b. (This paragraph said "pending" until 2026-09-20.)</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-33-1"><a id="__codelineno-33-1" name="__codelineno-33-1" href="#__codelineno-33-1"></a>webview input "/task &lt;verb&gt; …"                    [chatPanel.handleSlashCommand]
-</span><span id="__span-33-2"><a id="__codelineno-33-2" name="__codelineno-33-2" href="#__codelineno-33-2"></a>└─ command === 'task' → getTaskController().handle(argsText)   [BEFORE factory
-</span><span id="__span-33-3"><a id="__codelineno-33-3" name="__codelineno-33-3" href="#__codelineno-33-3"></a>   │                                                    dispatch — factory has no /task]
-</span><span id="__span-33-4"><a id="__codelineno-33-4" name="__codelineno-33-4" href="#__codelineno-33-4"></a>   ├─ run    → parseTaskArgs (same grammar as web) → backend.agentTask(body)
-</span><span id="__span-33-5"><a id="__codelineno-33-5" name="__codelineno-33-5" href="#__codelineno-33-5"></a>   │            403/400 detail verbatim · session provider/model fallback
-</span><span id="__span-33-6"><a id="__codelineno-33-6" name="__codelineno-33-6" href="#__codelineno-33-6"></a>   │            → systemMessage launch line → watchDetached(run_id)
-</span><span id="__span-33-7"><a id="__codelineno-33-7" name="__codelineno-33-7" href="#__codelineno-33-7"></a>   ├─ ls     → agentRuns() → icon rows into the transcript
-</span><span id="__span-33-8"><a id="__codelineno-33-8" name="__codelineno-33-8" href="#__codelineno-33-8"></a>   ├─ show|watch &lt;id&gt; → agentRun(id) → renderRun (+ re-watch if live)
-</span><span id="__span-33-9"><a id="__codelineno-33-9" name="__codelineno-33-9" href="#__codelineno-33-9"></a>   ├─ respond &lt;id&gt; … → agentRun(id).waiting.token → agentRunRespond
-</span><span id="__span-33-10"><a id="__codelineno-33-10" name="__codelineno-33-10" href="#__codelineno-33-10"></a>   ├─ ack &lt;id&gt; / resume &lt;id&gt; / cancel &lt;id&gt; → POST; 409 reasons verbatim
-</span><span id="__span-33-11"><a id="__codelineno-33-11" name="__codelineno-33-11" href="#__codelineno-33-11"></a>   └─ help
-</span><span id="__span-33-12"><a id="__codelineno-33-12" name="__codelineno-33-12" href="#__codelineno-33-12"></a>
-</span><span id="__span-33-13"><a id="__codelineno-33-13" name="__codelineno-33-13" href="#__codelineno-33-13"></a>watchDetached(id)  [poll; web degraded-path contract: backoff 1.5s→30s,
-</span><span id="__span-33-14"><a id="__codelineno-33-14" name="__codelineno-33-14" href="#__codelineno-33-14"></a>                    no run-duration ceiling, give up only on consecutive fails]
-</span><span id="__span-33-15"><a id="__codelineno-33-15" name="__codelineno-33-15" href="#__codelineno-33-15"></a>└─ loop agentRun(id):
-</span><span id="__span-33-16"><a id="__codelineno-33-16" name="__codelineno-33-16" href="#__codelineno-33-16"></a>   ├─ status waiting + unseen token → vscode QuickPick (✋ Approve/Deny —
-</span><span id="__span-33-17"><a id="__codelineno-33-17" name="__codelineno-33-17" href="#__codelineno-33-17"></a>   │     same idiom as shell/file consent) → agentRunRespond({token, approved})
-</span><span id="__span-33-18"><a id="__codelineno-33-18" name="__codelineno-33-18" href="#__codelineno-33-18"></a>   │     dismissed → hint line; the T5 TTL is the fail-closed backstop
-</span><span id="__span-33-19"><a id="__codelineno-33-19" name="__codelineno-33-19" href="#__codelineno-33-19"></a>   └─ terminal → renderRun:
-</span><span id="__span-33-20"><a id="__codelineno-33-20" name="__codelineno-33-20" href="#__codelineno-33-20"></a>        completed_pending_ack → fullResponse(result) + "/task ack" hint (T6)
-</span><span id="__span-33-21"><a id="__codelineno-33-21" name="__codelineno-33-21" href="#__codelineno-33-21"></a>        interrupted|cancelled + resumable → "/task resume" hint (T7)
+<div class="language-text highlight"><pre><span></span><code><span id="__span-35-1"><a id="__codelineno-35-1" name="__codelineno-35-1" href="#__codelineno-35-1"></a>webview input "/task &lt;verb&gt; …"                    [chatPanel.handleSlashCommand]
+</span><span id="__span-35-2"><a id="__codelineno-35-2" name="__codelineno-35-2" href="#__codelineno-35-2"></a>└─ command === 'task' → getTaskController().handle(argsText)   [BEFORE factory
+</span><span id="__span-35-3"><a id="__codelineno-35-3" name="__codelineno-35-3" href="#__codelineno-35-3"></a>   │                                                    dispatch — factory has no /task]
+</span><span id="__span-35-4"><a id="__codelineno-35-4" name="__codelineno-35-4" href="#__codelineno-35-4"></a>   ├─ run    → parseTaskArgs (same grammar as web) → backend.agentTask(body)
+</span><span id="__span-35-5"><a id="__codelineno-35-5" name="__codelineno-35-5" href="#__codelineno-35-5"></a>   │            403/400 detail verbatim · session provider/model fallback
+</span><span id="__span-35-6"><a id="__codelineno-35-6" name="__codelineno-35-6" href="#__codelineno-35-6"></a>   │            → systemMessage launch line → watchDetached(run_id)
+</span><span id="__span-35-7"><a id="__codelineno-35-7" name="__codelineno-35-7" href="#__codelineno-35-7"></a>   ├─ ls     → agentRuns() → icon rows into the transcript
+</span><span id="__span-35-8"><a id="__codelineno-35-8" name="__codelineno-35-8" href="#__codelineno-35-8"></a>   ├─ show|watch &lt;id&gt; → agentRun(id) → renderRun (+ re-watch if live)
+</span><span id="__span-35-9"><a id="__codelineno-35-9" name="__codelineno-35-9" href="#__codelineno-35-9"></a>   ├─ respond &lt;id&gt; … → agentRun(id).waiting.token → agentRunRespond
+</span><span id="__span-35-10"><a id="__codelineno-35-10" name="__codelineno-35-10" href="#__codelineno-35-10"></a>   ├─ ack &lt;id&gt; / resume &lt;id&gt; / cancel &lt;id&gt; → POST; 409 reasons verbatim
+</span><span id="__span-35-11"><a id="__codelineno-35-11" name="__codelineno-35-11" href="#__codelineno-35-11"></a>   └─ help
+</span><span id="__span-35-12"><a id="__codelineno-35-12" name="__codelineno-35-12" href="#__codelineno-35-12"></a>
+</span><span id="__span-35-13"><a id="__codelineno-35-13" name="__codelineno-35-13" href="#__codelineno-35-13"></a>watchDetached(id)  [poll; web degraded-path contract: backoff 1.5s→30s,
+</span><span id="__span-35-14"><a id="__codelineno-35-14" name="__codelineno-35-14" href="#__codelineno-35-14"></a>                    no run-duration ceiling, give up only on consecutive fails]
+</span><span id="__span-35-15"><a id="__codelineno-35-15" name="__codelineno-35-15" href="#__codelineno-35-15"></a>└─ loop agentRun(id):
+</span><span id="__span-35-16"><a id="__codelineno-35-16" name="__codelineno-35-16" href="#__codelineno-35-16"></a>   ├─ status waiting + unseen token → vscode QuickPick (✋ Approve/Deny —
+</span><span id="__span-35-17"><a id="__codelineno-35-17" name="__codelineno-35-17" href="#__codelineno-35-17"></a>   │     same idiom as shell/file consent) → agentRunRespond({token, approved})
+</span><span id="__span-35-18"><a id="__codelineno-35-18" name="__codelineno-35-18" href="#__codelineno-35-18"></a>   │     dismissed → hint line; the T5 TTL is the fail-closed backstop
+</span><span id="__span-35-19"><a id="__codelineno-35-19" name="__codelineno-35-19" href="#__codelineno-35-19"></a>   └─ terminal → renderRun:
+</span><span id="__span-35-20"><a id="__codelineno-35-20" name="__codelineno-35-20" href="#__codelineno-35-20"></a>        completed_pending_ack → fullResponse(result) + "/task ack" hint (T6)
+</span><span id="__span-35-21"><a id="__codelineno-35-21" name="__codelineno-35-21" href="#__codelineno-35-21"></a>        interrupted|cancelled + resumable → "/task resume" hint (T7)
 </span></code></pre></div>
 <p>Parity is TESTED, not assumed (<code>tests/test_vscode_task_controller.py</code>): the
 verb set, the <code>/v1/agent/*</code> endpoint set, and the terminal/success status sets
@@ -2920,10 +2989,10 @@ Added/changed: <files>. Execution model change: <if any>.
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.sections", "navigation.expand", "navigation.top", "search.highlight", "search.suggest", "content.code.copy", "content.code.annotate"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.sections", "navigation.expand", "navigation.top", "search.highlight", "search.suggest", "content.code.copy", "content.code.annotate"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
     
     
-      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>
