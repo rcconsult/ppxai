@@ -136,6 +136,15 @@ jobs:
         name: ${{ matrix.asset_name }}
         path: dist/${{ matrix.artifact_name }}
 
+    # The spec writes this notice next to the binary (scripts/third_party_licenses.py);
+    # the release job zips every binary's notice into one asset.
+    - name: Upload licence notice
+      uses: actions/upload-artifact@v5
+      with:
+        name: ${{ matrix.asset_name }}.licenses
+        path: dist/*.THIRD-PARTY-LICENSES.txt
+        if-no-files-found: error
+
   build-server:
     needs: test
     strategy:
@@ -196,6 +205,15 @@ jobs:
         name: ${{ matrix.asset_name }}
         path: dist/${{ matrix.artifact_name }}
 
+    # The spec writes this notice next to the binary (scripts/third_party_licenses.py);
+    # the release job zips every binary's notice into one asset.
+    - name: Upload licence notice
+      uses: actions/upload-artifact@v5
+      with:
+        name: ${{ matrix.asset_name }}.licenses
+        path: dist/*.THIRD-PARTY-LICENSES.txt
+        if-no-files-found: error
+
   build-tui-textual:
     needs: test
     strategy:
@@ -249,6 +267,15 @@ jobs:
       with:
         name: ${{ matrix.asset_name }}
         path: dist/${{ matrix.artifact_name }}
+
+    # The spec writes this notice next to the binary (scripts/third_party_licenses.py);
+    # the release job zips every binary's notice into one asset.
+    - name: Upload licence notice
+      uses: actions/upload-artifact@v5
+      with:
+        name: ${{ matrix.asset_name }}.licenses
+        path: dist/*.THIRD-PARTY-LICENSES.txt
+        if-no-files-found: error
 
   build-desktop:
     needs: test
@@ -304,6 +331,15 @@ jobs:
       with:
         name: ${{ matrix.asset_name }}
         path: dist/${{ matrix.artifact_name }}
+
+    # The spec writes this notice next to the binary (scripts/third_party_licenses.py);
+    # the release job zips every binary's notice into one asset.
+    - name: Upload licence notice
+      uses: actions/upload-artifact@v5
+      with:
+        name: ${{ matrix.asset_name }}.licenses
+        path: dist/*.THIRD-PARTY-LICENSES.txt
+        if-no-files-found: error
 
   build-web-ui:
     needs: test
@@ -594,6 +630,27 @@ jobs:
         WEBUI_PATH=$(find artifacts -name "ppxai-web-ui-*.zip" -type f | head -1)
         echo "path=$WEBUI_PATH" >> $GITHUB_OUTPUT
 
+    - name: Zip licence notices
+      id: licenses
+      run: |
+        # One notice per binary (each lists exactly what that binary contains),
+        # renamed after its release asset, e.g. ppxai-server-linux-amd64.THIRD-PARTY-LICENSES.txt.
+        VERSION="${GITHUB_REF_NAME#v}"
+        mkdir -p licenses
+        count=0
+        for d in artifacts/*.licenses; do
+          asset=$(basename "$d" .licenses)
+          cp "$d"/*.THIRD-PARTY-LICENSES.txt "licenses/${asset}.THIRD-PARTY-LICENSES.txt"
+          count=$((count + 1))
+        done
+        if [ "$count" -ne 12 ]; then
+          echo "::error::expected 12 licence notices (4 binaries x 3 platforms), found $count"
+          exit 1
+        fi
+        ZIP="ppxai-${VERSION}-third-party-licenses.zip"
+        (cd licenses && zip -q "../$ZIP" *.txt)
+        echo "path=$ZIP" >> $GITHUB_OUTPUT
+
     - name: Find DMG
       id: dmg
       run: |
@@ -619,6 +676,7 @@ jobs:
           ${{ steps.vsix.outputs.path }}
           ${{ steps.webui.outputs.path }}
           ${{ steps.dmg.outputs.path }}
+          ${{ steps.licenses.outputs.path }}
         draft: false
         prerelease: false
         make_latest: true

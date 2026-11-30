@@ -3,6 +3,13 @@
 
 block_cipher = None
 
+# Third-party licence notices (scripts/third_party_licenses.py): written inside
+# the binary and next to it in dist/ after the Analysis below.
+import os as _os
+import sys as _sys
+_sys.path.insert(0, _os.path.join(SPECPATH, 'scripts'))
+from third_party_licenses import bundle as _bundle_licences
+
 a = Analysis(
     ['ppxai-desktop.py'],
     pathex=[],
@@ -41,6 +48,12 @@ a = Analysis(
     win_private_assemblies=False,
     cipher=block_cipher,
     noarchive=False,
+)
+
+a.datas += _bundle_licences(
+    a, 'ppxai-desktop',
+    workdir=_os.path.join(workpath, 'third-party'),
+    distdir=DISTPATH,
 )
 
 pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)

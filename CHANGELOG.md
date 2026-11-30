@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **The binaries now carry their third-party licence notices.** Each PyInstaller binary bundles CPython, the PyInstaller bootloader and the Python packages it uses, and their licences (MIT, BSD, Apache-2.0, PSF and others) require the notice to ship with the binary. Until now none did. Each spec now writes `THIRD-PARTY-LICENSES.txt`, listing exactly the packages that binary contains with each one's licence text. The file goes inside the binary and also next to it as `dist/<binary>.THIRD-PARTY-LICENSES.txt`. A release publishes all of them as `ppxai-<version>-third-party-licenses.zip`, one file per binary asset, named `<asset>.THIRD-PARTY-LICENSES.txt`. `scripts/build-intel.sh` uploads `ppxai-<version>-macos-intel-third-party-licenses.zip`. The collector is `scripts/third_party_licenses.py`, held by `tests/test_third_party_licenses.py`.
+
 ## [1.19.5] - 2026-11-30
 
 Branch: `feature/v1.19.5`, from master @ v1.19.4. Headlines: provider SDKs load on demand (ADR 0016, with one breaking import change), one citation contract for chat, `/run` and `/task` (ADR 0019), `ppxai-server --owned` (ADR 0017), runs that know their conversation (ADR 0018), cancels that stop a run's model call and tools, cached-token accounting, OpenRouter with `openai/gpt-5.6-luna` as the default provider, and Python 3.15. `POST /v1/oneshot`'s wire shape is unchanged. See `docs/release-notes-v1.19.5.md`.

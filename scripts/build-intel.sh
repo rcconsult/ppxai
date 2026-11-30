@@ -142,6 +142,26 @@ echo "Created: dist/$SERVER_ASSET"
 echo "Created: dist/$DESKTOP_ASSET"
 echo "Created: dist/$AIDE_ASSET"
 
+# Licence notices: each spec writes dist/<binary>.THIRD-PARTY-LICENSES.txt
+# (scripts/third_party_licenses.py). Zip them under the release-asset names.
+# A tag older than the notices has none; then nothing is zipped.
+LICENSES_ZIP=""
+if ls dist/*.THIRD-PARTY-LICENSES.txt &> /dev/null; then
+    rm -rf dist/licenses-intel && mkdir -p dist/licenses-intel
+    for pair in "ppxai:$TUI_ASSET" "ppxai-server:$SERVER_ASSET" "ppxai-desktop:$DESKTOP_ASSET" "ppxaide:$AIDE_ASSET"; do
+        src="dist/${pair%%:*}.THIRD-PARTY-LICENSES.txt"
+        if [ ! -f "$src" ]; then
+            echo "Error: $src not found (the spec should have written it)"
+            exit 1
+        fi
+        cp "$src" "dist/licenses-intel/${pair##*:}.THIRD-PARTY-LICENSES.txt"
+    done
+    LICENSES_ZIP="dist/ppxai-${VERSION#v}-macos-intel-third-party-licenses.zip"
+    rm -f "$LICENSES_ZIP"
+    (cd dist/licenses-intel && zip -q "../$(basename "$LICENSES_ZIP")" *.txt)
+    echo "Created: $LICENSES_ZIP"
+fi
+
 # Upload to release if version specified
 if [ -n "$VERSION" ]; then
     echo ""
@@ -163,6 +183,9 @@ if [ -n "$VERSION" ]; then
 
     # Upload all four assets
     gh release upload "$VERSION" "dist/$TUI_ASSET" "dist/$SERVER_ASSET" "dist/$DESKTOP_ASSET" "dist/$AIDE_ASSET" --clobber
+    if [ -n "$LICENSES_ZIP" ]; then
+        gh release upload "$VERSION" "$LICENSES_ZIP" --clobber
+    fi
 
     echo ""
     echo "Binaries uploaded!"

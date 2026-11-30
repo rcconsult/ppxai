@@ -879,6 +879,8 @@ def verify_release(version: str) -> bool:
         f"ppxai-{version}-macos-arm64.dmg",
         # Web UI zip (build-web-ui job, v1.13.1+)
         f"ppxai-web-ui-{version}.zip",
+        # Third-party licence notices, one per binary (release job, v1.19.6+)
+        f"ppxai-{version}-third-party-licenses.zip",
     ]
 
     # Optional Intel Mac builds (built locally, not by CI)
