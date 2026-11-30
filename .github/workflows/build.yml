@@ -11,7 +11,10 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    # ubuntu-24.04, not ubuntu-latest: since 2026-11-11 ubuntu-latest is 26.04,
+    # where Playwright 1.57.0 cannot install Chromium ("does not support
+    # chromium on ubuntu26.04-x64"). Move on when Playwright supports it.
     steps:
     - name: Checkout code
       uses: actions/checkout@v5
