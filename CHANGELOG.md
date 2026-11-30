@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.19.5] - unreleased
+## [1.19.5] - 2026-11-30
 
 Branch: `feature/v1.19.5`, from master @ v1.19.4. Headlines: provider SDKs load on demand (ADR 0016, with one breaking import change), one citation contract for chat, `/run` and `/task` (ADR 0019), `ppxai-server --owned` (ADR 0017), runs that know their conversation (ADR 0018), cancels that stop a run's model call and tools, cached-token accounting, OpenRouter with `openai/gpt-5.6-luna` as the default provider, and Python 3.15. `POST /v1/oneshot`'s wire shape is unchanged. See `docs/release-notes-v1.19.5.md`.
 
