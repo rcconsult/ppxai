@@ -1,0 +1,1903 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Multi-LLM Interface for Developers - Terminal & VSCode">
+      
+      
+      
+        <link rel="canonical" href="https://rcconsult.github.io/ppxai/1.19.5/analysis-chat-streaming-and-interrupts/">
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Analysis: streaming and interrupts in /chat - ppxai Documentation</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="blue" data-md-color-accent="cyan">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#analysis-streaming-and-interrupts-in-chat" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="ppxai Documentation" class="md-header__button md-logo" aria-label="ppxai Documentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            ppxai Documentation
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Analysis: streaming and interrupts in /chat
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="blue" data-md-color-accent="cyan"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="blue" data-md-color-accent="cyan"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/rcconsult/ppxai" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    rcconsult/ppxai
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="ppxai Documentation" class="md-nav__button md-logo" aria-label="ppxai Documentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    ppxai Documentation
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/rcconsult/ppxai" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    rcconsult/ppxai
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting Started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../provider-setup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Provider Setup
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User Guides
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    User Guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../task-agent-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task Agent Platform
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../session-agent-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Session Agent Mode
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bootstrap-context-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bootstrap Context
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../context-injection/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Context Injection
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../checkpoint-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Checkpoint & Undo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../file-editing-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    File Editing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../shell-consent-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Shell Consent
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Development
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Development
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../custom-tool-development-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom Tools
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../custom-command-development-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom Commands
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ollama-limitations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ollama Limitations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../vllm-tool-calling-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    vLLM Tool Calling
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../container-tools-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Container Tools
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../autorouter-config/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Autorouter Config
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release Notes
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Release Notes
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../RELEASE-NOTES-v1.16.1.md" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    v1.16.1
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../RELEASE-NOTES-v1.16.0.md" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    v1.16.0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../RELEASE-NOTES-v1.15.6.md" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    v1.15.6
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#a-with-tools-on-nothing-streams" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A. With tools on, nothing streams
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="A. With tools on, nothing streams">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-why-the-tool-loop-uses-streamfalse" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Why the tool loop uses stream=False
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-per-provider-does-chat-streamtrue-tools-work-today" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Per provider: does chat(..., stream=True, tools=...) work today?
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-what-would-break-if-the-tool-loop-streamed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. What would break if the tool loop streamed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-options" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Options
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-client-impact" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Client impact
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#b-an-interrupt-before-the-first-chunk-doesnt-stop-the-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        B. An interrupt before the first chunk doesn't stop the run
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="B. An interrupt before the first chunk doesn&#39;t stop the run">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#6-where-the-interrupt-is-honoured-and-why-it-doesnt-end-the-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Where the interrupt is honoured, and why it doesn't end the run
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#7-the-lock-and-history-after-an-interrupt" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. The lock and history after an interrupt
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fixes-to-consider-for-b-not-decided" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fixes to consider for B (not decided)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#c-cancelling-a-run-during-its-model-call" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        C. Cancelling a run during its model call
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="C. Cancelling a run during its model call">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#option-b-stopping-the-call" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Option B: stopping the call
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Option B: stopping the call">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-was-built-for-option-b" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What was built for option B
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#stopping-a-running-tool" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stopping a running tool
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-b-was-reproduced" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How B was reproduced
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="analysis-streaming-and-interrupts-in-chat">Analysis: streaming and interrupts in <code>/chat</code><a class="headerlink" href="#analysis-streaming-and-interrupts-in-chat" title="Permanent link">&para;</a></h1>
+<ul>
+<li><strong>Date:</strong> 2026-11-22</li>
+<li><strong>Measured at:</strong> <code>feature/v1.19.5</code> @ <code>0dc5d91c</code>. Line numbers are from that commit.</li>
+<li><strong>Asked by:</strong> tai (tai-gui, a native ppxai client that uses <code>POST /chat</code> (SSE) with <code>{message}</code> only, and <code>POST /interrupt</code> to stop).</li>
+<li><strong>Status:</strong> mostly analysis; the owner decides what to fix. Fixed so far: B6's 409 (<code>f2428e20</code>) and C's run status (option A, 2026-11-22). C's option B is built on the branch <code>experiment/run-cancel-option-b</code>, awaiting the owner's test. Everything else is open.</li>
+<li><strong>Evidence key:</strong> <strong>verified</strong> means read in the source, found in git history, or reproduced locally (see <a href="#how-b-was-reproduced">How B was reproduced</a>). <strong>Inferred</strong> means it follows from the code but was not run.</li>
+</ul>
+<p>tai reported three behaviours:</p>
+<ul>
+<li><strong>A.</strong> With tools on, no <code>stream_chunk</code> arrives. The whole answer comes at once in <code>stream_end</code>. A 1,500-word answer showed nothing for about 18 s.</li>
+<li><strong>B.</strong> A <code>POST /interrupt</code> sent before the first chunk doesn't stop the run.</li>
+<li><strong>C.</strong> (added 2026-11-22, measured at <code>f2428e20</code>) Cancelling a <code>/run</code> doesn't stop it, and it ends <code>completed_pending_ack</code> with the full result.</li>
+</ul>
+<p>All three reports are correct. B turned out to be several separate faults. C has the same root cause as B, on the runs path.</p>
+<h2 id="a-with-tools-on-nothing-streams">A. With tools on, nothing streams<a class="headerlink" href="#a-with-tools-on-nothing-streams" title="Permanent link">&para;</a></h2>
+<p><strong>Confirmed.</strong> <code>EngineClient.chat()</code> hands a tool-enabled session to <code>chat_with_tools</code> (<code>engine/chat.py</code>). Every provider call there passes <code>stream=False</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Call</th>
+<th>Line</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>main call</td>
+<td><code>engine/chat.py:886</code></td>
+</tr>
+<tr>
+<td>prompt-based fallback</td>
+<td><code>engine/chat.py:944</code></td>
+</tr>
+<tr>
+<td>retry</td>
+<td><code>engine/chat.py:1468</code></td>
+</tr>
+</tbody>
+</table>
+<p>The comment at <code>engine/chat.py:1070</code> describes the effect, and <code>AGENT_INTERMEDIATE_PROSE</code> (R12 Option 1, v1.17.5) was the mitigation. The line numbers in tai's report have moved slightly since: 869, 926, 1449 and 1051 are now 886, 944, 1468 and 1070.</p>
+<h3 id="1-why-the-tool-loop-uses-streamfalse">1. Why the tool loop uses <code>stream=False</code><a class="headerlink" href="#1-why-the-tool-loop-uses-streamfalse" title="Permanent link">&para;</a></h3>
+<p>All verified:</p>
+<ul>
+<li><strong>The choice is as old as the tool loop.</strong> <code>stream=False</code> was in the first tool loop, in commit <code>e82e35ea</code> ("feat: v1.8.0 - VS Code Extension &amp; Enhanced UX", <code>engine/client.py</code> at the time). That loop was prompt-based: it put the tool prompt into a system message and parsed the reply as text. Neither the commit nor the code states a reason.</li>
+<li><strong>Why it stayed non-streaming.</strong> Commit <code>4b83950f</code> (v1.11.7, "fix: Tool JSON no longer leaks to VSCode during streaming") explains it. The loop used to re-request the final answer with <code>stream=True</code>, and the model sometimes emitted a new tool call in that second reply. The tool call was then streamed to the client unparsed. The fix was to stop re-requesting and use the <code>stream=False</code> reply. That commit also updated <code>docs/BUG-tool-streaming-sse.md</code>, which said "<code>_chat_with_tools()</code> uses <code>stream=False</code> for provider calls". The file was later removed in <code>1767d43b</code> (stale-docs cleanup); <code>git show 4b83950f:docs/BUG-tool-streaming-sse.md</code> still shows it.</li>
+<li><strong>The written rationale</strong> is in <code>docs/archive/TODO-file-upload.md</code>, item R12 (around lines 1446–1520). At each iteration the engine must decide between "tool calls present, so run them and loop" and "final answer". That decision needs the complete reply and the complete tool-call list. Streaming would need a state machine in each provider adapter to separate prose from tool calls. R12 lists three options:</li>
+<li>Option 1, <code>AGENT_INTERMEDIATE_PROSE</code>, shipped in v1.17.5 (<code>7f611102</code>).</li>
+<li>Option 3, a fully streaming tool loop, was deferred to "v1.18.x" and has not been built.</li>
+</ul>
+<p>How the candidate reasons fare:</p>
+<table>
+<thead>
+<tr>
+<th>Candidate reason</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The branch decision needs the full reply and the tool-call list</td>
+<td><strong>Stated</strong> (R12)</td>
+</tr>
+<tr>
+<td>Prompt-based parsing needs the full text</td>
+<td><strong>Stated</strong> by the original design, and by the v1.11.7 leak</td>
+</tr>
+<tr>
+<td>Tool JSON is stripped from the text (<code>strip_tool_json_from_text</code>, <code>engine/chat.py:1065</code>)</td>
+<td><strong>Depends on it.</strong> The strip runs after the reply is complete</td>
+</tr>
+<tr>
+<td>Empty-response retry and prompt-based fallback</td>
+<td><strong>Inferred.</strong> Both work on the whole reply, but nothing cites them as a cause</td>
+</tr>
+<tr>
+<td>Native tool calls only come complete</td>
+<td><strong>No.</strong> Providers already build tool calls from streamed fragments (see 2). The missing piece is in the engine, not in the providers</td>
+</tr>
+<tr>
+<td><code>ResponseValidator</code> hallucination check</td>
+<td>No evidence it was a reason</td>
+</tr>
+<tr>
+<td>Something provider-specific</td>
+<td>Nothing found</td>
+</tr>
+</tbody>
+</table>
+<p>A later side effect, not a cause: <code>/task</code> relies on the non-streaming path because that path offloads the SDK call with <code>asyncio.to_thread</code>. See <code>docs/debt-inventory.md</code> and <code>docs/agent-platform-call-graphs.md:800</code>.</p>
+<h3 id="2-per-provider-does-chat-streamtrue-tools-work-today">2. Per provider: does <code>chat(..., stream=True, tools=...)</code> work today?<a class="headerlink" href="#2-per-provider-does-chat-streamtrue-tools-work-today" title="Permanent link">&para;</a></h3>
+<p>Verified by reading the code, not by running it:</p>
+<table>
+<thead>
+<tr>
+<th>Provider</th>
+<th>Streams text with tools?</th>
+<th>Native tool calls</th>
+<th>Event shape</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>openai_compat</code></td>
+<td>Yes, tools passed in both branches</td>
+<td>Built from deltas by index. All <code>TOOL_CALL</code> events come <strong>after</strong> the last text chunk</td>
+<td><code>{tool, arguments, native: True, tool_call_id}</code>. <code>STREAM_END</code> metadata has <code>usage</code> and <code>tool_calls</code></td>
+</tr>
+<tr>
+<td><code>openai_native</code>, Chat Completions</td>
+<td>Yes</td>
+<td>Same as <code>openai_compat</code></td>
+<td>Same</td>
+</tr>
+<tr>
+<td><code>openai_native</code>, Responses (<code>wire/responses.py</code>)</td>
+<td>Yes</td>
+<td>Built from <code>function_call_arguments</code> deltas, emitted after the stream. Bad JSON silently becomes <code>{}</code></td>
+<td>Same keys; tool names un-aliased</td>
+</tr>
+<tr>
+<td><code>gemini</code></td>
+<td>Yes</td>
+<td><code>function_call</code> parts collected, emitted after the stream</td>
+<td>Same keys, plus <code>thought_signature</code>. Usage and grounding arrive on the last chunk only</td>
+</tr>
+<tr>
+<td><code>anthropic</code></td>
+<td>Always streams; the <code>stream</code> argument is ignored</td>
+<td>Emitted from <code>get_final_message()</code> after the stream</td>
+<td><strong>Mismatched.</strong> <code>TOOL_CALL</code> is <code>{id, name, arguments}</code>, with no <code>tool</code>, <code>native</code> or <code>tool_call_id</code>. <code>STREAM_END</code> data is a dict, not a string</td>
+</tr>
+</tbody>
+</table>
+<p>Points to note:</p>
+<ul>
+<li><strong>No provider interleaves tool calls with text.</strong> In native tool mode the text always comes first and the tool calls come last.</li>
+<li><strong>Anthropic's tool calls don't fit the engine loop.</strong> The engine reads <code>tc["tool"]</code> and <code>tc["tool_call_id"]</code> (<code>engine/chat.py</code> around 995 and 1226). That is a separate bug (inferred, not run). The Anthropic provider ships untested by owner decision. <strong>Confirmed live and fixed 2026-11-22</strong>, see section C.</li>
+<li><strong>Two streaming branches block the server's event loop.</strong> <code>openai_compat</code> (<code>providers/openai_compat.py:325</code>) and <code>gemini</code> (<code>providers/gemini.py:365–375</code>) iterate a synchronous SDK iterator inside an <code>async</code> generator, with no thread hop. Each wait for the next chunk blocks every request the server is handling (see B). Their non-streaming branches use <code>asyncio.to_thread</code>, which is why the tool loop doesn't show the problem today.</li>
+<li><strong>Tests that pin streaming with tools:</strong></li>
+<li><code>tests/test_openai_native.py</code> (around lines 362 and 611)</li>
+<li><code>tests/test_gemini_native_tool_loop.py:107</code></li>
+<li>No engine-level streaming tool-loop test exists.</li>
+</ul>
+<h3 id="3-what-would-break-if-the-tool-loop-streamed">3. What would break if the tool loop streamed<a class="headerlink" href="#3-what-would-break-if-the-tool-loop-streamed" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Prompt-based tool mode.</strong> The tool call is JSON inside the text, so streaming the text leaks it to clients. That is the v1.11.7 bug again. Buffering until the JSON is ruled out amounts to not streaming.</li>
+<li><strong>Native tool mode.</strong> The text comes first and tool calls last, so a tool iteration's streamed text is the model's prose before the tool call. That is exactly what <code>AGENT_INTERMEDIATE_PROSE</code> carries today, so the event becomes redundant there.</li>
+<li><strong>JSON stripping</strong> (<code>engine/chat.py:1065</code>) and the <strong><code>ResponseValidator</code></strong> work on the complete reply. Text a client has already shown could later be changed or flagged.</li>
+<li><strong>The empty-response retry and the fallback</strong> re-ask after a reply is judged empty or unusable. If streamed, the user would see a reply that is then thrown away.</li>
+<li><strong>Usage accounting</strong> needs usage from the streaming response. <code>openai_compat</code> asks for it with <code>stream_options include_usage</code> and has a fallback without it. <code>openai_native</code>'s Chat Completions path has no such fallback.</li>
+<li><strong>Interrupts.</strong> The check at <code>engine/chat.py:927–928</code> assumes a blocking call. A streaming loop would check per chunk, which is better.</li>
+<li><strong>Event loop.</strong> Turning <code>stream=True</code> on in the tool loop without first moving the synchronous iterators to a thread would freeze the whole server, including <code>/task</code> runs, for the length of every reply.</li>
+<li><strong>Tests</strong> that pin "no <code>STREAM_CHUNK</code> in tool mode" would need updating.</li>
+</ul>
+<h3 id="4-options">4. Options<a class="headerlink" href="#4-options" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Cost</th>
+<th>Risk</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>(a) Stream every iteration, buffering text until it's known not to be a tool call</td>
+<td>High: a per-provider state machine (R12's "60–100 lines per adapter")</td>
+<td>Medium. Gains little in prompt-based mode, where the buffer holds everything</td>
+</tr>
+<tr>
+<td>(b) Stream only in native tool mode, forwarding text chunks as they come</td>
+<td>Moderate</td>
+<td>Low, if the event-loop fix comes first. In native mode text always precedes tool calls, so the engine learns at stream end whether the text was prose or the answer</td>
+</tr>
+<tr>
+<td>(c) Keep non-streaming, then re-ask the final answer with <code>stream=True</code></td>
+<td>Low code</td>
+<td>High: brings back the v1.11.7 leak, and pays for the answer twice</td>
+</tr>
+<tr>
+<td>(d) Leave it, and document in <code>docs/api-gateway.md</code> that <code>stream_chunk</code> doesn't happen with tools on</td>
+<td>Trivial</td>
+<td>None. Clients wait longer</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Recommendation: (b), with two prerequisites.</strong></p>
+<ol>
+<li>Move the synchronous stream iterators in <code>openai_compat</code> and <code>gemini</code> off the event loop.</li>
+<li>Normalise Anthropic's <code>TOOL_CALL</code> and <code>STREAM_END</code> shapes.</li>
+</ol>
+<p>Prompt-based mode stays non-streaming. (d) is a reasonable stopgap until then.</p>
+<h3 id="5-client-impact">5. Client impact<a class="headerlink" href="#5-client-impact" title="Permanent link">&para;</a></h3>
+<p>Verified:</p>
+<ul>
+<li><strong>Web</strong> (<code>web/app.js:2344</code>) and <strong>VSCode</strong> (<code>media/webview/main.js:1092</code>) replace the bubble's content with the <code>STREAM_END</code> text. Streamed chunks in tool mode wouldn't hurt them, since the final text wins.</li>
+<li><strong>Rich</strong> never shows streaming at all. It collects chunks silently and renders once at the end (<code>rich/event_handler.py:449–461</code>).</li>
+<li><strong>ppxaide (Textual)</strong> used to prefer the text it accumulated from chunks. Since <code>0dc5d91c</code> it prefers the <code>STREAM_END</code> text, like the others. The change was made for ADR 0019 step 6, where Gemini's <code>[n]</code> markers exist only in the final text.</li>
+<li><strong><code>AGENT_INTERMEDIATE_PROSE</code></strong> is rendered by the two terminal clients: ppxaide (<code>tui/stream_handler.py:496</code>) and Rich (<code>rich/event_handler.py:272</code>, <code>:359</code>). Grepping the web and VSCode sources finds nothing that renders it, so those two stay silent between tool bubbles.</li>
+</ul>
+<p>No client relies on there being no <code>stream_chunk</code> in tool mode. With (b), the web and VSCode bubbles would show the prose and then be replaced by the final answer at <code>stream_end</code>. That is acceptable, but it should be checked with a real tool loop.</p>
+<h2 id="b-an-interrupt-before-the-first-chunk-doesnt-stop-the-run">B. An interrupt before the first chunk doesn't stop the run<a class="headerlink" href="#b-an-interrupt-before-the-first-chunk-doesnt-stop-the-run" title="Permanent link">&para;</a></h2>
+<h3 id="6-where-the-interrupt-is-honoured-and-why-it-doesnt-end-the-run">6. Where the interrupt is honoured, and why it doesn't end the run<a class="headerlink" href="#6-where-the-interrupt-is-honoured-and-why-it-doesnt-end-the-run" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong><code>POST /interrupt</code> only sets a flag.</strong> It calls <code>EngineClient.interrupt_stream()</code> (<code>engine/client.py:655</code>), which sets <code>_interrupted</code> and <code>cancel_requested</code> and kills tool subprocesses. It cancels nothing else.</li>
+<li><strong>The flag is read only when the provider yields.</strong> With tools off, <code>engine/chat.py:357</code> checks it on each event the provider yields. In the tool loop, it is checked at the top of each iteration (<code>:776</code>) and after the provider returns (<code>:927–928</code>). A provider call that hasn't yielded yet is never cancelled, so the run ends only when the first chunk arrives. <strong>Verified.</strong></li>
+<li><strong>With a blocking stream, <code>/interrupt</code> itself waits.</strong> In <code>openai_compat</code> and <code>gemini</code> streaming, the whole server waits for the provider's next chunk. In the reproduction, <code>POST /interrupt</code> took <strong>5.63 s</strong> to answer with a blocking fake provider, against <strong>0.02 s</strong> with an async one. <strong>Verified.</strong></li>
+<li><strong>The flag belongs to the engine, not to the run.</strong> Every new <code>chat()</code> resets it (<code>engine/client.py:1100</code>). A second <code>/chat</code> on the session therefore wipes an interrupt that the first run has not yet seen. <strong>Verified.</strong></li>
+<li><strong>Can the call be cancelled?</strong></li>
+<li>Cancelling the asyncio task running the engine step works at once for the <code>asyncio.to_thread</code> paths. The background thread finishes on its own and its result is discarded.</li>
+<li>For the synchronous streaming iterators it doesn't work until they run in a thread, because nothing in them awaits.</li>
+<li>A run-scoped cancel (a token per run, with <code>/interrupt</code> cancelling that run's task) would end the run at once with "Interrupted by user" and <code>[DONE]</code>. Inferred.</li>
+<li><strong><code>ModelSwitchInFlightError</code> from <code>/chat</code> is a 500.</strong> <strong>Verified, reproduced.</strong> <code>/chat</code> calls <code>set_provider</code> at <code>server/routes/chat.py:383</code> without handling the error. <code>/providers</code> and <code>/models</code> map it to 409 (<code>server/routes/providers.py:62</code>, <code>:102</code>). The guard (<code>engine/provider_ops.py:161</code>) also refuses when the named provider is the current one. So <code>/chat</code> should map the error to 409, and the guard could skip an unchanged provider. <strong>The 409 is fixed</strong> (2026-11-22, for <code>/chat</code> and <code>/coding_task</code>). The guard still refuses an unchanged provider.</li>
+</ul>
+<h3 id="7-the-lock-and-history-after-an-interrupt">7. The lock and history after an interrupt<a class="headerlink" href="#7-the-lock-and-history-after-an-interrupt" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>The chat lock never covers the stream.</strong> <strong>Verified, reproduced.</strong> <code>/chat</code> returns its <code>StreamingResponse</code> from inside <code>async with s.lock:</code> (<code>server/routes/chat.py:377</code>, return at <code>:456</code>). Leaving that block releases the lock before Starlette starts iterating the generator. The comment "Generator that streams events while holding the lock" (<code>:447</code>) is wrong. This happens on every request, not only after a disconnect. In the reproduction a second <code>/chat</code> took the lock 0.02 s after it started, while the first run was still waiting for its provider. <code>/coding_task</code> has the same pattern (<code>:482</code>, <code>:498</code>).</li>
+<li><strong>A client disconnect doesn't stop the engine run.</strong> <strong>Verified, reproduced.</strong></li>
+<li>uvicorn 0.38 announces ASGI spec 2.3. Starlette 0.50's <code>StreamingResponse</code> then runs its own <code>listen_for_disconnect</code> and cancels the response task when the client goes. That cancels <code>sse_event_generator</code> where it sits.</li>
+<li>The engine's pending step was started separately, as <code>asyncio.ensure_future(engine_iter.__anext__())</code> (<code>server/streaming.py</code>). Nothing cancels that task, so the run continues until its next event and then stays abandoned, half-finished.</li>
+<li>In the reproduction the client disconnected at 1.97 s and the provider still produced its first chunk at 6.97 s.</li>
+<li>The generator's own disconnect check (<code>request.is_disconnected()</code>, "B11") probably never fires, because Starlette's listener consumes the disconnect message first. Inferred, consistent with the reproduction.</li>
+<li>The generator's closing code (auto-save, <code>[DONE]</code>) does not run either. A "Task exception was never retrieved: StopAsyncIteration" warning is logged for the pending task.</li>
+<li><strong>A late run does not write its answer into history, but it still interferes.</strong> Verified, reproduced.</li>
+<li>The abandoned run is never resumed, so its answer is never stored.</li>
+<li>Its user message is left without an answer, and the next turn's pre-send alternation fix removes it.</li>
+<li>When the abandoned generator is cleaned up, its <code>finally</code> sets <code>is_streaming=False</code>, even if a newer run on the session is still going. In the reproduction <code>is_streaming</code> turned <code>False</code> at 7.87 s while the second run finished at 8.95 s.</li>
+<li>In tool mode an abandoned run keeps executing tools until it reaches its next event. Inferred.</li>
+<li><strong>What <code>is_streaming</code> reports in that window:</strong> <code>True</code> from the start of the abandoned run until its generator is cleaned up. After that it can be wrong for a run that is still live, as above. tai's "1–2 minutes" fits a slow first chunk or Gemini's long thinking before the first chunk. That part is inferred: the reproduction used 6 s.</li>
+<li><strong>Zombie handling is not involved.</strong> <code>AGENT_ZOMBIE</code> (<code>engine/chat.py:1303–1315</code>) is a circuit breaker for consecutive failed tool iterations. It has nothing to do with interrupts or disconnects.</li>
+</ul>
+<h3 id="fixes-to-consider-for-b-not-decided">Fixes to consider for B (not decided)<a class="headerlink" href="#fixes-to-consider-for-b-not-decided" title="Permanent link">&para;</a></h3>
+<ol>
+<li><strong>Hold the lock for the stream's lifetime:</strong> take it inside the generator, released in its <code>finally</code>. Then decide whether a second <code>/chat</code> waits, or gets 409 while a run is in flight.</li>
+<li><strong>Clean up the SSE generator</strong> in <code>try/finally</code>: cancel <code>pending_next</code> and <code>aclose()</code> the engine generator. This stops a disconnected run at once, makes its <code>finally</code> run on time, and lets the closing code run.</li>
+<li><strong>Make interrupts per run:</strong> a token per run, with <code>/interrupt</code> cancelling that run's task. Then a new <code>chat()</code> can't wipe an interrupt, and a stale run's <code>finally</code> can't clear another run's <code>is_streaming</code>.</li>
+<li><strong>Map <code>ModelSwitchInFlightError</code> to 409</strong> in <code>/chat</code> and <code>/coding_task</code>, and skip the guard when the provider or model is unchanged.</li>
+<li><strong>Move the synchronous stream iterators to a thread</strong> (<code>openai_compat</code>, <code>gemini</code>), so <code>/interrupt</code> and every other request stay responsive while a provider streams. This is also prerequisite 1 for option A(b).</li>
+</ol>
+<h2 id="c-cancelling-a-run-during-its-model-call">C. Cancelling a run during its model call<a class="headerlink" href="#c-cancelling-a-run-during-its-model-call" title="Permanent link">&para;</a></h2>
+<p><strong>Reported by tai</strong> (tai-gui's run pane, <code>openrouter</code> / <code>openai/gpt-5.6-luna</code>): <code>POST /v1/agent/run</code> with a long essay task, then <code>POST /v1/agent/runs/{id}/cancel</code> about 5 s in. The cancel answered 200 <code>{"status": "cancelling"}</code>. The run stayed <code>cancelling</code> for about a minute, until the model finished, then ended <code>completed_pending_ack</code> with <code>agent_result_ready {"chars": 19368}</code>. It was never <code>cancelled</code>, and Collect offered the essay.</p>
+<p><strong>Why, verified in the source at <code>f2428e20</code>:</strong></p>
+<ul>
+<li><strong>Cancel only sets a flag.</strong> <code>AgentRunRegistry.cancel_run</code> (<code>engine/agent_runs.py:812</code>, <code>:823–831</code>) sets <code>RunControl.cancel_requested</code> and moves the run to <code>cancelling</code>. The runner is expected to see it at its next <code>check()</code>. The run's asyncio task (<code>_run_tasks</code>) is not cancelled.</li>
+<li><strong>A <code>/run</code> never calls <code>check()</code>.</strong> Its runner (<code>server/routes/agent_v1.py:476</code>) awaits retrieval grounding, then <code>asyncio.to_thread(provider.oneshot, ...)</code>, then the citation step, and returns the content.</li>
+<li><strong>A runner that returns normally was a success.</strong> <code>run_in_background</code>'s <code>_drive</code> (<code>engine/agent_runs.py:1189–1215</code>) recorded it as <code>completed_pending_ack</code> or <code>completed</code>. Only a raised <code>RunStopped</code> led to <code>cancelled</code>, and <code>finish_run</code> didn't refuse <code>cancelling</code> → <code>completed</code>.</li>
+<li><strong>The same gap elsewhere</strong> (inferred, not run): a <code>/task</code> cancelled during its final model call, since <code>/task</code> checks only between tool-loop iterations (<code>engine/task_runner.py:489</code>); and <code>/v1/oneshot</code> with grounding on, whose 504 timeout calls <code>cancel_run</code> (<code>server/routes/oneshot.py:432</code>) while the run record could still end <code>completed</code>.</li>
+</ul>
+<p>tai proposed three fixes: <strong>A</strong> honour the flag when the runner returns; <strong>B</strong> abandon the call itself, which saves the tokens and overlaps B's fixes above; <strong>C</strong> document cancel as best-effort for one-shot runs.</p>
+<p><strong>Fixed: option A</strong> (2026-11-22). <code>_drive</code> now checks <code>cancel_requested</code> when the runner returns. If it is set, the run ends <code>cancelled</code> with the reason "cancelled by owner; the model call finished after the cancel and its result was discarded", emits <code>agent_run_cancelled</code>, and records no result, so Collect has nothing to merge. It is not resumable, since the work ran to the end and there is no checkpoint to continue from. The new <code>RunCancelledAfterCall</code> (a <code>RunCancelled</code>) carries this. It covers <code>/run</code>, <code>/task</code> and grounded <code>/v1/oneshot</code>, since they all finish through <code>_drive</code>. Tests: <code>tests/test_agent_runs.py::TestRunInBackground::test_a_cancel_during_an_uninterruptible_call_still_ends_cancelled</code> (both the held <code>/task</code> shape and the plain one), which fails without the fix.</p>
+<p><strong>Still open:</strong> the model's tokens are spent, and the run stays <code>cancelling</code> until the call returns. Stopping the call (tai's B) needs the run's task to be cancelled; <code>asyncio.to_thread</code> would then abandon the worker thread, which finishes on its own. That belongs with B's fixes 3 and 5.</p>
+<p><strong>Retested by tai</strong> (2026-11-22, installed 1.19.5 at <code>253fdbde</code>): <code>agent_run_start</code>, <code>agent_run_cancelling</code>, <code>agent_run_sources</code>, <code>agent_run_cancelled</code>; final status <code>cancelled</code>, no result, no Collect. <code>agent_run_sources</code> still arrives after the cancel, because retrieval sources are recorded before the model call.</p>
+<h3 id="option-b-stopping-the-call">Option B: stopping the call<a class="headerlink" href="#option-b-stopping-the-call" title="Permanent link">&para;</a></h3>
+<p>Plan below; it is built on the branch <code>experiment/run-cancel-option-b</code> (2026-11-22), see <a href="#what-was-built-for-option-b">What was built</a>.</p>
+<p>B makes a cancel stop the model call itself, so the tokens are saved and the run ends at once. Today a <code>/run</code> calls the provider's synchronous <code>oneshot()</code> through <code>asyncio.to_thread</code> (<code>server/routes/agent_v1.py:476</code>). A <code>/task</code> does the same inside the tool loop (<code>providers/openai_compat.py:433</code>, <code>providers/openai_native.py:458</code>, <code>providers/gemini.py:444</code>). A cancel can't interrupt either.</p>
+<p><strong>Settle first:</strong></p>
+<ol>
+<li><strong>Does closing the connection stop billing?</strong> This decides whether B saves tokens or only ends the run sooner. A non-streaming request generally can't be cancelled once sent; a stream can be closed between chunks. OpenRouter is believed to document that closing a stream stops billing for some upstream providers. Not verified: read the OpenRouter, OpenAI and Gemini docs, and possibly run a short paid probe (needs owner approval).</li>
+<li><strong>Where a cancel may cut in.</strong> Only during a model call or a search, never during a tool call. The current design avoids tearing a run down mid-tool on purpose (<code>server/routes/oneshot.py:426</code>, "cancel COOPERATIVELY"). So B interrupts the model call, not the whole run task.</li>
+</ol>
+<p><strong>Engine:</strong></p>
+<ol>
+<li><strong>Cancel signal.</strong> <code>RunControl</code> (<code>engine/agent_runs.py:432</code>) gets an <code>asyncio.Event</code>, set by <code>cancel_run</code> alongside the flag, including the cascade to child runs.</li>
+<li><strong>Helper.</strong> <code>await control.interruptible(awaitable)</code> races the call against that event. On a cancel it stops the call and raises a <code>RunCancelled</code> subclass, so <code>_drive</code> ends the run <code>cancelled</code> through its existing path.</li>
+<li><strong>Stopping the call.</strong> Cancelling a <code>to_thread</code> await leaves the thread, and its HTTP request, running. The request itself must be aborted:</li>
+<li><strong>(a) Stream internally:</strong> <code>oneshot()</code> and the tool loop's call stream, and the stream is closed on cancel. The result shape is unchanged and the call is abortable between chunks. Per provider: <code>openai_compat</code>, <code>openai_native</code> (both APIs), <code>gemini</code>, <code>anthropic</code>.</li>
+<li><strong>(b) Async SDK clients</strong> (<code>AsyncOpenAI</code>, google-genai's async client), where cancelling the task closes the connection. A bigger rewrite.</li>
+<li><strong>Recommendation: (a).</strong> It also covers B's fix 5 (the synchronous stream readers on the event loop).</li>
+<li><strong>Thread exhaustion.</strong> Until 5 is done, each cancel abandons a worker in the default thread pool (32 at most), so many cancels could starve other calls. Cap it, or accept it until 5 lands.</li>
+</ol>
+<p><strong>Call sites:</strong></p>
+<ol>
+<li><strong><code>/run</code>.</strong> Wrap the model call and the search step in <code>interruptible</code>. Not resumable.</li>
+<li><strong><code>/task</code>.</strong> Wrap the provider calls in <code>chat_with_tools</code> (<code>engine/chat.py:886</code>, <code>:944</code>, <code>:1468</code>). The engine gets the run's control the way it gets the sources ledger, through a ContextVar set by <code>task_runner</code>. Resumable: the transcript up to the previous step is intact.</li>
+<li><strong><code>/v1/oneshot</code> with grounding.</strong> Its 504 timeout cancel (<code>server/routes/oneshot.py:432</code>) then actually stops the call. No change in that file.</li>
+<li><strong>Shared with <code>/chat</code>.</strong> The same helper is B's fix 3 (per-run interrupts in place of the shared <code>_interrupted</code> flag). Do them together, or separately.</li>
+</ol>
+<p><strong>Accounting and results:</strong></p>
+<ol>
+<li><strong>Usage.</strong> An aborted call reports no usage, so <code>/cost</code> would under-count. Options: record nothing; record an estimate from the prompt plus the text streamed so far; or record the event flagged "aborted, usage unknown".</li>
+<li><strong>Partial text</strong> stays discarded, as with option A.</li>
+<li><strong>Sources</strong> recorded before the cancel: keep them, or stop recording once a cancel is in.</li>
+</ol>
+<p><strong>Tests and docs:</strong></p>
+<ol>
+<li>A slow fake provider: a cancel ends the run within about a second as <code>cancelled</code>, and the provider sees the stream closed. A cancel during a tool call still waits for the tool to finish. A <code>/task</code> is resumable after a mid-call cancel and a <code>/run</code> is not. The worker thread goes away.</li>
+<li>Cancel semantics in <code>docs/api-gateway.md</code> and the cancel route's docstring; this section; CHANGELOG.</li>
+</ol>
+<p><strong>Rough size:</strong> 3, 4, 7 and 9 are small. 5 is the bulk: four providers' worth of streaming code plus tests. 8 is moderate.</p>
+<p><strong>Owner decisions:</strong> 1 (probe spend), 5 (a or b), 6, 10, 11, 13.</p>
+<h4 id="what-was-built-for-option-b">What was built for option B<a class="headerlink" href="#what-was-built-for-option-b" title="Permanent link">&para;</a></h4>
+<p>On <code>experiment/run-cancel-option-b</code> (not merged, not pushed), 2026-11-22. Verified against local test servers only: no real provider was called.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3, 4</td>
+<td><code>RunControl.cancel_event</code> (set by <code>cancel_run</code>) and <code>RunControl.interruptible(call, stop=, resumable=)</code>, which raises <code>RunCancelledDuringCall</code> (<code>engine/agent_runs.py</code>). <code>engine/call_stop.py</code> (stdlib-only leaf): <code>CallStop</code>, <code>close_http_stream</code> / <code>close_http_response</code>, the response hook, <code>shutdown_client_connections</code>, and the run-control ContextVar</td>
+</tr>
+<tr>
+<td>5 (a)</td>
+<td><code>BaseProvider.oneshot_stoppable</code> (default: the plain call). Overridden to stream the same request and close it on stop by <code>openai_compat</code>, <code>openai_native</code> (Chat Completions through <code>OpenAIWireMixin._stream_oneshot_chat</code>; the Responses API through <code>ResponsesHandler.oneshot_stoppable</code>), <code>gemini</code> (through an httpx response hook, since its SDK keeps its response) and <code>anthropic</code> (<code>messages.stream</code>). <code>POST /v1/oneshot</code> still calls <code>oneshot</code>, so its wire is unchanged</td>
+</tr>
+<tr>
+<td>7</td>
+<td>The <code>/run</code> runner waits on retrieval, the model call and native grounding through <code>interruptible</code>. Not resumable</td>
+</tr>
+<tr>
+<td>8</td>
+<td>The task runner installs its control around <code>engine.chat</code>; the tool loop's three provider calls go through <code>engine/chat.py::_provider_events</code>, which awaits them through <code>interruptible</code> (resumable) and aborts with <code>provider.abort_in_flight()</code>: the client is marked closed (<code>call_stop.refuse_new_requests</code>), then its pool's sockets are shut down. <code>/chat</code> has no control installed and is unchanged</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Grounded <code>/v1/oneshot</code> runs through the task runner, so its 504 timeout now stops the call. No change in <code>oneshot.py</code></td>
+</tr>
+<tr>
+<td>14</td>
+<td><code>tests/test_run_cancel_stops_call.py</code>: a local HTTP server that streams slowly (or answers late) in each provider's wire format and records the client hanging up. Mutation-checked: without the socket shutdown, the Gemini hook, the pool abort or the retry guard, the matching test fails. Stress-checked: 16 copies of the file at once beside 6 CPU-burning processes, all green</td>
+</tr>
+<tr>
+<td>15</td>
+<td>The cancel route's docstring, <code>docs/api-gateway.md</code> (504 row), <code>docs/task-agent-guide.md</code>, <code>docs/agent-platform-call-graphs.md</code>, this section, CHANGELOG</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Live check on Anthropic (2026-11-22, owner's key, <code>claude-haiku-5-5</code>, anthropic SDK 1.4.0)</strong>, the first live Anthropic call ppxai has made. A few cents of spend:</p>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Plain <code>oneshot</code></td>
+<td><code>pong</code>, <code>end_turn</code>, usage reported, 0.7 s</td>
+</tr>
+<tr>
+<td><code>oneshot_stoppable</code> run to the end</td>
+<td>same result and usage, 0.6 s</td>
+</tr>
+<tr>
+<td><code>oneshot_stoppable</code> stopped 3 s into a 1,500-word essay</td>
+<td><code>CallAbortedError</code> at once, worker thread gone</td>
+</tr>
+<tr>
+<td>Tool-loop <code>chat</code> call (<code>_provider_events</code>, no tools) cancelled 3 s in</td>
+<td><code>RunCancelledDuringCall</code>, resumable, at once</td>
+</tr>
+<tr>
+<td>The same call run to the end</td>
+<td><code>stream_start</code> / <code>stream_chunk</code> / <code>stream_end</code>, content <code>pong</code></td>
+</tr>
+<tr>
+<td><code>POST /v1/agent/run</code> run to the end, then cancelled 3 s into the essay</td>
+<td><code>pong</code>; then <code>cancelled</code>, not resumable, result dropped, 0.01 s after the cancel</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Retest by tai on Linux (popos-tai, 2026-11-22)</strong> at <code>4e68a065</code>, run from a <code>git archive</code> export with <code>uvx</code> and Python 3.12, tai-gui <code>gui-citations</code> <code>b4d3eed</code>. Gemini <code>gemini-3.8-flash</code>, tools off, "Write a 2000-word essay on the history of glass.", Cancel pressed about 8.5 s in, during the model call:</p>
+<ul>
+<li><code>events.jsonl</code>: <code>agent_run_start</code>, <code>agent_run_cancelling</code>, <code>agent_run_cancelled</code>, 3 ms apart.</li>
+<li><code>meta.json</code> and <code>state.json</code>: <code>cancelled</code>, resumable false, result null, <code>sources: []</code>, the "stopped during the model call" error.</li>
+<li>tai showed the error with no Collect button; closing the window left no <code>ppxai-server</code> running.</li>
+<li>Not covered by that first retest: <code>/task</code> (resumable), a cancel during a tool call, <code>/v1/oneshot</code> byte-identity, no usage on abort.</li>
+</ul>
+<p><strong>macOS retest (macos-tai, 2026-11-22)</strong>: tai-gui <code>652d04b</code> against the installed <code>ppxai-server</code> 1.19.5 built from <code>4e68a065</code>, OpenRouter <code>openai/gpt-5.6-luna</code>. A <code>/run</code> essay cancelled about 10 s in was <code>cancelled</code> within 3 s, with no Collect button and the "stopped during the model call" error. Under option A the same run took about a minute and ended <code>completed_pending_ack</code>. A short <code>/run</code> ("pong") still completes with a Collect button. No change was needed on tai's side. This was the OpenAI-compatible path, against the live API.</p>
+<p><strong>Second popos-tai retest, <code>/task</code></strong> (same export, <code>ppxai-server --owned</code> with a per-launch bearer token, driven with curl; Gemini <code>gemini-3.8-flash</code>, tools <code>["web_search"]</code>):</p>
+<ul>
+<li><strong>Cancelled during the model call</strong> (essay prompt with "Do not use any tools", cancelled 6 s in): <code>cancelled</code> 32 ms after the cancel POST, resumable <strong>true</strong>, result null, <code>sources: []</code>, the "stopped during the model call" error. <code>agent_run_cancelled</code> carried <code>{resumable: true}</code>, 3 ms after <code>agent_run_cancelling</code>.</li>
+<li><strong>Cancelled during a tool call</strong> (a <code>web_search</code> prompt, <code>network.allow_outbound</code> <code>["generativelanguage.googleapis.com"]</code>, cancelled 52 ms after the <code>tool_call</code> event): the run stayed <code>cancelling</code> until the tool finished about 30 s later. It then ended <code>cancelled</code> with "cancelled by owner before the call started", resumable true, and made no second model call. That is the designed behaviour, since a tool call is never interrupted.</li>
+</ul>
+<p>Two things it surfaced, neither caused by option B; the owner decides:</p>
+<ul>
+<li><strong>A cancel waits out the whole tool</strong>, and here that was 30 s of <code>web_search</code>. Why the search took 30 s isn't known: nothing reached the server's stderr. One guess, not checked: with only the Gemini host allowed, the other backends wait out their timeouts. Making a search inside a tool call interruptible is a separate change.</li>
+<li><strong>No tool-result event in <code>events.jsonl</code></strong>, so the log can't show when a tool ended.</li>
+</ul>
+<p>Both fixed on 2026-11-22 (owner: "user asking stop we stop … also add tool-result event"), in <a href="#stopping-a-running-tool">Stopping a running tool</a>.</p>
+<p>Not checked: whether Anthropic stops billing for the rest of an aborted answer (the API reports no usage for it), and tool calls (a multi-step <code>/task</code> with tools).</p>
+<h4 id="stopping-a-running-tool">Stopping a running tool<a class="headerlink" href="#stopping-a-running-tool" title="Permanent link">&para;</a></h4>
+<p>Step 2 above kept tool calls out of option B on purpose: a cancel waited for the tool. tai's retest showed what that costs, a 30 s wait on <code>web_search</code>, and the owner decided against it: when the user asks to stop, the run stops.</p>
+<ul>
+<li><strong>How.</strong> The engine's tool step (<code>engine/chat.py::_execute_single_tool</code>) already polls a running tool every 50 ms for a <code>/chat</code> interrupt. Inside a run it also checks the run's cancel and calls <code>RunControl.stop_tool</code>. That cancels the tool, waits up to <code>TOOL_STOP_GRACE_S</code> (5 s) for it to clean up, and ends the run <code>cancelled</code>, resumable, with the error "cancelled by owner during the tool call '<name>'; the tool was stopped and its output discarded". A tool still running after the grace period is left to finish on its own, and its result is never read.</li>
+<li><strong>Cleanup.</strong> A <code>spawn_subagent</code> wait is cancelled, and the cascade in <code>cancel_run</code> cancels the child. An async search is cancelled; a search running in a worker thread finishes there, unread. The shell tool kills its process group when cancelled (tested in the engine step), but a <code>/task</code> can't grant it today: it needs the deferred OS-isolation tier (ADR 0003 tier-d), so this matters for <code>/auto</code> and <code>/chat</code> once they use the run control, not for <code>/task</code>.</li>
+<li><strong>What it gives up.</strong> ADR 0003 §5's "never mid-tool-call": a tool cut off mid-way can leave a partial artifact in the workdir. The run stays resumable anyway. A resume is an explicit owner action, and it starts the task over in the same workdir, which a cancel during a model call after earlier tool steps already did.</li>
+<li><strong>A budget cap is unchanged.</strong> It still stops the run only between steps, so a long tool can overrun the time budget by its own length.</li>
+<li><strong>The <code>tool_result</code> event.</strong> Each tool now ends with one in <code>events.jsonl</code> (category <code>tool</code>): <code>{tool, status, duration_s, result | error}</code>. <code>status</code> is <code>ok</code>, <code>error</code> (the tool raised, or the engine judged its output a failure: the engine's <code>TOOL_RESULT</code> now carries <code>success</code>), or <code>cancelled</code>. <code>result</code> and <code>error</code> are clamped to 200 characters, like the <code>tool_call</code> arguments. A tool stopped before it started (the cancel landed at the <code>check()</code> on <code>tool_call</code>) gets no <code>tool_result</code>. Both run views already had a <code>tool_result</code> row, written for the first <code>/task</code> UI and never fed: they now show ✓, ✗ or ■ by status.</li>
+<li><strong>Live check</strong> (installed <code>ppxai-server</code> at <code>5cf8d795</code>, OpenRouter <code>openai/gpt-5.6-luna</code>, tools <code>read_file</code> and <code>spawn_subagent</code>): a parent <code>/task</code> cancelled while its sub-agent wrote an essay ended <code>cancelled</code>, resumable, 0.12 s after the cancel. The cascade cancelled the child during its model call. The child went first, so the parent's <code>spawn_subagent</code> returned on its own (<code>tool_result</code> <code>ok</code>, 3.18 s), and the parent stopped at its next step.</li>
+<li><strong>Found on the way: Anthropic tool calls fail.</strong> The same <code>/task</code> on <code>claude-haiku-5-5</code> ended <code>failed</code> with the error <code>'tool'</code>, a <code>KeyError</code>. That is the tool-call shape mismatch in section B (the engine reads <code>tc["tool"]</code>), now confirmed live. It was not caused by this change. <strong>Fixed the same day:</strong> the provider now sends <code>tool</code>, <code>arguments</code>, <code>native</code> and <code>tool_call_id</code>, like the other providers. A second mismatch then showed up (<code>'dict' object has no attribute 'strip'</code>): its text, reasoning, end and error events carried dicts (<code>{"content": ...}</code>, <code>{"error": ...}</code>) where the others send plain strings, and <code>usage: None</code> where they leave the key out. Both aligned. Live after the fix: a one-step <code>/task</code> on <code>claude-haiku-5-5</code> and a two-step one on <code>claude-sonnet-5-5</code> (adaptive thinking on) completed with the right answer. Sending back only the <code>tool_use</code> blocks, without the thinking block, was accepted. Pinned by <code>TestChatEventsFollowTheEngineContract</code> in <code>tests/test_anthropic_provider.py</code>.</li>
+<li><strong>Tests.</strong> <code>tests/test_run_cancel_stops_tool.py</code>: <code>stop_tool</code> (cleanup runs; a tool that ignores the cancel doesn't hold the run), the engine step (the stop isn't turned into a tool error; a real shell command's process is killed), and the runner's events over HTTP. Without the engine's check, the cancel and shell tests fail.</li>
+</ul>
+<p><strong>Decisions taken, for the owner to confirm or overturn:</strong></p>
+<ul>
+<li><strong>1:</strong> no paid probe. Whether a closed connection stops billing is still unverified per provider; the connection is closed either way.</li>
+<li><strong>5:</strong> (a), streaming internally, for <code>/run</code>. For <code>/task</code>'s non-streamed calls, the abort shuts down the sockets of the run's own provider's connection pool, then closes its client.</li>
+<li><strong>6:</strong> accepted as is: every provider now aborts its call, so no worker thread is left blocked on a cancel.</li>
+<li><strong>10:</strong> separately. <code>/chat</code>'s interrupt (B's fix 3) is not changed; the helper is ready for it.</li>
+<li><strong>11:</strong> an aborted call records no usage. <code>/cost</code> under-counts it.</li>
+<li><strong>13:</strong> a search still in progress is stopped too, so its sources are never recorded. Sources from a search that finished before the cancel stay on the run. That covers <code>retrieve</code> grounding (the search runs, and its sources are recorded, before the model call). With <code>native</code> grounding (Gemini) the search is part of the model call and its sources arrive with the answer, so a cancel during the call leaves the run with no sources. popos-tai saw exactly that: no <code>agent_run_sources</code> event, <code>sources: []</code>. Under option A, at 253fdbde, the same run still recorded 5, because the call ran to the end first.</li>
+</ul>
+<p><strong>Found on the way:</strong></p>
+<ul>
+<li><strong>The OpenAI SDK resends an aborted request.</strong> A connection that fails mid-request is retried; the test shows the second request arriving. <code>abort_in_flight</code> marks the client closed before shutting the sockets down, so the retry fails at once.</li>
+<li><strong>Closing a socket doesn't wake a read blocked in another thread on macOS.</strong> Shutting it down (<code>SHUT_RDWR</code>) does, and it is also what sends the hang-up to the provider.</li>
+<li><strong>Closing it from the stopping thread is worse than useless: it can hang the read for its whole timeout.</strong> A closed Python socket's descriptor becomes -1, and <code>poll()</code> silently ignores a negative descriptor, so a worker that was just entering its read sleeps out the full read timeout (600 s in the OpenAI SDK). Seen under load on macOS, about 1 stop in 20; traced to the stopper's <code>stream.close()</code>. So the stopping thread only ever shuts sockets down; the worker closes its own stream when its read fails.</li>
+<li><strong>Three route-test fixtures used an un-entered <code>TestClient</code></strong>, so each request ran on its own event loop and a background run survived only if it finished before the request returned. They now enter it (<code>tests/test_agent_runs.py</code>, <code>tests/test_collect_semantics.py</code>, <code>tests/test_oneshot_usage_events.py</code>).</li>
+</ul>
+<h2 id="how-b-was-reproduced">How B was reproduced<a class="headerlink" href="#how-b-was-reproduced" title="Permanent link">&para;</a></h2>
+<p>A throwaway script ran the real server app (<code>ppxai.server.http.app</code>) under uvicorn on <code>127.0.0.1</code> in the same process:</p>
+<ul>
+<li><strong>Fake provider.</strong> Every provider was replaced by a fake that waits 6 s before its first chunk. In <code>async</code> mode it uses <code>await asyncio.sleep</code>; in <code>block</code> mode it uses <code>time.sleep</code>, which behaves like the synchronous SDK iterators.</li>
+<li><strong>No real state or spend.</strong> <code>HOME</code> pointed at a temporary directory, the repo's example config was used, and no request left the machine.</li>
+<li><strong>The sequence:</strong></li>
+<li>Open <code>/chat</code> over a raw socket and close it after 1 s.</li>
+<li><code>POST /interrupt</code> at 0.5 s.</li>
+<li>Send a <code>/chat</code> that names the current provider.</li>
+<li>Send a second <code>/chat</code> with <code>{message}</code> only.</li>
+<li>Log <code>is_streaming</code> and the session's messages every second.</li>
+</ul>
+<p>Results, with times since start:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>async</code> fake</th>
+<th><code>block</code> fake</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST /interrupt</code> answered after</td>
+<td>0.02 s</td>
+<td>5.63 s</td>
+</tr>
+<tr>
+<td><code>/chat</code> naming the current provider during the run</td>
+<td>HTTP 500</td>
+<td>HTTP 500</td>
+</tr>
+<tr>
+<td>Second <code>/chat</code> took the lock after</td>
+<td>0.02 s, run one still in flight</td>
+<td>0.02 s</td>
+</tr>
+<tr>
+<td>Run one's provider after the 1.97 s disconnect</td>
+<td>still produced chunk 0 at 6.97 s</td>
+<td>still produced chunk 0 at 6.99 s</td>
+</tr>
+<tr>
+<td><code>is_streaming</code> while run two was live</td>
+<td><code>False</code> at 7.87 s (run two ended at 8.95 s)</td>
+<td>stayed <code>True</code></td>
+</tr>
+<tr>
+<td>Final history</td>
+<td><code>user: two</code>, <code>assistant: answer to two</code></td>
+<td>same</td>
+</tr>
+</tbody>
+</table>
+<p>The script is not kept in the repo. Re-create it from this description if the fixes are taken up; it needs no API keys.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/rcconsult/ppxai" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.sections", "navigation.expand", "navigation.top", "search.highlight", "search.suggest", "content.code.copy", "content.code.annotate"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

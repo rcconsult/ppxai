@@ -1,0 +1,1720 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Multi-LLM Interface for Developers - Terminal & VSCode">
+      
+      
+      
+        <link rel="canonical" href="https://rcconsult.github.io/ppxai/1.19.5/decisions/0019-one-citation-contract/">
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>ADR 0019: One citation contract for chat, /run and /task - ppxai Documentation</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="blue" data-md-color-accent="cyan">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#adr-0019-one-citation-contract-for-chat-run-and-task" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="ppxai Documentation" class="md-header__button md-logo" aria-label="ppxai Documentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            ppxai Documentation
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              ADR 0019: One citation contract for chat, /run and /task
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="blue" data-md-color-accent="cyan"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="blue" data-md-color-accent="cyan"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/rcconsult/ppxai" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    rcconsult/ppxai
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="ppxai Documentation" class="md-nav__button md-logo" aria-label="ppxai Documentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    ppxai Documentation
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/rcconsult/ppxai" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    rcconsult/ppxai
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting Started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../provider-setup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Provider Setup
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User Guides
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    User Guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../task-agent-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task Agent Platform
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../session-agent-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Session Agent Mode
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../bootstrap-context-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bootstrap Context
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../context-injection/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Context Injection
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../checkpoint-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Checkpoint & Undo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../file-editing-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    File Editing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../shell-consent-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Shell Consent
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Development
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Development
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../custom-tool-development-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom Tools
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../custom-command-development-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom Commands
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ollama-limitations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ollama Limitations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../vllm-tool-calling-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    vLLM Tool Calling
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../container-tools-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Container Tools
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../autorouter-config/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Autorouter Config
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release Notes
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Release Notes
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../RELEASE-NOTES-v1.16.1.md" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    v1.16.1
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../RELEASE-NOTES-v1.16.0.md" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    v1.16.0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../RELEASE-NOTES-v1.15.6.md" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    v1.15.6
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Context
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#decision" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#why-this-and-not-the-alternatives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why this and not the alternatives
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#considered-and-not-chosen-numbering-across-the-whole-conversation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Considered and not chosen: numbering across the whole conversation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#geminis-built-in-search-grounding" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Gemini's built-in search grounding
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#implementation-order" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Implementation order
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="adr-0019-one-citation-contract-for-chat-run-and-task">ADR 0019: One citation contract for chat, <code>/run</code> and <code>/task</code><a class="headerlink" href="#adr-0019-one-citation-contract-for-chat-run-and-task" title="Permanent link">&para;</a></h1>
+<ul>
+<li><strong>Status:</strong> Accepted (2026-11-21, owner). Implementation in progress:
+  steps 1–6 done 2026-11-21/22 (step 6 except <code>/v1/oneshot</code>, which waits
+  on an owner decision), plus Gemini redirect links resolved when a
+  search returns (owner decision, § "Gemini's built-in search grounding").
+  The owner chose option B (below), with
+  sources numbered <strong>per turn</strong> and stored <strong>with the message in the
+  transcript</strong>. For Gemini's built-in search grounding the owner chose
+  <strong>G2</strong> (2026-11-21, after a live probe): sources into the ledger, the
+  appended block dropped, <code>[n]</code> markers placed from <code>grounding_supports</code>
+  (§ "Gemini's built-in search grounding").</li>
+<li><strong>Deciders:</strong> owner</li>
+<li><strong>Target:</strong> not set.</li>
+<li><strong>Related:</strong> ADR 0014 (search layer, retrieval grounding,
+  <code>grounding.sources</code> on <code>/v1/oneshot</code>), ADR 0006 (engine-internal message
+  fields that are not sent on the wire), ADR 0011 (<code>/run</code>, <code>/task</code>,
+  collecting into a conversation), ADR 0018 (a run's result merges once).</li>
+<li><strong>Reported by:</strong> tai, against <code>feature/v1.19.5</code> @ <code>a8709026</code>: "A grounded
+  <code>/run</code> drops its sources, so its <code>[n]</code> citations can't be resolved."</li>
+</ul>
+<h2 id="context">Context<a class="headerlink" href="#context" title="Permanent link">&para;</a></h2>
+<p><code>/run</code> and <code>POST /v1/oneshot</code> are meant to be one brain (ADR 0011), and
+chat, <code>/run</code> and <code>/task</code> should show the user the same thing when an answer
+cites the web. They don't. Each place that finds sources turns them into
+text at that point, and the only structured record lives in one HTTP
+route.</p>
+<table>
+<thead>
+<tr>
+<th>Where sources come from</th>
+<th>What the model sees</th>
+<th>What the client gets</th>
+<th>Used by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Retrieval grounding (<code>engine/search/grounding.py::grounded_prompt</code>)</td>
+<td>A numbered <code>[n] title url</code> list; told to cite <code>[n]</code></td>
+<td><code>/v1/oneshot</code>: <code>grounding.sources</code>, built by <code>_grounding_record()</code> in <code>server/routes/oneshot.py</code>. <code>/v1/agent/run</code>: nothing; <code>create_agent_run</code>'s runner (<code>server/routes/agent_v1.py</code>) uses the result for the prompt and the usage record, then drops it</td>
+<td><code>/v1/oneshot</code>, <code>/run</code></td>
+</tr>
+<tr>
+<td>The <code>web_search</code> tool (<code>engine/tools/builtin/web_premium.py::_format_search_result</code>)</td>
+<td>An unnumbered <code>- title url</code> list per call. A run can search several times, so any <code>[n]</code> the model writes uses its own numbering</td>
+<td>Nothing structured</td>
+<td>chat with tools, <code>/task</code>, <code>/run</code> with <code>execution.run.web_search</code></td>
+</tr>
+<tr>
+<td>Gemini's built-in search grounding (<code>engine/providers/gemini.py</code>)</td>
+<td>No source list; see § "Gemini's built-in search grounding"</td>
+<td>A <code>**Sources:**</code> block appended to the answer text, plus <code>metadata["citations"]</code> that no client reads</td>
+<td>chat on Gemini with tools off, <code>/v1/oneshot</code> and <code>/run</code> under <code>grounding: native</code></td>
+</tr>
+<tr>
+<td>Chat's system prompt (<code>engine/chat.py</code>, added when the provider has the <code>citations</code> or <code>web_search</code> capability)</td>
+<td>"write <code>[1](https://…)</code>"</td>
+<td>Whatever links the model writes inline</td>
+<td>chat</td>
+</tr>
+<tr>
+<td><code>ChatResponse.citations</code> (<code>engine/types.py</code>)</td>
+<td>–</td>
+<td>Declared, never filled</td>
+<td>nobody</td>
+</tr>
+</tbody>
+</table>
+<p>None of the four clients (web, VSCode, Rich, Textual) renders a sources
+list. A conversation keeps only the answer text, so a source the model did
+not write out as a link is gone once the turn ends, including from exports
+and reloaded sessions.</p>
+<p>The root cause: there is no engine-owned notion of a source. The one
+structured record, <code>OneshotGrounding.sources</code>, was added at the route layer
+in ADR 0014, so <code>agent_v1.py</code> could reuse the search helpers but not the
+record, and the engine's own paths (chat, the task runner) never had one.</p>
+<h2 id="decision">Decision<a class="headerlink" href="#decision" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>One <code>Source</code> type, owned by the engine.</strong> It lives in a new module,
+   <code>ppxai/engine/sources.py</code>, that imports nothing from ppxai: the search
+   backends, the tools and <code>engine/types.py</code> all use it. (Step 1 first put
+   it in <code>engine/search/</code>; step 2 moved it, because importing anything
+   under <code>engine/search/</code> loads every search backend, and the DuckDuckGo
+   backend imports <code>tools/builtin/web.py</code>, which now needs the ledger.)</li>
+</ol>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="k">class</span><span class="w"> </span><span class="nc">Source</span><span class="p">:</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">n</span><span class="p">:</span> <span class="nb">int</span>                 <span class="c1"># the number the model cites, [n]</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">url</span><span class="p">:</span> <span class="nb">str</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">title</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>      <span class="c1"># Gemini: the domain, beside an opaque redirect URL</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">backend</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>    <span class="c1"># "gemini", "perplexity", "duckduckgo", ...</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">query</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>      <span class="c1"># the search that found it</span>
+</span></code></pre></div>
+<ol>
+<li>
+<p><strong>One source list per turn (<code>SourceLedger</code>).</strong> A turn is one user
+   message up to the final assistant message, with every tool call in
+   between. A <code>/run</code> is one turn. A <code>/task</code> run is one turn too, however
+   many iterations it takes. Numbering starts at 1 for each turn. Adding a
+   URL that is already in the list returns its existing number.</p>
+</li>
+<li>
+<p><strong>Every producer adds to the ledger and numbers from it:</strong></p>
+</li>
+<li>Retrieval grounding: <code>grounded_prompt</code> takes its numbers from the
+     ledger instead of counting from 1 itself.</li>
+<li>The <code>web_search</code> tool: its output becomes <code>[n] title url</code>, numbered on
+     from the ledger, so a second search in the same turn continues at the
+     next number rather than restarting.</li>
+<li>Gemini's built-in grounding: its chunks go into the ledger and <code>[n]</code>
+     markers are placed from <code>grounding_supports</code> (option G2 below).</li>
+</ol>
+<p>The model is told one thing on every path: cite as <code>[n]</code>.</p>
+<ol>
+<li><strong>One shape comes out on every surface:</strong></li>
+<li><strong><code>/v1/oneshot</code>:</strong> <code>grounding.sources</code> stays exactly as it is
+     (<code>[{url, title}]</code>, <code>[n]</code> = <code>sources[n-1]</code>). That surface's shape has
+     been byte-identical since v1.18.4, and this ADR keeps it that way.</li>
+<li><strong><code>/run</code> and <code>/task</code>:</strong> an additive <code>sources: list[Source]</code> field on
+     <code>RunMeta</code> / <code>RunMetaResponse</code> (an empty list when the run cited
+     nothing, and on metas written before the field existed), plus an
+     <code>agent_run_sources</code> event (category <code>result</code>, carrying the full list
+     so far) each time the list grows, so a live view can show sources
+     before the result lands. This settles tai's report.</li>
+<li>
+<p><strong>Chat:</strong> <code>sources</code> in the <code>STREAM_END</code> metadata.</p>
+</li>
+<li>
+<p><strong>Sources are stored with the message in the transcript.</strong> The final
+   assistant message of a turn carries <code>Message.sources: list[Source] |
+   None</code>. Like <code>Message.attachments</code> (ADR 0006), it is engine-internal
+   bookkeeping: providers serialize <code>content</code> only, so it is <strong>not sent to
+   the model</strong> on later turns. It is written to the session JSON as an
+   additive key (older sessions load as <code>None</code>), survives <code>/session load</code>
+   and restarts, and exports render it as a Sources list under the answer.
+   A run result collected into a conversation (ADR 0018) brings the run's
+   sources with it onto the merged assistant message.</p>
+</li>
+<li>
+<p><strong>Clients render it once each.</strong> All four clients render a message's
+   <code>sources</code> as a list under the answer and resolve <code>[n]</code> against it. A
+   parity fence holds them to it, the way <code>CLIENT_ROUND_TRIP_KINDS</code> does
+   for prompt kinds.</p>
+</li>
+<li>
+<p><strong>Chat's inline-URL system prompt is removed</strong>, as the last step, once
+   every client renders <code>sources</code>. Before that, removing it would leave
+   bare <code>[n]</code> with nothing to resolve them against.</p>
+</li>
+</ol>
+<h2 id="why-this-and-not-the-alternatives">Why this and not the alternatives<a class="headerlink" href="#why-this-and-not-the-alternatives" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>A. Only store the grounding record on the run</strong> (tai's suggested fix).
+  About a day of work, but it fixes <code>/run</code> under retrieval grounding only.
+  <code>/task</code>, <code>/run</code> with <code>web_search</code>, chat and Gemini would keep their own
+  behaviours, which is the inconsistency this ADR exists to remove. Step 1
+  below delivers A's effect, in the final shape.</li>
+<li><strong>C. Structured lists without one numbering scheme.</strong> Each producer
+  attaches its own list and the tool output stays as it is. Cheaper, but
+  after two <code>web_search</code> calls a model's <code>[2]</code> does not map to one list,
+  so tool-using runs stay unreliable.</li>
+<li><strong>D. Rewrite the answer on the server</strong>, turning <code>[n]</code> into links before
+  returning it. That changes the content, is ambiguous across several
+  searches, and still gives clients no list.</li>
+</ul>
+<h2 id="considered-and-not-chosen-numbering-across-the-whole-conversation">Considered and not chosen: numbering across the whole conversation<a class="headerlink" href="#considered-and-not-chosen-numbering-across-the-whole-conversation" title="Permanent link">&para;</a></h2>
+<p>Kept on the record for reference. One ledger per conversation instead of
+per turn: numbers keep counting across turns, and a URL seen on turn 2 has
+the same number on turn 7.</p>
+<ul>
+<li><strong>For:</strong> a follow-up can refer to an earlier source ("open [3]", "is [3]
+  still right?") without ambiguity, and a conversation-wide Sources panel
+  is a single list.</li>
+<li><strong>Against:</strong></li>
+<li>Numbers grow without bound in a long conversation.</li>
+<li><code>/session load</code>, merges of run results (ADR 0018), checkpoint rollback
+    and history trimming would all have to keep the conversation's ledger
+    consistent with the messages that are still there.</li>
+<li>A run collected into a conversation would need renumbering, because
+    it numbered from 1 on its own.</li>
+<li>Follow-ups only work if the model sees earlier sources. Decision 5
+    keeps them off the wire, so this option would also need them replayed
+    into the prompt, which costs tokens on every turn.</li>
+<li><strong>What would reopen it:</strong> users asking to refer back to sources across
+  turns. Decision 5 already stores what this option would need, so moving
+  to it later is a change to numbering and replay, not to storage.</li>
+</ul>
+<h2 id="geminis-built-in-search-grounding">Gemini's built-in search grounding<a class="headerlink" href="#geminis-built-in-search-grounding" title="Permanent link">&para;</a></h2>
+<p><strong>Decided 2026-11-21: G2.</strong> The owner asked for the issue to be laid out
+and probed live first; the record of both follows.</p>
+<p><strong>What happens today</strong> (<code>engine/providers/gemini.py</code>):</p>
+<ol>
+<li><strong>It only runs without ppxai tools.</strong> <code>generate_content</code> refuses
+   <code>google_search</code> together with function declarations (400
+   INVALID_ARGUMENT), so <code>_build_config</code> adds Google Search only when no
+   tools are sent. It runs in chat with <code>/tools off</code>, and in <code>/v1/oneshot</code>
+   and <code>/run</code> under <code>execution.run.grounding: native</code>. With tools on,
+   Gemini searches through the <code>web_search</code> tool, which decision 3 already
+   covers. Gemini as the <strong>retrieval backend</strong> (<code>engine/search/gemini.py</code>)
+   is a separate path and already produces a <code>SearchResult</code>.</li>
+<li><strong>The answer has no <code>[n]</code> markers.</strong> Google returns the sources as
+   <code>grounding_metadata.grounding_chunks</code>, and a second list,
+   <code>grounding_supports</code>, that maps segments of the answer text (start and
+   end offsets) to the chunks that support them. ppxai reads only the
+   chunks.</li>
+<li><strong>ppxai appends a numbered list the text never refers to.</strong>
+   <code>_inject_citations</code> adds <code>**Sources:**</code> with the first five chunks as
+   <code>[i](url) - title</code> to the end of the answer. The numbers point at
+   nothing in the text.</li>
+<li><strong>When streaming, the block is not in the stream.</strong> It is appended to
+   the <code>STREAM_END</code> content after every chunk has been sent, so the live
+   text and the stored message differ. Whether a client shows the block
+   depends on whether it re-renders from <code>STREAM_END</code>; not checked per
+   client.</li>
+<li><strong><code>metadata["citations"]</code> has two shapes:</strong> a list of URL strings when
+   streaming (titles lost) and a list of <code>{title, url, domain}</code> dicts when
+   not. Neither is capped at the five shown in the text. No client reads
+   either.</li>
+<li><strong><code>/v1/oneshot</code> under <code>native</code> returns no <code>grounding</code> record</strong>: the
+   route passes it on the retrieve path only. <em>Corrected 2026-11-22:</em> this
+   item said the sources reached a <code>/v1/oneshot</code> caller "only as the
+   appended text". They did not reach it at all: Gemini's <code>oneshot()</code> never
+   read <code>grounding_metadata</code>, so under <code>native</code> both <code>/v1/oneshot</code> and
+   <code>/run</code> (which also calls <code>oneshot()</code>) dropped the sources entirely;
+   only chat appended the block.</li>
+<li>The URLs are opaque <code>vertexaisearch.cloud.google.com</code> redirects and the
+   titles are domains. That is the backend's data and none of the options
+   change it.</li>
+</ol>
+<p><strong>Options:</strong></p>
+<ul>
+<li><strong>G1. Add to the ledger and keep the appended block.</strong> The structured
+  list comes from the chunks, and the text stays as it is today. Safe, but
+  the sources show twice in a client that renders <code>sources</code>, and the
+  numbers in the text still point at nothing.</li>
+<li><strong>G2. Add to the ledger, drop the block, and insert <code>[n]</code> markers from
+  <code>grounding_supports</code>.</strong> Each supported segment gets the numbers of its
+  chunks, so the text cites like every other path. This is the closest to
+  the rest of the contract. The probe below answers both of its questions:
+  the offsets are UTF-8 bytes, and when streaming the supports arrive with
+  the last chunk, so markers can only go into the final text.</li>
+<li><strong>G3. Add to the ledger and drop the block, no markers.</strong> The client
+  shows an unnumbered list of sources under the answer. Simple, but this
+  path would be the only one where the text cites nothing.</li>
+</ul>
+<p><strong>Live probe, 2026-11-21</strong> (<code>gemini-3.8-flash</code>, built-in Google Search,
+one German prompt with umlauts, sent once without streaming and once with):</p>
+<ul>
+<li><strong>The offsets count UTF-8 bytes, not characters.</strong> In both calls the one
+  support's <code>segment.text</code> equals the answer's bytes <code>[start:end]</code>; sliced
+  as characters it runs past the sentence (<code>... Dembélé. Der</code> instead of
+  <code>... Dembélé</code>). Any marker insertion must convert byte offsets.</li>
+<li><strong>Supports cover only part of the answer.</strong> Of two sentences, only the
+  first (the 2025 fact, from the search) had a support, pointing at both
+  chunks; the second (the 2022 fact) had none. So G2 marks the grounded
+  sentences and leaves the rest unmarked, which is accurate.</li>
+<li><strong>When streaming, the metadata arrives once, on the last chunk</strong> (chunk
+  3 of 3, with 2 chunks and 1 support), after all the text has been sent.
+  G2 can therefore place markers only in the final <code>STREAM_END</code> text, not
+  in the live stream.</li>
+<li><strong><code>web.domain</code> is empty;</strong> <code>web.title</code> holds the domain (<code>uefa.com</code>,
+  <code>eurosport.de</code>), and every URI is a <code>vertexaisearch</code> redirect. The
+  <code>domain</code> that <code>_parse_grounding</code> reads is always <code>''</code>.</li>
+<li>Two chunks per answer, against the five <code>_inject_citations</code> allows for.</li>
+</ul>
+<p><strong>Redirect links are resolved when the search returns</strong> (owner decision
+2026-11-21, "resolve", after the Linux test showed stored sources holding
+<code>vertexaisearch</code> links, which expire). <code>engine/search/redirects.py</code> makes
+one GET per redirect to <code>vertexaisearch.cloud.google.com</code> without
+following it, and takes the <code>Location</code> header as the source's URL; the
+target page itself is never fetched. It runs in
+<code>engine/search/grounding.py::retrieve</code> and in the <code>web_search</code> tool, on
+the backend's <code>SearchResult</code>, before anything is numbered, so the ledger,
+the stored message, the run and <code>/export</code> all hold the real address. Best
+effort: a lookup that fails, times out (4 s) or returns no http(s)
+<code>Location</code> keeps the redirect link. It obeys the caller's egress predicate
+(a run's network policy or the deployment's ceiling): a run whose
+allowlist lacks <code>vertexaisearch.cloud.google.com</code> keeps the redirect
+links. The host is deliberately not in <code>BACKEND_HOSTS["gemini"]</code>, because
+the resolver requires all of a backend's hosts to pass a run's predicate,
+and adding it would turn off Gemini search for every run that allows only
+the API host. Resolved links are cached per process (512 entries). Step 6
+reuses it for the built-in grounding path.
+- <code>web_search_queries</code> lists the searches Gemini ran (one or two here).
+  They can fill <code>Source.query</code>.</p>
+<p>Each option also fixes items 5 and 6: one shape in the metadata, and the
+sources in <code>/v1/oneshot</code>'s <code>grounding</code> under <code>native</code>. For <code>/v1/oneshot</code>
+that is a new field value on an existing optional field, so it needs
+checking against the byte-identity promise before it ships.</p>
+<h2 id="implementation-order">Implementation order<a class="headerlink" href="#implementation-order" title="Permanent link">&para;</a></h2>
+<p>Each step can ship on its own.</p>
+<ol>
+<li><code>Source</code>, <code>SourceLedger</code>, and <code>RunMeta.sources</code> plus the run event, with
+   <code>create_agent_run</code> filling them from retrieval grounding. This settles
+   tai's report. <strong>Done 2026-11-21:</strong> <code>engine/sources.py</code> (moved there
+   in step 2);
+   <code>grounded_prompt(..., ledger=)</code> numbers from the ledger (without one,
+   from 1 as before, so <code>/v1/oneshot</code> is unchanged);
+   <code>AgentRunRegistry.record_sources(meta, rows)</code> persists the meta at once
+   and emits <code>agent_run_sources</code> (it takes plain rows so <code>agent_runs.py</code>
+   keeps its logger-only imports, which ppxai-sre relies on);
+   <code>tests/test_citation_sources.py</code>.</li>
+<li>Number the <code>web_search</code> tool output from the ledger, and expose sources
+   for <code>/task</code> and for <code>/run</code> with <code>web_search</code>. <strong>Done 2026-11-21:</strong> the
+   turn's ledger reaches a tool through a ContextVar
+   (<code>install_ledger</code>/<code>current_ledger</code>), installed by
+   <code>chat.py::_execute_single_tool</code> before each tool task, the same way
+   search usage is captured. The premium output is <code>Sources (cite as
+   [n]):</code> then <code>[n] title url</code>; DuckDuckGo's is <code>[n] title / URL: ... /
+   snippet</code>. Both number from the ledger (from 1 outside a turn). The task
+   runner passes <code>EngineClient.chat(..., sources=)</code> a ledger seeded from
+   the run's stored sources, so a resumed run keeps its numbers, and
+   records them on each <code>TOOL_RESULT</code> and <code>STREAM_END</code>.</li>
+<li>Chat: the ledger per turn, <code>sources</code> in the <code>STREAM_END</code> metadata,
+   <code>Message.sources</code> stored in the session JSON, exports, and the merge of
+   a collected run. <strong>Done 2026-11-21:</strong> <code>EngineClient.chat</code> starts a
+   ledger per call; on the terminal <code>STREAM_END</code> it adds
+   <code>metadata["sources"]</code> and sets <code>Message.sources</code> on the turn's final
+   assistant message. The session file stores it as an additive
+   per-message <code>sources</code> key (absent when empty; malformed rows are
+   skipped on load); the history endpoint returns it; <code>/export</code> lists it
+   under the answer; both merge paths (HTTP and the TUI) carry a run's
+   sources onto the merged answer. No wire handler sends it (tested for
+   all four). Chat's inline-URL prompt stays until step 5, and no client
+   renders <code>sources</code> until step 4.</li>
+<li>All four clients render <code>sources</code>, with the parity fence. <strong>Done
+   2026-11-21:</strong> web and VSCode share one renderer,
+   <code>sources-render.js</code>, kept as two byte-identical copies
+   (<code>ppxai/web/shared/</code> and <code>vscode-extension/media/webview/</code>; the two
+   clients share no code otherwise). It escapes every value and links only
+   http(s) URLs, and the list is a sibling of the message content, so a
+   re-render of the content keeps it. Web shows it on a chat <code>stream_end</code>
+   and under a run's result; VSCode carries it from the <code>done</code> metadata
+   through <code>stream:done</code> to the webview, into its history mirror, and
+   under a run's result. Both TUIs and <code>/export</code> share
+   <code>engine/sources.py::format_sources_markdown</code>: Textual on <code>STREAM_END</code>
+   (the worker thread now passes the event's metadata on) and on session
+   restore, Rich on <code>STREAM_END</code>; <code>/task get</code> lists them as text
+   (<code>format_sources_text</code>). Not covered, because no such path exists
+   today: the web UI and Rich do not re-render a loaded conversation, and
+   VSCode's history is its own mirror of the current session. Fence:
+   <code>tests/test_citation_sources_clients.py</code> (copies identical, the
+   renderer under Node, each client's wiring by source,
+   mutation-checked).</li>
+<li>
+<p>Remove chat's inline-URL system prompt and the unused
+   <code>ChatResponse.citations</code>. <strong>Done 2026-11-21:</strong> the prompt that
+   <code>chat_simple</code> prepended whenever the provider had native search or
+   citations is gone, and so is <code>ChatResponse</code> (never constructed; also
+   dropped from <code>ppxai.engine</code>'s exports; ppxai-sre does not use it). The
+   tool prompt's "format them as markdown links" line is now "cite them by
+   their number, like [1]", added only when a <code>web_search</code> tool is granted;
+   native search alone gets no instruction, because step 6 places its
+   markers. The shipped Gemini prompt (<code>config/prompts.py</code>) and the
+   <code>gemini</code> block in both shipped config files ask for <code>[n]</code> instead of
+   markdown links. A user's own config prompt is left as written.</p>
+</li>
+<li>
+<p>Gemini (G2): <code>_parse_grounding</code> returns chunks, supports and queries;
+   the chunks go into the ledger; <code>[n]</code> markers go in at each support's
+   end, converting UTF-8 byte offsets to string positions; markers are
+   placed in the final <code>STREAM_END</code> text only (the live stream stays
+   unmarked); <code>_inject_citations</code> and its appended block are deleted;
+   <code>metadata</code> carries the one ledger shape; <code>/v1/oneshot</code> under <code>native</code>
+   gets <code>grounding.sources</code>, after checking that against the
+   byte-identity promise. It can run in parallel with steps 2 to 4.
+   <strong>Done 2026-11-22, except <code>/v1/oneshot</code>:</strong></p>
+</li>
+<li><code>GeminiProvider._parse_grounding</code> returns <code>{"chunks": [{url, title}],
+     "supports": [{end, chunks}], "queries": [...]}</code> (<code>{}</code> when none), and
+     <code>chat()</code> puts it in <code>STREAM_END</code> metadata as <code>grounding</code> (streaming:
+     the last non-empty one, which arrives on the final chunk). The
+     appended <code>**Sources:**</code> block, <code>_inject_citations</code> and both
+     <code>metadata["citations"]</code> shapes are deleted.</li>
+<li><code>engine/sources.py::place_markers</code> / <code>apply_grounding</code> are pure:
+     byte offsets to string positions (an offset inside a character rounds
+     down), supports ending together merge, <code>[a][b]</code> after each supported
+     segment, numbers from the turn's ledger (a URL already cited keeps
+     its number). <code>engine/search/grounding.py::ground_native</code> resolves the
+     redirect links first and never raises.</li>
+<li>Chat: <code>chat_simple</code> and the tool loop's final answer (Gemini grounds
+     in prompt-based tool mode) cite before the answer is stored, so the
+     stored text, the <code>STREAM_END</code> text and <code>metadata.sources</code> agree; the
+     raw <code>grounding</code> is removed from the metadata clients see. The live
+     stream stays unmarked; a client that re-renders from <code>STREAM_END</code>
+     shows the marked text. Web, VSCode and Rich already did; Textual
+     preferred its streamed text and showed the answer unmarked (found by
+     the Linux live check), fixed 2026-11-22: it now prefers the
+     <code>STREAM_END</code> text. Redirects resolve inside the
+     run's egress policy (<code>ScopedToolManager.egress_allows</code>) when there is
+     one.</li>
+<li><code>/run</code> under <code>native</code>: <code>oneshot()</code> returns <code>grounding</code> as an extra
+     result key (like <code>reasoning</code>); the tool-free runner cites it, records
+     the sources on the run, and resolves redirects inside the egress
+     ceiling.</li>
+<li><strong>Not done — owner decision:</strong> <code>/v1/oneshot</code> under <code>native</code> still
+     returns the unmarked text and no <code>grounding</code> record, byte-identical
+     to before. <code>docs/api-gateway.md</code> promises <code>grounding</code> is absent
+     except on the search-loop and retrieval paths, so adding it (and
+     <code>[n]</code> markers in <code>content</code>) changes a documented contract.</li>
+<li>Tests: <code>tests/test_citation_sources.py</code> (step 6 classes),
+     mutation-checked.</li>
+</ol>
+<p><strong>Fences to add:</strong> <code>/v1/oneshot</code>'s <code>grounding</code> stays byte-identical; no
+code outside the ledger formats a source list as text (<code>Sources:</code>); every
+client renders a message's <code>sources</code>; an old session JSON without
+<code>sources</code> still loads.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/rcconsult/ppxai" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.sections", "navigation.expand", "navigation.top", "search.highlight", "search.suggest", "content.code.copy", "content.code.annotate"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
