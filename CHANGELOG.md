@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **`scripts/build-intel.sh` installs every extra before building.** It ran `uv sync --extra build --extra server`, so the v1.19.5 macOS Intel binaries were built without anthropic, the office-file readers (pypdf, openpyxl, python-pptx, pypdfium2), textual-image and mcp; `--version`, `/health` and `/doctor` gave no sign of it. This is the gap v1.18.1 closed in CI's build jobs, which run `uv sync --frozen --all-extras`; the Intel script now does the same. `BUILD.md`'s server quick build said the same narrower command and is corrected too.
 
+- **`ppxai-server --owned` exits cleanly on SIGTERM or Ctrl-C while its parent still holds stdin open.** The thread that watches for the parent closing stdin blocked in `sys.stdin.buffer.read()`, holding the buffered reader's lock, so interpreter shutdown aborted with `Fatal Python error: _enter_buffered_busy` and exit code 134 after an otherwise clean stop (macOS could also write a crash report). It now reads the raw file descriptor with `os.read`, which holds no Python-level lock. Pinned by `tests/test_owned_server.py::TestARealOwnedServer::test_sigterm_with_stdin_still_open_exits_cleanly`.
+
 ## [1.19.5] - 2026-11-30
 
 Branch: `feature/v1.19.5`, from master @ v1.19.4. Headlines: provider SDKs load on demand (ADR 0016, with one breaking import change), one citation contract for chat, `/run` and `/task` (ADR 0019), `ppxai-server --owned` (ADR 0017), runs that know their conversation (ADR 0018), cancels that stop a run's model call and tools, cached-token accounting, OpenRouter with `openai/gpt-5.6-luna` as the default provider, and Python 3.15. `POST /v1/oneshot`'s wire shape is unchanged. See `docs/release-notes-v1.19.5.md`.

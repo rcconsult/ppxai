@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import os
+import signal
 import subprocess
 import sys
 import time
@@ -170,3 +171,33 @@ class TestARealOwnedServer:
         self._wait_ready(f"http://127.0.0.1:{info['port']}")
         server.stdin.close()
         assert server.wait(timeout=60) == 0
+
+    @pytest.mark.skipif(not POSIX, reason="stdin-EOF watcher is POSIX only (ADR 0017)")
+    def test_sigterm_with_stdin_still_open_exits_cleanly(self, tmp_path):
+        """SIGTERM while the parent still holds stdin open must exit 0.
+
+        The watcher thread used to block in sys.stdin.buffer.read(), holding
+        the BufferedReader's lock; interpreter shutdown then could not take
+        it and aborted ("Fatal Python error: _enter_buffered_busy", exit
+        134). Reading the raw fd holds no Python-level lock.
+        """
+        err = tmp_path / "stderr.txt"
+        env = dict(os.environ, PPXAI_API_TOKEN=TOKEN)
+        with err.open("w") as err_f:
+            proc = subprocess.Popen(
+                [sys.executable, "-m", "ppxai.server.http", "--owned"], env=env,
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err_f,
+                text=True)
+            try:
+                info = json.loads(proc.stdout.readline())
+                self._wait_ready(f"http://127.0.0.1:{info['port']}")
+                proc.send_signal(signal.SIGTERM)
+                code = proc.wait(timeout=60)
+            finally:
+                if proc.poll() is None:
+                    proc.kill()
+                    proc.wait(timeout=30)
+                proc.stdin.close()
+        stderr = err.read_text()
+        assert "Fatal Python error" not in stderr, stderr[-2000:]
+        assert code == 0, stderr[-2000:]

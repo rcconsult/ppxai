@@ -1176,10 +1176,18 @@ def _exit_on_stdin_eof() -> None:
 
     POSIX only (ADR 0017): on Windows the parent's job object kills the
     child with it. SIGTERM goes through the same graceful path as `kill`.
+
+    The watcher reads the raw fd, not ``sys.stdin.buffer``: a daemon thread
+    blocked in a BufferedReader read holds that reader's lock, and when the
+    server stops for another reason (SIGTERM, Ctrl-C) interpreter shutdown
+    cannot take it and aborts ("Fatal Python error: _enter_buffered_busy",
+    exit 134). ``os.read`` holds no Python-level lock.
     """
+    fd = sys.stdin.fileno()
+
     def watch() -> None:
         try:
-            while sys.stdin.buffer.read(65536):
+            while os.read(fd, 65536):
                 pass
         except (OSError, ValueError):
             return
