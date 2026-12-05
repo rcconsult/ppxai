@@ -1224,10 +1224,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#item-73-renderingtextual_renderer-tuiapp-import-cycle-hidden-by-import-order-imports-tui" class="md-nav__link">
+  <a href="#item-73-renderingtextual_renderer-tuiapp-import-cycle-hidden-by-import-order-closed-2026-12-05-imports-tui" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Item 73 — rendering.textual_renderer ↔ tui.app import cycle, hidden by import order [imports / tui]
+        Item 73 — rendering.textual_renderer ↔ tui.app import cycle, hidden by import order ✅ CLOSED 2026-12-05 [imports / tui]
       
     </span>
   </a>
@@ -1974,7 +1974,7 @@ feature work on a supported platform.</p>
 <p><strong>Trigger to revisit:</strong> active.</p>
 <p><strong>Effort:</strong> ~1 h including the tests.</p>
 <hr />
-<h3 id="item-73-renderingtextual_renderer-tuiapp-import-cycle-hidden-by-import-order-imports-tui">Item 73 — <code>rendering.textual_renderer</code> ↔ <code>tui.app</code> import cycle, hidden by import order [imports / tui]<a class="headerlink" href="#item-73-renderingtextual_renderer-tuiapp-import-cycle-hidden-by-import-order-imports-tui" title="Permanent link">&para;</a></h3>
+<h3 id="item-73-renderingtextual_renderer-tuiapp-import-cycle-hidden-by-import-order-closed-2026-12-05-imports-tui">Item 73 — <code>rendering.textual_renderer</code> ↔ <code>tui.app</code> import cycle, hidden by import order ✅ CLOSED 2026-12-05 [imports / tui]<a class="headerlink" href="#item-73-renderingtextual_renderer-tuiapp-import-cycle-hidden-by-import-order-closed-2026-12-05-imports-tui" title="Permanent link">&para;</a></h3>
 <p><strong>Filed 2026-09-14.</strong> Found while running <code>tests/test_preview_tui_renderer_gap.py</code>
 on its own after the v1.19.2 model-switch fix. It fails to COLLECT standalone,
 on HEAD as well, and passes inside the full suite only because an earlier
@@ -2021,7 +2021,8 @@ stay cached. ~30s for ~180 modules. This cycle is the single row in
 fixing the cycle turns the exemption into a failure telling you to delete it.
 Mutation-verified both ways: removing the row fails the sweep test, and a
 bogus row for a healthy module fails the rot guard.</p>
-<p><strong>Still open: (1) or (2), the cycle itself.</strong> Note for whoever takes it —
+<p><strong>CLOSED 2026-12-05 by option (2).</strong> <code>ppxai/tui/__init__.py</code> imports nothing; ppxaide's <code>main()</code> moved to <code>ppxai/tui/main.py</code> (entry point <code>ppxai.tui.main:main</code>), which imports <code>tui.app</code> at module level, so no function-level import was needed. <code>ppxai.rendering.textual_renderer</code> now imports standalone and <code>KNOWN_IMPORT_CYCLES</code> is empty. Found while keeping the Textual app (and LGPL <code>textual_image</code>) out of the ppxai-server binary, whose <code>/status</code> and <code>/terminal</code> import <code>ppxai.tui.terminal</code>; <code>tests/test_server_bundle_has_no_tui.py</code> holds that. Original analysis below.</p>
+<p><strong>Was still open: (1) or (2), the cycle itself.</strong> Note for whoever takes it —
 both ends lead to the same place. <code>rendering/textual_renderer.py:51</code> imports
 <code>..tui.widgets.dialog</code>, and importing ANY submodule of <code>ppxai.tui</code> runs
 <code>ppxai/tui/__init__.py:22</code>, which imports <code>tui.app</code> eagerly. Nothing outside

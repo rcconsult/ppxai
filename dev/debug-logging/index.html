@@ -1375,7 +1375,7 @@ large: <code>rm ~/.ppxai/logs/*.log</code>.</p>
   <code>get_debug_log_enabled</code> from <code>.features</code>, and it defers to avoid a cycle
   with <code>.features</code>, not with the logger.</li>
 <li><strong>Every client calls <code>initialize()</code> first</strong> — Rich
-  (<code>ppxai/rich/main.py</code>), Textual (<code>ppxai/tui/__init__.py</code>), server
+  (<code>ppxai/rich/main.py</code>), Textual (<code>ppxai/tui/main.py</code>), server
   (<code>ppxai/server/http.py</code>), benchmark runner
   (<code>benchmarks/llm-eval/engine_runner.py</code>). Adding a new entry point?
   Call <code>initialize()</code> before anything else.</li>
