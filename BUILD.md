@@ -287,8 +287,10 @@ The server executable (`ppxai-server`) provides the HTTP backend for the VS Code
 ### Quick Build
 
 ```bash
-# Install dependencies (including server extras)
-uv sync --extra build --extra server
+# Install dependencies: every extra, as CI's build jobs do. PyInstaller
+# bundles only what the venv holds; a narrower sync silently drops the
+# anthropic, office-file, textual-image and mcp support.
+uv sync --all-extras
 
 # Build server executable
 uv run pyinstaller ppxai-server.spec

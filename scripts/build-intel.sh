@@ -58,10 +58,14 @@ echo "========================================"
 echo "Building ppxai for macOS Intel (x86_64)"
 echo "========================================"
 
-# Ensure dependencies are installed (including server deps for ppxai-server)
+# Install every extra, as CI's build jobs do (uv sync --frozen --all-extras).
+# PyInstaller bundles only what the venv holds: v1.19.5's Intel binaries were
+# built with just --extra build --extra server and shipped without anthropic,
+# the office readers (pypdf, openpyxl, python-pptx, pypdfium2), textual-image
+# and mcp, while --version and /health still worked.
 echo ""
 echo "Installing dependencies..."
-uv sync --extra build --extra server
+uv sync --frozen --all-extras
 
 # Build TUI executable
 echo ""
