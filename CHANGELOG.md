@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.19.6] - unreleased
+
+From master @ v1.19.5. A patch release so every platform's binaries are built the same way: v1.19.5's macOS Intel binaries lacked several optional packages, and its Intel assets were later rebuilt from post-release code. Also fixes found while checking that: a `--owned` shutdown abort, a ppxaide crash on an unsized terminal, and the binaries' missing third-party licence notices. One breaking import change for code that imported the Rich handler from `ppxai.commands`. See `docs/release-notes-v1.19.6.md`.
+
 ### Fixed
 
 - **The binaries now carry their third-party licence notices.** Each PyInstaller binary bundles CPython, the PyInstaller bootloader and the Python packages it uses, and their licences (MIT, BSD, Apache-2.0, PSF and others) require the notice to ship with the binary. Until now none did. Each spec now writes `THIRD-PARTY-LICENSES.txt`, listing exactly the packages that binary contains with each one's licence text. The file goes inside the binary and also next to it as `dist/<binary>.THIRD-PARTY-LICENSES.txt`. A release publishes all of them as `ppxai-<version>-third-party-licenses.zip`, one file per binary asset, named `<asset>.THIRD-PARTY-LICENSES.txt`. `scripts/build-intel.sh` uploads `ppxai-<version>-macos-intel-third-party-licenses.zip`. The collector is `scripts/third_party_licenses.py`, held by `tests/test_third_party_licenses.py`.
