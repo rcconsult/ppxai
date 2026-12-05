@@ -16,10 +16,10 @@ from concurrent.futures import ThreadPoolExecutor
 from ..common.async_compat import is_event_loop_running
 from ..config import get_coding_model
 from ..engine.types import EventType
+from ..prompts import CODING_PROMPTS
 from ..rich.ui import console
 from ..rich.utils import read_file_content
 from .factory import CommandFactory, CommandSpec
-from .handler import CODING_PROMPTS
 from .protocol import CommandContext
 from .results import (
     AIResponseResult,

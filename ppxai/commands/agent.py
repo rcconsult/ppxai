@@ -9,6 +9,7 @@ v1.15.0: Migrated to type-based renderer dispatch
 
 import asyncio
 import subprocess
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 
 from prompt_toolkit import prompt as pt_prompt
@@ -16,7 +17,7 @@ from prompt_toolkit import prompt as pt_prompt
 from ..common.async_compat import is_event_loop_running
 from ..common.logger import get_logger
 from ..config.defaults import DEFAULT_AGENT_MAX_ITERATIONS, DEFAULT_AGENT_MIN_TASK_WORDS
-from ..rich.event_handler import TUIEventHandler
+from ..engine.event_handler import EventHandler
 from ..rich.ui import console
 from .factory import CommandFactory, CommandSpec
 from .protocol import CommandContext
@@ -31,6 +32,37 @@ from .results import (
     SideEffectKind,
     TableResult,
 )
+
+# How /auto's loop turns engine events into a turn's text (and, in a TUI, into
+# output). A client registers its own factory at import time: the Rich TUI's
+# `TUIEventHandler` does, in `ppxai/rich/event_handler.py`. This module must not
+# import that client code itself: the server loads every command module, and
+# an import here would put the Rich renderer and the terminal-image code into
+# the ppxai-server binary (`tests/test_server_bundle_has_no_tui.py`). With no
+# client registered, the plain engine `EventHandler` collects the text.
+AgentEventHandlerFactory = Callable[..., EventHandler]
+_agent_event_handler_factory: AgentEventHandlerFactory | None = None
+
+
+def register_agent_event_handler(factory: AgentEventHandlerFactory) -> None:
+    """Set the event handler /auto's loop builds each iteration.
+
+    Called as ``factory(console, logger, verbose=..., emoji_mode=...,
+    engine_client=...)``, the `TUIEventHandler` signature.
+    """
+    global _agent_event_handler_factory
+    _agent_event_handler_factory = factory
+
+
+def _make_agent_event_handler(context: CommandContext) -> EventHandler:
+    if _agent_event_handler_factory is None:
+        return EventHandler()
+    return _agent_event_handler_factory(
+        console, get_logger("tui"),
+        verbose=context.get_tools_verbose(),
+        emoji_mode=getattr(context, 'emoji_mode', False),
+        engine_client=context.engine_client,
+    )
 
 
 def _handle_agent_interrupt(
@@ -808,12 +840,7 @@ def handle_agent(context: CommandContext, args: str) -> CommandResult:
             # because no test exercised the construction with a real
             # engine). Item 11 (v1.18.2). See
             # tests/test_agent_logger_attribute.py for the regression test.
-            event_handler = TUIEventHandler(
-                console, get_logger("tui"),
-                verbose=context.get_tools_verbose(),
-                emoji_mode=getattr(context, 'emoji_mode', False),
-                engine_client=context.engine_client
-            )
+            event_handler = _make_agent_event_handler(context)
 
             try:
                 async for event in context.engine_client.chat(prompt, stream=True):

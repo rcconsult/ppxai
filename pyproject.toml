@@ -136,7 +136,7 @@ build = [
 ppxai = "ppxai.rich.main:main"
 ppxai-server = "ppxai.server.http:run_server"
 ppxai-desktop = "ppxai.server.http:run_desktop"
-ppxaide = "ppxai.tui:main"
+ppxaide = "ppxai.tui.main:main"
 
 [project.urls]
 Homepage = "https://github.com/rcconsult/ppxai"

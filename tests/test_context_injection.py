@@ -495,7 +495,7 @@ class TestTUIFileReferences:
 
         v1.12.0: Updated to use new CommandHandler signature (no client).
         """
-        from ppxai.commands import CommandHandler
+        from ppxai.commands.handler import CommandHandler
 
         # v1.12.0: No longer need AIClient - CommandHandler creates EngineClient
         handler = CommandHandler(

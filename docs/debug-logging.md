@@ -102,7 +102,7 @@ large: `rm ~/.ppxai/logs/*.log`.
   `get_debug_log_enabled` from `.features`, and it defers to avoid a cycle
   with `.features`, not with the logger.
 - **Every client calls `initialize()` first** — Rich
-  (`ppxai/rich/main.py`), Textual (`ppxai/tui/__init__.py`), server
+  (`ppxai/rich/main.py`), Textual (`ppxai/tui/main.py`), server
   (`ppxai/server/http.py`), benchmark runner
   (`benchmarks/llm-eval/engine_runner.py`). Adding a new entry point?
   Call `initialize()` before anything else.

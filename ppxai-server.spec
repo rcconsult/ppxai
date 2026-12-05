@@ -223,7 +223,6 @@ a = Analysis(
         # "Unknown command" (the bug surfaced post-v1.18.0 release).
         'ppxai.commands',
         'ppxai.commands.factory',
-        'ppxai.commands.handler',
         'ppxai.commands.context',
         'ppxai.commands.protocol',
         'ppxai.commands.results',

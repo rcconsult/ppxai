@@ -285,7 +285,7 @@ feature work on a supported platform.
 
 ---
 
-### Item 73 — `rendering.textual_renderer` ↔ `tui.app` import cycle, hidden by import order [imports / tui]
+### Item 73 — `rendering.textual_renderer` ↔ `tui.app` import cycle, hidden by import order ✅ CLOSED 2026-12-05 [imports / tui]
 
 **Filed 2026-09-14.** Found while running `tests/test_preview_tui_renderer_gap.py`
 on its own after the v1.19.2 model-switch fix. It fails to COLLECT standalone,
@@ -340,7 +340,9 @@ fixing the cycle turns the exemption into a failure telling you to delete it.
 Mutation-verified both ways: removing the row fails the sweep test, and a
 bogus row for a healthy module fails the rot guard.
 
-**Still open: (1) or (2), the cycle itself.** Note for whoever takes it —
+**CLOSED 2026-12-05 by option (2).** `ppxai/tui/__init__.py` imports nothing; ppxaide's `main()` moved to `ppxai/tui/main.py` (entry point `ppxai.tui.main:main`), which imports `tui.app` at module level, so no function-level import was needed. `ppxai.rendering.textual_renderer` now imports standalone and `KNOWN_IMPORT_CYCLES` is empty. Found while keeping the Textual app (and LGPL `textual_image`) out of the ppxai-server binary, whose `/status` and `/terminal` import `ppxai.tui.terminal`; `tests/test_server_bundle_has_no_tui.py` holds that. Original analysis below.
+
+**Was still open: (1) or (2), the cycle itself.** Note for whoever takes it —
 both ends lead to the same place. `rendering/textual_renderer.py:51` imports
 `..tui.widgets.dialog`, and importing ANY submodule of `ppxai.tui` runs
 `ppxai/tui/__init__.py:22`, which imports `tui.app` eagerly. Nothing outside

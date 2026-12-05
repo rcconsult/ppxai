@@ -8,7 +8,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from ppxai.commands import CommandHandler, send_coding_task
+from ppxai.commands.handler import CommandHandler, send_coding_task
 
 
 class TestCommandHandlerBothProviders:

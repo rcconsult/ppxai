@@ -125,7 +125,8 @@ WIRING = {
         "handle_stream_event, app, event.type.name, event.data, event.metadata",
     ],
     "ppxai/tui/session_restore_ops.py": ['format_sources_markdown(getattr(msg, "sources", None))'],
-    "ppxai/rich/event_handler.py": ['format_sources_markdown((event.metadata or {}).get("sources"))'],
+    # The base EventHandler moved to the engine layer (ppxai-server bundles no Rich client code).
+    "ppxai/engine/event_handler.py": ['format_sources_markdown((event.metadata or {}).get("sources"))'],
     "ppxai/commands/task.py": ['format_sources_text(getattr(meta, "sources", None))'],
     "ppxai/engine/session.py": ["format_sources_markdown(msg.sources)"],
 }

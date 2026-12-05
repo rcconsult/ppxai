@@ -392,15 +392,9 @@ class TestTheBaselineIsShrinking:
 #: each one still fails, so fixing the cycle turns the row into a failure
 #: telling you to delete it. Never add a row to silence a NEW cycle -- that
 #: is the regression this fence exists to catch.
-KNOWN_IMPORT_CYCLES = {
-    "ppxai.rendering.textual_renderer": (
-        "debt Item 73 -- `rendering/textual_renderer.py:51` imports "
-        "`..tui.widgets.dialog`, which runs `ppxai/tui/__init__.py`, which "
-        "imports `tui.app`, which imports the renderer back while it is "
-        "still initialising. Importing `tui.app` FIRST primes sys.modules "
-        "and hides it, which is why the whole suite passes."
-    ),
-}
+#: Empty since debt Item 73 closed (`ppxai/tui/__init__.py` no longer imports
+#: `tui.app`; ppxaide's entry point is `ppxai/tui/main.py`).
+KNOWN_IMPORT_CYCLES: dict[str, str] = {}
 
 #: Body of the subprocess that does the sweep. Kept as a module constant so
 #: the test reads as three assertions rather than a wall of nested source.

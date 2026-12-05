@@ -451,9 +451,9 @@ class TestCommandsHandleQuit:
         mock_engine.session = mock_session
 
         # Create a minimal command handler instance with mocked dependencies
-        with patch('ppxai.commands.console'):
+        with patch('ppxai.commands.handler.console'):
             # Create handler directly and inject the mock
-            from ppxai.commands import CommandHandler
+            from ppxai.commands.handler import CommandHandler
             with patch.object(CommandHandler, '__init__', lambda self, *args, **kwargs: None):
                 handler = CommandHandler.__new__(CommandHandler)
                 handler.engine_client = mock_engine

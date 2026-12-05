@@ -287,7 +287,7 @@ Entry points are declared in `pyproject.toml`:
 | Script | Target |
 |--------|--------|
 | `ppxai` | `ppxai.rich.main:main` |
-| `ppxaide` | `ppxai.tui:main` |
+| `ppxaide` | `ppxai.tui.main:main` |
 | `ppxai-server` | `ppxai.server.http:run_server` |
 | `ppxai-desktop` | `ppxai.server.http:run_desktop` |
 

@@ -57,6 +57,10 @@ from ppxai.engine import EngineClient
 from ppxai.engine.provider_ops import ModelSwitchInFlightError
 from ppxai.engine.types import EventType
 from ppxai.rendering.textual_renderer import TextualRenderer
+
+# Imported for its side effect: it registers the Rich TUIEventHandler that
+# /auto's loop (ppxai/commands/agent.py) uses in this client too.
+from ppxai.rich import event_handler as _rich_event_handler  # noqa: F401
 from ppxai.tui import (commands as local_commands, stream_handler)
 from ppxai.tui.clipboard import copy_to_clipboard, paste_from_clipboard
 from ppxai.tui.completer import TextualCompleter
