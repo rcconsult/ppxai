@@ -28,6 +28,13 @@ fi
 
 VERSION="$1"
 
+# The version for file names: the argument, or pyproject.toml's when building
+# without one (as create-macos-app.sh does). Upload still needs the argument.
+BUILD_VERSION="${VERSION#v}"
+if [ -z "$BUILD_VERSION" ]; then
+    BUILD_VERSION=$(grep 'version = ' pyproject.toml | head -1 | sed 's/.*"\(.*\)".*/\1/')
+fi
+
 # Check if running on macOS Intel
 OS=$(uname -s)
 ARCH=$(uname -m)
@@ -160,7 +167,7 @@ if ls dist/*.THIRD-PARTY-LICENSES.txt &> /dev/null; then
         fi
         cp "$src" "dist/licenses-intel/${pair##*:}.THIRD-PARTY-LICENSES.txt"
     done
-    LICENSES_ZIP="dist/ppxai-${VERSION#v}-macos-intel-third-party-licenses.zip"
+    LICENSES_ZIP="dist/ppxai-${BUILD_VERSION}-macos-intel-third-party-licenses.zip"
     rm -f "$LICENSES_ZIP"
     (cd dist/licenses-intel && zip -q "../$(basename "$LICENSES_ZIP")" *.txt)
     echo "Created: $LICENSES_ZIP"
