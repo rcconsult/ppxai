@@ -17,6 +17,7 @@ from textual.widget import Widget
 from textual.widgets import Static
 
 from ppxai.constants import install_extra_hint
+from ppxai.tui.cell_size import prime_cell_size
 from ppxai.tui.images import get_image_size
 from ppxai.tui.terminal import (
     ImageProtocol,
@@ -34,6 +35,10 @@ _TextualImage = None
 _TGPImage = None
 _SixelImage = None
 
+# textual-image probes the terminal's cell size on import and divides by
+# its rows/columns; prime the probe so an unsized terminal can't crash it.
+prime_cell_size()
+
 try:
     from textual_image.widget import Image as TextualImage
     from textual_image.widget import SixelImage, TGPImage
@@ -41,7 +46,9 @@ try:
     _TextualImage = TextualImage
     _TGPImage = TGPImage
     _SixelImage = SixelImage
-except ImportError:
+except (ImportError, ArithmeticError):
+    # ArithmeticError: a textual-image whose probe still divides by zero
+    # despite the priming above. Start with images off, not crash.
     pass
 
 # Check for our native iTerm2 renderable
