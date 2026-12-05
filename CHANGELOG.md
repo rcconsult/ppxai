@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.19.6] - unreleased
+## [1.19.6] - 2026-12-06
 
 From master @ v1.19.5. A patch release so every platform's binaries are built the same way: v1.19.5's macOS Intel binaries lacked several optional packages, and its Intel assets were later rebuilt from post-release code. Also fixes found while checking that: a `--owned` shutdown abort, a ppxaide crash on an unsized terminal, and the binaries' missing third-party licence notices. One breaking import change for code that imported the Rich handler from `ppxai.commands`. See `docs/release-notes-v1.19.6.md`.
 

@@ -14,7 +14,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-__version__ = "1.19.5"
+__version__ = "1.19.6"
 
 
 def _build_info() -> dict[str, str] | None:
