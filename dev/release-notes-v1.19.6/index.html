@@ -1292,8 +1292,9 @@ same way, plus the fixes found while checking that.</p>
   v1.19.6 builds every platform from one commit, with every extra.</li>
 <li><strong>Licence notices:</strong> each binary now carries the third-party licence
   notices of what it bundles, and the release publishes them as a zip.</li>
-<li><strong>Smaller server binary:</strong> ppxai-server no longer bundles the TUI
-  clients or textual-image (LGPL-3.0-or-later).</li>
+<li><strong>No TUI code in the server:</strong> ppxai-server no longer bundles the TUI
+  clients or textual-image (LGPL-3.0-or-later). The binary is only
+  about 0.2 MB smaller; the point is what it no longer contains.</li>
 <li><strong>Two crash fixes:</strong> <code>ppxai-server --owned</code> no longer aborts on SIGTERM
   or Ctrl-C, and ppxaide no longer crashes on a terminal that reports no
   size.</li>
