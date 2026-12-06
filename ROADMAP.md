@@ -1040,10 +1040,10 @@ needed; the full bundle is what makes v1.19.x "ready for ppxai-sre."
 
 ---
 
-### v1.19.1 – v1.19.4 - Shipped (summary), v1.19.5 in flight
+### v1.19.1 – v1.19.6 - Shipped (summary)
 
-**Status:** ✅ v1.19.1, v1.19.2, v1.19.3, v1.19.4 released; v1.19.5 is in
-flight on `feature/v1.19.5` (unreleased). See [CHANGELOG.md](CHANGELOG.md) and the per-version
+**Status:** ✅ v1.19.1 through v1.19.6 released (v1.19.6 on 2026-12-06 is
+the latest). See [CHANGELOG.md](CHANGELOG.md) and the per-version
 `docs/release-notes-v1.19.*.md` files for full detail — this is a pointer,
 not a restatement.
 
@@ -1061,11 +1061,19 @@ not a restatement.
   same Host/Origin/auth checks as HTTP requests), `/task` runs confined to
   their working folder, ADR 0013's SSH remote hub and SSH Launcher, model-fact
   fixes. See [docs/release-notes-v1.19.4.md](docs/release-notes-v1.19.4.md).
-- **v1.19.5** (unreleased) — ADR 0016 (implemented): provider SDKs load on
-  demand, `import ppxai.version` 2.4 s → 0.14 s; **BREAKING:** `from ppxai
-  import EngineClient` is gone (use `from ppxai.engine import EngineClient`);
-  plus model deprecations and VSCode Start Server fixes. `CHANGELOG.md`
-  `[Unreleased]` is the list.
+- **v1.19.5** (2026-11-30) — ADR 0016: provider SDKs load on demand,
+  `import ppxai.version` 2.4 s → 0.14 s; **BREAKING:** `from ppxai import
+  EngineClient` is gone (use `from ppxai.engine import EngineClient`);
+  ADR 0017 (`ppxai-server --owned`) and ADR 0018 (run ↔ session record,
+  merge once) for tai; Python 3.15 support; OpenRouter as the default
+  provider; model deprecations and VSCode Start Server fixes. See
+  [docs/release-notes-v1.19.5.md](docs/release-notes-v1.19.5.md).
+- **v1.19.6** (2026-12-06) — packaging patch: third-party licence notices in
+  every binary and a licence zip per release; `ppxai-server` no longer
+  bundles TUI code or `textual-image` (**BREAKING** imports from
+  `ppxai.commands`/`ppxai.tui` package roots); the Intel build syncs every
+  extra like CI; `--owned` SIGTERM abort and ppxaide's 0×0-terminal crash
+  fixed. See [docs/release-notes-v1.19.6.md](docs/release-notes-v1.19.6.md).
 
 ### ADR 0013 - SSH remote backend ✅ (shipped v1.19.4)
 

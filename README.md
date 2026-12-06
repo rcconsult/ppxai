@@ -229,7 +229,7 @@ No telemetry, no tracking. Data only goes to the LLM provider you choose.
 | [Architecture](docs/architecture.md) | Layered design, module hierarchy, renderer dispatch |
 | [API Gateway](docs/api-gateway.md) | `POST /v1/oneshot` — the stable external surface |
 | [Tool Calling](docs/tool-calling.md) | Native vs. prompt-based tool calling |
-| [Latest Release Notes](docs/release-notes-v1.19.4.md) | v1.19.4 is the latest release — see `docs/release-notes-v1.19.*.md` for the series |
+| [Latest Release Notes](docs/release-notes-v1.19.6.md) | v1.19.6 is the latest release — see `docs/release-notes-v1.19.*.md` for the series |
 | [CHANGELOG](CHANGELOG.md) | Full version history |
 | [Archived Release Notes](docs/archive/release-notes) | Older release notes |
 
