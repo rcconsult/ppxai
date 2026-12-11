@@ -55,6 +55,10 @@ INGRESS_NAME = os.getenv("INGRESS_NAME", "ppxai-sessions-ingress")
 # INGRESS_NAME because ingress-nginx auth annotations apply to EVERY path in an
 # Ingress — gating /login/​/api would make login impossible (chicken-and-egg).
 SESSIONS_INGRESS_NAME = os.getenv("SESSIONS_INGRESS_NAME", f"{os.getenv('APP_PREFIX', 'ppxai')}-sessions-ingress-auth")
+# Set false where no ingress-nginx serves /s/<slug> (e.g. a Gateway API
+# controller routing /s/ to a static auth proxy that calls /authz itself):
+# the per-user Ingress above is then never created, patched or reconciled.
+SESSIONS_INGRESS_ENABLED = os.getenv("SESSIONS_INGRESS_ENABLED", "true").lower() == "true"
 # TLS secret shared with the unauth ingress (same host). Empty = no TLS block.
 TLS_SECRET_NAME = os.getenv("TLS_SECRET_NAME", "star-trad-int")
 
@@ -632,6 +636,8 @@ def _ingress_path_rule(slug: str, svc_name: str) -> k8s.V1HTTPIngressPath:
 
 
 def _patch_ingress_add(username: str, svc_name: str) -> None:
+    if not SESSIONS_INGRESS_ENABLED:
+        return
     slug = _slug(username)
     path_rule = _ingress_path_rule(slug, svc_name)
     try:
@@ -654,6 +660,8 @@ def _patch_ingress_add(username: str, svc_name: str) -> None:
 
 
 def _patch_ingress_remove(username: str) -> None:
+    if not SESSIONS_INGRESS_ENABLED:
+        return
     slug = _slug(username)
     try:
         ingress = net.read_namespaced_ingress(SESSIONS_INGRESS_NAME, NAMESPACE)
@@ -907,6 +915,9 @@ async def startup() -> None:
 
 def _reconcile_ingress() -> None:
     """Re-add all registry sessions to the sessions Ingress (recovers from helm upgrades)."""
+    if not SESSIONS_INGRESS_ENABLED:
+        log.info("Sessions Ingress disabled (SESSIONS_INGRESS_ENABLED=false)")
+        return
     sessions = _list_sessions()
     if not sessions:
         return
