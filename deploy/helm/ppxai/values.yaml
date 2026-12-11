@@ -74,6 +74,10 @@ registry:
 # Ingress
 # ============================================================
 ingress:
+  # -- false: render no Ingress and tell the session-manager not to create the
+  #    per-user /s/<slug> one (SESSIONS_INGRESS_ENABLED=false). For hosts served
+  #    by a Gateway API controller instead of ingress-nginx.
+  enabled: true
   host: ppxai.local
   className: nginx
   # -- Extra annotations (merged with defaults)

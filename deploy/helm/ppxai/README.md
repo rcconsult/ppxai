@@ -48,6 +48,7 @@ helm upgrade --install coder . -f values-microk8s.yaml -n coder
 |------|---------|--------|
 | `auth.mode` | stub | `ldap` enables password field + LDAP env vars |
 | `registry.external` | false | `true` skips in-chart registry deployment |
+| `ingress.enabled` | true | `false` renders no Ingress and stops the session-manager creating per-user ones (Gateway API hosts) |
 | `ingress.tls.enabled` | false | `true` adds TLS + force-ssl-redirect |
 | `storageClass.create` | true | `false` reuses pre-existing StorageClasses |
 | `storage.staticPv.enabled` | false | `true` creates static PV for registry |

@@ -39,6 +39,7 @@ registry:
 
 # --- TLS ingress ---
 ingress:
+  # enabled: false   # host served by a Gateway API controller, not ingress-nginx
   host: coder.example.com
   className: nginx
   annotations:

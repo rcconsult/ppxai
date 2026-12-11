@@ -97,6 +97,8 @@ spec:
                   name: {{ include "ppxai.fullname" . }}-session-signing
                   key: SESSION_SIGNING_KEY
                   {{- end }}
+            - name: SESSIONS_INGRESS_ENABLED
+              value: {{ .Values.ingress.enabled | quote }}
             - name: SESSIONS_INGRESS_NAME
               value: {{ include "ppxai.ingressName" . }}-auth
             - name: TLS_SECRET_NAME

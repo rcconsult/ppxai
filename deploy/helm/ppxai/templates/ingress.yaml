@@ -11,8 +11,16 @@ ingress-nginx auth annotations apply to ALL paths in an Ingress — gating
 
 On upgrade, Helm skips this resource if it already exists to avoid
 field manager conflicts with the session-manager's replace_namespaced_ingress.
+
+ingress.enabled=false renders NEITHER Ingress: this one is skipped and the
+session-manager gets SESSIONS_INGRESS_ENABLED=false, so it never creates the
+per-user <ingressName>-auth one either. Use it where no ingress-nginx serves
+the host, e.g. a Gateway API controller whose routes are owned elsewhere and
+send /s/ to an auth proxy that calls /authz itself. resource-policy keep means
+turning it off does NOT delete an Ingress an earlier release created: delete
+that one by hand.
 */}}
-{{- if not (lookup "networking.k8s.io/v1" "Ingress" (include "ppxai.namespace" .) (include "ppxai.ingressName" .)) }}
+{{- if and .Values.ingress.enabled (not (lookup "networking.k8s.io/v1" "Ingress" (include "ppxai.namespace" .) (include "ppxai.ingressName" .))) }}
 ---
 apiVersion: networking.k8s.io/v1
 kind: Ingress
