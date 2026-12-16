@@ -38,6 +38,8 @@ spec:
               value: {{ .Values.session.maxSessions | quote }}
             - name: TTL_MINUTES
               value: {{ .Values.session.ttlMinutes | quote }}
+            - name: MAX_SESSION_HOURS
+              value: {{ .Values.session.maxHours | quote }}
             - name: SERVER_IMAGE
               value: {{ include "ppxai.serverImage" . }}
             - name: WORKSPACE_SIZE

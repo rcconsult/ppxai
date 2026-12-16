@@ -39,6 +39,10 @@ spec:
               value: "10"
             - name: TTL_MINUTES
               value: "60"
+            # Hard cap per session, idle or not (hours; 0 = none). Activity
+            # (any /s/ request via /authz) slides TTL_MINUTES up to this cap.
+            - name: MAX_SESSION_HOURS
+              value: "12"
             - name: SERVER_IMAGE
               value: <REGISTRY_HOST>:<REGISTRY_PORT>/coder-server:latest
             - name: WORKSPACE_SIZE

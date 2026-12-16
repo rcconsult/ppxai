@@ -183,32 +183,53 @@ class TestCookieVerification:
 
     def test_forged_signature_rejected(self, main):
         raw = main._make_cookie_value("alice")
-        slug, iat, _sig = raw.split(".")
-        forged = f"{slug}.{iat}.{'0' * 64}"
+        slug, iat, auth_at, _sig = raw.split(".")
+        forged = f"{slug}.{iat}.{auth_at}.{'0' * 64}"
         assert main._verify_cookie(forged) is None
 
     def test_tampered_slug_rejected(self, main):
         # Take alice's valid cookie, swap the slug to bob — sig no longer matches.
         raw = main._make_cookie_value("alice")
-        _slug, iat, sig = raw.split(".")
-        tampered = f"bob.{iat}.{sig}"
+        _slug, iat, auth_at, sig = raw.split(".")
+        tampered = f"bob.{iat}.{auth_at}.{sig}"
         assert main._verify_cookie(tampered) is None
 
     def test_expired_cookie_rejected(self, main, monkeypatch):
         # issued_at far enough in the past to exceed TTL_MINUTES*60.
         old_iat = 1  # epoch ~1970
         slug = "alice"
-        sig = main._sign_slug(slug, old_iat)
-        assert main._verify_cookie(f"{slug}.{old_iat}.{sig}") is None
+        sig = main._sign_cookie(slug, old_iat, old_iat)
+        assert main._verify_cookie(f"{slug}.{old_iat}.{old_iat}.{sig}") is None
 
     def test_malformed_cookie_rejected(self, main):
-        for bad in ("", "onlyonepart", "two.parts", "a.b.c.d", "slug.notanint.sig"):
+        for bad in ("", "onlyonepart", "two.parts", "a.b.c.d", "slug.notanint.1.sig", "a.b.c.d.e"):
             assert main._verify_cookie(bad) is None
 
     def test_signature_uses_configured_key(self, main):
-        # Sanity: _sign_slug is a real HMAC-SHA256 over "<slug>.<iat>".
-        expected = hmac.new(main.SESSION_SIGNING_KEY, b"alice.123", hashlib.sha256).hexdigest()
-        assert main._sign_slug("alice", 123) == expected
+        # Sanity: _sign_cookie is a real HMAC-SHA256 over "<slug>.<iat>.<auth_at>".
+        expected = hmac.new(main.SESSION_SIGNING_KEY, b"alice.123.100", hashlib.sha256).hexdigest()
+        assert main._sign_cookie("alice", 123, 100) == expected
+
+    def test_legacy_three_part_cookie_rejected(self, main):
+        # The pre-sliding "<slug>.<iat>.<sig>" form, even correctly signed, is
+        # refused: it carries no login time, so the hard cap could not bind it.
+        iat = int(main.time.time())
+        sig = hmac.new(main.SESSION_SIGNING_KEY, f"alice.{iat}".encode(), hashlib.sha256).hexdigest()
+        assert main._verify_cookie(f"alice.{iat}.{sig}") is None
+
+    def test_cookie_past_hard_cap_rejected_even_if_recently_slid(self, main):
+        # issued_at is fresh (slid a moment ago) but the login was 13 h back.
+        now = int(main.time.time())
+        login = now - 13 * 3600
+        raw = f"alice.{now}.{login}.{main._sign_cookie('alice', now, login)}"
+        assert main._verify_cookie(raw) is None
+
+    def test_no_cap_accepts_old_login(self, main, monkeypatch):
+        monkeypatch.setattr(main, "_MAX_SESSION_SECONDS", 0)
+        now = int(main.time.time())
+        login = now - 100 * 3600
+        raw = f"alice.{now}.{login}.{main._sign_cookie('alice', now, login)}"
+        assert main._verify_cookie(raw) == "alice"
 
 
 # ---------------------------------------------------------------------------
@@ -242,12 +263,18 @@ class TestAuthzGate:
 
         return _Req()
 
+    @pytest.fixture(autouse=True)
+    def _no_registry_writes(self, main, monkeypatch):
+        # Activity recording is covered in TestSessionLifetime; here it must
+        # not touch a real /registry.
+        monkeypatch.setattr(main, "_record_activity", lambda slug: None)
+
     def test_valid_same_user_allowed(self, main, monkeypatch):
         # Bypass the live-session registry check (no real PVCs in tests).
         monkeypatch.setattr(main, "REQUIRE_LIVE_SESSION", False)
         raw = main._make_cookie_value("alice")
         req = self._fake_request(main, raw, "/s/alice/")
-        assert main.authz(req) == {"ok": True}
+        assert main.authz(req, main.Response()) == {"ok": True}
 
     def test_cross_user_access_forbidden_403(self, main, monkeypatch):
         # alice's valid cookie, requesting bob's path → 403 (the attack).
@@ -255,21 +282,21 @@ class TestAuthzGate:
         raw = main._make_cookie_value("alice")
         req = self._fake_request(main, raw, "/s/bob/")
         with pytest.raises(main.HTTPException) as ei:
-            main.authz(req)
+            main.authz(req, main.Response())
         assert ei.value.status_code == 403
 
     def test_no_cookie_unauthorized_401(self, main):
         req = self._fake_request(main, "", "/s/alice/")
         with pytest.raises(main.HTTPException) as ei:
-            main.authz(req)
+            main.authz(req, main.Response())
         assert ei.value.status_code == 401
 
     def test_forged_cookie_unauthorized_401(self, main):
         raw = main._make_cookie_value("alice")
-        slug, iat, _ = raw.split(".")
-        req = self._fake_request(main, f"{slug}.{iat}.{'0'*64}", "/s/alice/")
+        slug, iat, auth_at, _ = raw.split(".")
+        req = self._fake_request(main, f"{slug}.{iat}.{auth_at}.{'0'*64}", "/s/alice/")
         with pytest.raises(main.HTTPException) as ei:
-            main.authz(req)
+            main.authz(req, main.Response())
         assert ei.value.status_code == 401
 
     def test_torn_down_session_rejected_when_required(self, main, monkeypatch):
@@ -279,8 +306,128 @@ class TestAuthzGate:
         raw = main._make_cookie_value("alice")
         req = self._fake_request(main, raw, "/s/alice/")
         with pytest.raises(main.HTTPException) as ei:
-            main.authz(req)
+            main.authz(req, main.Response())
         assert ei.value.status_code == 401
+
+
+# ---------------------------------------------------------------------------
+# Session lifetime: activity via /authz, sliding cookie, hard cap
+# ---------------------------------------------------------------------------
+
+
+def _cookie(main, slug, iat, auth_at):
+    return f"{slug}.{iat}.{auth_at}.{main._sign_cookie(slug, iat, auth_at)}"
+
+
+def _set_cookie_header(resp):
+    return [v.decode() for k, v in resp.raw_headers if k.decode().lower() == "set-cookie"]
+
+
+@pytest.fixture
+def registry(main, monkeypatch, tmp_path):
+    monkeypatch.setattr(main, "REGISTRY_DIR", tmp_path)
+    main._last_activity_write.clear()
+
+    def make(username, created_ago=0.0, heartbeat_ago=0.0):
+        now = main.datetime.now(main.timezone.utc)
+        meta = main.SessionMeta(
+            username=username, pod_name="p", svc_name="s", workspace_pvc="w", temp_pvc="t",
+            created_at=(now - main.timedelta(seconds=created_ago)).isoformat(),
+            last_heartbeat=(now - main.timedelta(seconds=heartbeat_ago)).isoformat(),
+        )
+        main._save_meta(meta)
+        return meta
+
+    return make
+
+
+class TestSessionLifetime:
+    def _req(self, main, cookie_val, slug):
+        class _Req:
+            cookies = {main.COOKIE_NAME: cookie_val}
+            headers = {"x-original-uri": f"/s/{slug}/"}
+
+        return _Req()
+
+    def test_authz_slides_idle_timer(self, main, registry):
+        registry("alice", heartbeat_ago=50 * 60)
+        before = main._load_meta("alice").last_heartbeat
+        main.authz(self._req(main, main._make_cookie_value("alice"), "alice"), main.Response())
+        assert main._load_meta("alice").last_heartbeat > before
+
+    def test_activity_writes_are_throttled(self, main, registry, monkeypatch):
+        registry("alice")
+        writes = []
+        monkeypatch.setattr(main, "_touch_meta", lambda u: writes.append(u) or True)
+        for _ in range(5):
+            main._record_activity("alice")
+        assert writes == ["alice"]
+
+    def test_rejected_request_records_no_activity(self, main, registry, monkeypatch):
+        registry("alice")
+        seen = []
+        monkeypatch.setattr(main, "_record_activity", lambda slug: seen.append(slug))
+        with pytest.raises(main.HTTPException):
+            main.authz(self._req(main, main._make_cookie_value("alice"), "bob"), main.Response())
+        assert seen == []
+
+    def test_fresh_cookie_is_not_reissued(self, main, registry):
+        registry("alice")
+        resp = main.Response()
+        main.authz(self._req(main, main._make_cookie_value("alice"), "alice"), resp)
+        assert _set_cookie_header(resp) == []
+
+    def test_aging_cookie_is_reissued_with_the_same_login(self, main, registry):
+        registry("alice")
+        now = int(main.time.time())
+        login = now - 3 * 3600
+        old = _cookie(main, "alice", now - main._COOKIE_REFRESH_SECONDS, login)
+        resp = main.Response()
+        main.authz(self._req(main, old, "alice"), resp)
+        (header,) = _set_cookie_header(resp)
+        value = header.split(";")[0].split("=", 1)[1]
+        slug, iat, auth_at, _ = value.split(".")
+        assert (slug, int(auth_at)) == ("alice", login)
+        assert int(iat) >= now
+        assert main._verify_cookie(value) == "alice"
+
+    def test_cookie_max_age_never_outlives_the_cap(self, main):
+        now = int(main.time.time())
+        login = now - main._MAX_SESSION_SECONDS + 120  # two minutes of cap left
+        resp = main.Response()
+        main._set_session_cookie(resp, "alice", login)
+        (header,) = _set_cookie_header(resp)
+        max_age = int(header.lower().split("max-age=")[1].split(";")[0])
+        assert 0 < max_age <= 120
+
+    def test_watchdog_reaps_idle_and_capped_keeps_active(self, main, registry, monkeypatch):
+        ttl = main.TTL_MINUTES * 60
+        registry("active", heartbeat_ago=30)
+        registry("idle", heartbeat_ago=ttl + 60)
+        registry("capped", created_ago=main._MAX_SESSION_SECONDS + 60, heartbeat_ago=30)
+        reaped = []
+        monkeypatch.setattr(main, "_teardown_session", lambda m: reaped.append(m.username))
+        main._check_ttl()
+        assert sorted(reaped) == ["capped", "idle"]
+
+    def test_no_cap_never_reaps_an_active_old_session(self, main, registry, monkeypatch):
+        monkeypatch.setattr(main, "_MAX_SESSION_SECONDS", 0)
+        registry("old", created_ago=1000 * 3600, heartbeat_ago=30)
+        reaped = []
+        monkeypatch.setattr(main, "_teardown_session", lambda m: reaped.append(m.username))
+        main._check_ttl()
+        assert reaped == []
+
+    def test_activity_cannot_resurrect_a_deleted_session(self, main, registry):
+        registry("alice")
+        main._delete_meta("alice")
+        assert main._touch_meta("alice") is False
+        assert main._load_meta("alice") is None
+
+    def test_save_leaves_no_temp_files(self, main, registry):
+        registry("alice")
+        main._touch_meta("alice")
+        assert [p.name for p in (main.REGISTRY_DIR / "alice").iterdir()] == ["meta.json"]
 
 
 # ---------------------------------------------------------------------------

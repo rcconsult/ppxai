@@ -4,10 +4,17 @@ Endpoints:
   POST   /sessions                    Create session (or return existing)
   DELETE /sessions/{username}         Tear down session
   POST   /sessions/{username}/heartbeat  Reset idle TTL
+  GET    /authz                       Per-request auth gate (also counts as activity)
   GET    /sessions                    List active sessions
   GET    /health                      Health check
 
 Registry: per-user JSON at /registry/<username>/meta.json (on PVC).
+
+Session lifetime: a session is torn down after TTL_MINUTES without an
+authenticated /s/<slug>/ request (every one passes /authz, which records the
+activity and slides the cookie), and MAX_SESSION_HOURS after its pod was
+created whether idle or not. An open web tab pings /health every 15 s, so it
+counts as activity; the hard cap is what frees a forgotten tab.
 Resources per session: workspace PVC (Retain), temp PVC (Delete), Pod, Service, Ingress rule.
 
 All k8s resource names are derived from APP_PREFIX (default "ppxai").
@@ -25,6 +32,7 @@ import json
 import logging
 import os
 import re
+import threading
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -44,6 +52,16 @@ NAMESPACE = os.getenv("NAMESPACE", "ppxai-system")
 REGISTRY_DIR = Path(os.getenv("REGISTRY_DIR", "/registry"))
 MAX_SESSIONS = int(os.getenv("MAX_SESSIONS", "3"))
 TTL_MINUTES = int(os.getenv("TTL_MINUTES", "10"))
+# Hard cap on one session, idle or not: the pod is reaped this long after it
+# was created and a cookie stops working this long after its login, however
+# often it was slid. 0 = no cap (an open tab then keeps a session forever).
+MAX_SESSION_HOURS = float(os.getenv("MAX_SESSION_HOURS", "12"))
+_MAX_SESSION_SECONDS = int(MAX_SESSION_HOURS * 3600)
+# /authz records activity (a meta.json write) at most this often per slug.
+ACTIVITY_WRITE_SECONDS = int(os.getenv("ACTIVITY_WRITE_SECONDS", "60"))
+# /authz re-issues the cookie once it is this old, so an active user's cookie
+# never reaches TTL_MINUTES. A quarter of the TTL, at least a minute.
+_COOKIE_REFRESH_SECONDS = max(60, TTL_MINUTES * 60 // 4)
 SERVER_IMAGE = os.getenv("SERVER_IMAGE", "registry.ppxai-system.svc:5000/ppxai-server:latest")
 WORKSPACE_SIZE = os.getenv("WORKSPACE_SIZE", "5Gi")
 TEMP_SIZE = os.getenv("TEMP_SIZE", "2Gi")
@@ -183,20 +201,42 @@ def _load_meta(username: str) -> SessionMeta | None:
         return None
 
 
+# Serialises a read-modify-write of one meta.json against its deletion, so an
+# activity write racing a teardown cannot recreate the file of a session that
+# is already gone (a ghost would pass REQUIRE_LIVE_SESSION and hold a slot).
+_meta_lock = threading.Lock()
+
+
 def _save_meta(meta: SessionMeta) -> None:
+    # Write-then-rename: /authz now writes meta.json while other requests read
+    # it, and a half-written file reads as "no session" (a spurious 401).
     path = _meta_path(meta.username)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(meta.to_dict(), indent=2))
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+    tmp.write_text(json.dumps(meta.to_dict(), indent=2))
+    os.replace(tmp, path)
 
 
 def _delete_meta(username: str) -> None:
     path = _meta_path(username)
-    if path.exists():
-        path.unlink()
+    with _meta_lock:
+        if path.exists():
+            path.unlink()
     try:
         path.parent.rmdir()
     except OSError:
         pass
+
+
+def _touch_meta(username: str) -> bool:
+    """Record activity for *username* now. False if it has no session."""
+    with _meta_lock:
+        meta = _load_meta(username)
+        if meta is None:
+            return False
+        meta.last_heartbeat = _now_iso()
+        _save_meta(meta)
+        return True
 
 
 def _list_sessions() -> list[SessionMeta]:
@@ -224,45 +264,60 @@ def _slug(username: str) -> str:
 
 # --- C1: signed session cookie helpers ----------------------------------------
 #
-# Cookie value: "<slug>.<issued_at_unix>.<hex_hmac_sha256(key, slug.iat)>".
-# Slug (not raw username) so it matches the URL path exactly. issued_at gives
-# server-side expiry independent of the browser-controlled Max-Age. The slug
-# charset matches _slug()'s output ([a-z0-9-], <=32) so URL-slug extraction in
-# /authz lines up byte-for-byte.
+# Cookie value: "<slug>.<issued_at>.<auth_at>.<hex_hmac_sha256(key, slug.iat.auth_at)>"
+# (unix seconds). Slug (not raw username) so it matches the URL path exactly.
+# issued_at gives server-side idle expiry independent of the browser-controlled
+# Max-Age and moves each time /authz re-issues the cookie; auth_at is the login
+# and never moves, so MAX_SESSION_HOURS bounds even a stolen cookie that keeps
+# being slid. The slug charset matches _slug()'s output ([a-z0-9-], <=32) so
+# URL-slug extraction in /authz lines up byte-for-byte. The older 3-part form
+# is not accepted: its holders log in once more.
 
 # Anchored on _slug()'s charset + length. Used to pull the requested slug out of
 # the original request path ingress-nginx forwards to /authz.
 _URL_SLUG_RE = re.compile(r"^/s/([a-z0-9-]{1,32})(?:/|$)")
 
 
-def _sign_slug(slug: str, issued_at: int) -> str:
-    msg = f"{slug}.{issued_at}".encode()
+def _sign_cookie(slug: str, issued_at: int, auth_at: int) -> str:
+    msg = f"{slug}.{issued_at}.{auth_at}".encode()
     return hmac.new(SESSION_SIGNING_KEY, msg, hashlib.sha256).hexdigest()
 
 
-def _make_cookie_value(slug: str) -> str:
+def _make_cookie_value(slug: str, auth_at: int | None = None) -> str:
+    """A fresh cookie for *slug*; *auth_at* None means this is the login."""
     iat = int(time.time())
-    return f"{slug}.{iat}.{_sign_slug(slug, iat)}"
+    auth_at = iat if auth_at is None else auth_at
+    return f"{slug}.{iat}.{auth_at}.{_sign_cookie(slug, iat, auth_at)}"
+
+
+def _parse_cookie(raw: str) -> tuple[str, int, int] | None:
+    """(slug, issued_at, auth_at) if the cookie is genuine and unexpired, else None."""
+    if not raw:
+        return None
+    parts = raw.split(".")
+    if len(parts) != 4:
+        return None
+    slug, iat_str, auth_str, sig = parts
+    try:
+        iat = int(iat_str)
+        auth_at = int(auth_str)
+    except ValueError:
+        return None
+    expected = _sign_cookie(slug, iat, auth_at)
+    if not hmac.compare_digest(sig, expected):
+        return None  # tampered / forged
+    now = int(time.time())
+    if now - iat > TTL_MINUTES * 60:
+        return None  # idle expiry (independent of browser Max-Age)
+    if _MAX_SESSION_SECONDS and now - auth_at > _MAX_SESSION_SECONDS:
+        return None  # hard cap since login, however often it was slid
+    return slug, iat, auth_at
 
 
 def _verify_cookie(raw: str) -> str | None:
     """Return the authenticated slug if the cookie is valid + unexpired, else None."""
-    if not raw:
-        return None
-    parts = raw.split(".")
-    if len(parts) != 3:
-        return None
-    slug, iat_str, sig = parts
-    try:
-        iat = int(iat_str)
-    except ValueError:
-        return None
-    expected = _sign_slug(slug, iat)
-    if not hmac.compare_digest(sig, expected):
-        return None  # tampered / forged
-    if int(time.time()) - iat > TTL_MINUTES * 60:
-        return None  # server-side expiry (independent of browser Max-Age)
-    return slug
+    parsed = _parse_cookie(raw)
+    return parsed[0] if parsed else None
 
 
 def _extract_url_slug(headers) -> str | None:
@@ -281,6 +336,23 @@ def _extract_url_slug(headers) -> str | None:
 # Tiny TTL cache so an SSE burst for one user collapses to one PVC scan per few
 # seconds (mirrors the LDAP_CACHE_TTL pattern). {slug: (exists, checked_at)}.
 _live_session_cache: dict[str, tuple[bool, float]] = {}
+
+
+# {slug: monotonic time of the last activity write} — the per-slug throttle.
+_last_activity_write: dict[str, float] = {}
+
+
+def _record_activity(slug: str) -> None:
+    """Slide the idle timer of *slug*'s session; at most one write per interval."""
+    now = time.monotonic()
+    last = _last_activity_write.get(slug)
+    if last is not None and now - last < ACTIVITY_WRITE_SECONDS:
+        return
+    _last_activity_write[slug] = now
+    for meta in _list_sessions():
+        if _slug(meta.username) == slug:
+            _touch_meta(meta.username)
+            return
 
 
 def _slug_session_exists(slug: str) -> bool:
@@ -722,13 +794,19 @@ class CreateSessionRequest(BaseModel):
     password: str | None = None
 
 
-def _set_session_cookie(response: Response, slug: str) -> None:
+def _set_session_cookie(response: Response, slug: str, auth_at: int | None = None) -> None:
     """Attach the signed C1 session cookie. Path=/ so it's always sent to /authz;
-    the authorization decision comes from the signed payload, not cookie scoping."""
+    the authorization decision comes from the signed payload, not cookie scoping.
+    *auth_at* None means a login; /authz passes the original one when it slides."""
+    value = _make_cookie_value(slug, auth_at)
+    max_age = TTL_MINUTES * 60
+    if _MAX_SESSION_SECONDS:
+        login = int(value.split(".")[2])
+        max_age = max(0, min(max_age, login + _MAX_SESSION_SECONDS - int(time.time())))
     response.set_cookie(
         key=COOKIE_NAME,
-        value=_make_cookie_value(slug),
-        max_age=TTL_MINUTES * 60,
+        value=value,
+        max_age=max_age,
         path="/",
         domain=COOKIE_DOMAIN,
         secure=COOKIE_SECURE,
@@ -757,9 +835,10 @@ def create_session(req: CreateSessionRequest, response: Response):
         stored_pv = existing.workspace_pv or ""
         try:
             pod = core.read_namespaced_pod(name=existing.pod_name, namespace=NAMESPACE)
-            if pod.status.phase in ("Running", "Pending"):
-                existing.last_heartbeat = _now_iso()
-                _save_meta(existing)
+            # A pod past the hard cap is rebuilt now rather than handed back
+            # for the watchdog to reap within the minute.
+            if pod.status.phase in ("Running", "Pending") and not _past_cap(existing):
+                _touch_meta(username)
                 # Re-add ingress rule in case it was lost (e.g., Helm recreated ingress)
                 _patch_ingress_add(username, existing.svc_name)
                 slug = _slug(username)
@@ -768,8 +847,8 @@ def create_session(req: CreateSessionRequest, response: Response):
         except k8s.ApiException as e:
             if e.status != 404:
                 raise
-        # Pod is gone — tear down stale resources and recreate below
-        log.info(f"Stale session for {username} (pod missing) — recreating")
+        # Pod is gone or past the cap — tear down stale resources and recreate below
+        log.info(f"Stale session for {username} (pod missing or past the cap) — recreating")
         _teardown_session(existing)
 
     active = _list_sessions()
@@ -809,16 +888,22 @@ def create_session(req: CreateSessionRequest, response: Response):
 
 
 @app.get("/authz")
-def authz(request: Request):
-    """ingress-nginx auth_request backend (C1). Called on every /s/<slug>/ request.
+def authz(request: Request, response: Response):
+    """auth_request backend (C1). Called on every /s/<slug>/ request.
 
     200 -> allow. 401 -> missing/forged/expired cookie (auth-signin redirects to
     /login). 403 -> valid cookie but slug mismatch (the cross-user attack; no
     redirect, just forbidden).
+
+    A 200 is also the session's activity signal: it slides the idle timer and,
+    once the cookie is a quarter-TTL old, answers with a re-issued cookie
+    (same login time) that the proxy must hand to the browser — coder-router
+    does it with auth_request_set + add_header Set-Cookie.
     """
-    cookie_slug = _verify_cookie(request.cookies.get(COOKIE_NAME, ""))
-    if cookie_slug is None:
+    parsed = _parse_cookie(request.cookies.get(COOKIE_NAME, ""))
+    if parsed is None:
         raise HTTPException(401, "No valid session")
+    cookie_slug, issued_at, auth_at = parsed
 
     url_slug = _extract_url_slug(request.headers)
     if url_slug is None:
@@ -832,6 +917,9 @@ def authz(request: Request):
     if REQUIRE_LIVE_SESSION and not _slug_session_exists(cookie_slug):
         raise HTTPException(401, "Session no longer active")
 
+    _record_activity(cookie_slug)
+    if int(time.time()) - issued_at >= _COOKIE_REFRESH_SECONDS:
+        _set_session_cookie(response, cookie_slug, auth_at)
     return {"ok": True}
 
 
@@ -846,11 +934,8 @@ def delete_session(username: str):
 
 @app.post("/sessions/{username}/heartbeat")
 def heartbeat(username: str):
-    meta = _load_meta(username)
-    if not meta:
+    if not _touch_meta(username):
         raise HTTPException(404, "Session not found")
-    meta.last_heartbeat = _now_iso()
-    _save_meta(meta)
     return {"ok": True}
 
 
@@ -880,11 +965,23 @@ def health():
 # ---------------------------------------------------------------------------
 
 
+def _past_cap(meta: SessionMeta) -> bool:
+    """True once *meta*'s pod is older than MAX_SESSION_HOURS (never with no cap)."""
+    if not _MAX_SESSION_SECONDS:
+        return False
+    age = datetime.now(timezone.utc) - datetime.fromisoformat(meta.created_at)
+    return age > timedelta(seconds=_MAX_SESSION_SECONDS)
+
+
 def _check_ttl() -> None:
     ttl = timedelta(minutes=TTL_MINUTES)
     now = datetime.now(timezone.utc)
     for meta in _list_sessions():
         try:
+            if _past_cap(meta):
+                log.info(f"Session {meta.username} reached the {MAX_SESSION_HOURS}h cap — expiring")
+                _teardown_session(meta)
+                continue
             last = datetime.fromisoformat(meta.last_heartbeat)
             if (now - last) > ttl:
                 log.info(f"Session {meta.username} idle for {now - last} — expiring")
@@ -910,7 +1007,7 @@ async def startup() -> None:
     REGISTRY_DIR.mkdir(parents=True, exist_ok=True)
     _reconcile_ingress()
     asyncio.create_task(_ttl_watchdog())
-    log.info(f"Session manager ready (max={MAX_SESSIONS}, ttl={TTL_MINUTES}m, auth={AUTH_MODE}, namespace={NAMESPACE})")
+    log.info(f"Session manager ready (max={MAX_SESSIONS}, ttl={TTL_MINUTES}m, cap={MAX_SESSION_HOURS}h, auth={AUTH_MODE}, namespace={NAMESPACE})")
 
 
 def _reconcile_ingress() -> None:

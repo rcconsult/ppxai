@@ -161,7 +161,12 @@ storage:
 # ============================================================
 session:
   maxSessions: 3
+  # -- Idle minutes before a session is reaped. Any authenticated /s/ request
+  #    counts as activity and slides it (an open web tab pings every 15 s).
   ttlMinutes: 10
+  # -- Hard cap per session in hours, idle or not (0 = none): the pod is reaped
+  #    this long after creation and the login cookie stops working.
+  maxHours: 12
 
 # ============================================================
 # Images
