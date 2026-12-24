@@ -431,6 +431,90 @@ class TestSessionLifetime:
 
 
 # ---------------------------------------------------------------------------
+# SECRET_ENV — server-pod env vars read from Secrets other than SECRET_NAME
+# ---------------------------------------------------------------------------
+
+
+class _RecordingK8s:
+    """Stands in for `kubernetes.client`: every V1* builder returns its kwargs."""
+
+    class ApiException(Exception):
+        pass
+
+    def __getattr__(self, name):
+        return lambda *a, **kw: types.SimpleNamespace(kind=name, **kw)
+
+
+def _built_server_pod(mod, monkeypatch):
+    """Run the real _create_server_pod against recording fakes; return the pod."""
+    fake = _RecordingK8s()
+    created = []
+
+    def _no_stale_pod(*a, **kw):
+        raise fake.ApiException()
+
+    monkeypatch.setattr(mod, "k8s", fake)
+    monkeypatch.setattr(
+        mod,
+        "core",
+        types.SimpleNamespace(
+            delete_namespaced_pod=_no_stale_pod,
+            create_namespaced_pod=lambda ns, pod: created.append(pod),
+        ),
+    )
+    mod._create_server_pod("alice", "ws-pvc", "tmp-pvc")
+    assert len(created) == 1
+    return created[0]
+
+
+class TestSecretEnv:
+    def test_unset_adds_nothing(self, main):
+        assert main._SECRET_ENV_ENTRIES == []
+
+    def test_entries_parse_with_spaces_and_empty_items(self, main):
+        assert main._parse_secret_env(" A_KEY = s-one/key ,, B=s.two/data.k ,") == [
+            ("A_KEY", "s-one", "key"),
+            ("B", "s.two", "data.k"),
+        ]
+
+    @pytest.mark.parametrize(
+        "bad",
+        [
+            "LITELLM_API_KEY=litellm-key-coder",  # no data key
+            "LITELLM_API_KEY",  # no Secret at all
+            "=litellm-key-coder/key",  # no env name
+            "1KEY=litellm-key-coder/key",  # env name starts with a digit
+            "KEY=Litellm-Key/key",  # Secret names are lower case
+            "KEY=litellm-key-coder/",  # empty data key
+            "KEY=litellm-key-coder/a/b",  # a data key has no slash
+        ],
+    )
+    def test_malformed_entry_stops_the_start(self, monkeypatch, bad):
+        with pytest.raises(ValueError, match="SECRET_ENV entry"):
+            _load_main(monkeypatch, SECRET_ENV=bad)
+
+    def test_server_pod_reads_the_key_by_optional_secret_ref(self, monkeypatch):
+        mod = _load_main(monkeypatch, SECRET_ENV="LITELLM_API_KEY=litellm-key-coder/key")
+        try:
+            container = _built_server_pod(mod, monkeypatch).spec.containers[0]
+            by_name = {e.name: e for e in container.env}
+            ref = by_name["LITELLM_API_KEY"].value_from.secret_key_ref
+            assert (ref.name, ref.key, ref.optional) == ("litellm-key-coder", "key", True)
+            # The shared key Secret still comes in whole, and still optional.
+            [env_from] = container.env_from
+            assert (env_from.secret_ref.name, env_from.secret_ref.optional) == (
+                mod.SECRET_NAME,
+                True,
+            )
+        finally:
+            sys.modules.pop("main", None)
+
+    def test_server_pod_without_secret_env_has_no_secret_refs(self, main, monkeypatch):
+        container = _built_server_pod(main, monkeypatch).spec.containers[0]
+        assert [e.name for e in container.env if getattr(e, "value_from", None)] == []
+
+
+# ---------------------------------------------------------------------------
 # LDAP authenticator — hash + fail-closed (debt Item 3 quick pass)
 # ---------------------------------------------------------------------------
 

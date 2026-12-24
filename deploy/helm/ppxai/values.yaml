@@ -167,6 +167,11 @@ session:
   # -- Hard cap per session in hours, idle or not (0 = none): the pod is reaped
   #    this long after creation and the login cookie stops working.
   maxHours: 12
+  # -- More env vars for the server pods, each from one key of a Secret other
+  #    than the api-keys Secret: "ENV=secret/key[,ENV=secret/key...]", e.g.
+  #    "LITELLM_API_KEY=litellm-key-coder/key" for a key its issuer keeps in a
+  #    Secret of its own. Optional refs: a pod starts before the Secret exists.
+  secretEnv: ""
 
 # ============================================================
 # Images

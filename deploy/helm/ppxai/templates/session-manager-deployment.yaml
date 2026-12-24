@@ -64,6 +64,10 @@ spec:
               {{- else }}
               value: {{ .Values.apiKeys.existingSecret }}
               {{- end }}
+            {{- with .Values.session.secretEnv }}
+            - name: SECRET_ENV
+              value: {{ . | quote }}
+            {{- end }}
             - name: AUTH_MODE
               value: {{ .Values.auth.mode }}
             {{- if eq .Values.auth.mode "ldap" }}

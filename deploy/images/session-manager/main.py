@@ -86,6 +86,57 @@ WORKSPACE_SC = os.getenv("WORKSPACE_SC", "ppxai-workspace")
 EPHEMERAL_SC = os.getenv("EPHEMERAL_SC", "ppxai-ephemeral")
 CONFIG_CM = os.getenv("CONFIG_CM", f"{APP_PREFIX}-server-config")
 SECRET_NAME = os.getenv("SECRET_NAME", f"{APP_PREFIX}-api-keys")
+# More env vars for the server pods, each read from one key of another Secret:
+# "ENV=secret/key[,ENV=secret/key...]", e.g. LITELLM_API_KEY=litellm-key-coder/key
+# for a key that its issuer keeps in a Secret of its own, which must not be
+# copied into SECRET_NAME. Each reference is optional: before its Secret exists
+# a pod still starts, only without that variable.
+SECRET_ENV = os.getenv("SECRET_ENV", "")
+
+_ENV_NAME_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+_SECRET_NAME_RE = re.compile(r"[a-z0-9]([-a-z0-9.]{0,251}[a-z0-9])?")
+_SECRET_KEY_RE = re.compile(r"[-._a-zA-Z0-9]{1,253}")
+
+
+def _parse_secret_env(spec: str) -> list[tuple[str, str, str]]:
+    """(env name, Secret name, data key) for each entry of a SECRET_ENV value.
+
+    Raises ValueError on a malformed entry, so a typo stops the start instead
+    of leaving every pod without the key.
+    """
+    entries: list[tuple[str, str, str]] = []
+    for item in spec.split(","):
+        item = item.strip()
+        if not item:
+            continue
+        env, _, ref = item.partition("=")
+        secret, _, key = ref.partition("/")
+        env, secret, key = env.strip(), secret.strip(), key.strip()
+        if not (
+            _ENV_NAME_RE.fullmatch(env)
+            and _SECRET_NAME_RE.fullmatch(secret)
+            and _SECRET_KEY_RE.fullmatch(key)
+        ):
+            raise ValueError(f"SECRET_ENV entry {item!r}: expected ENV=secret/key")
+        entries.append((env, secret, key))
+    return entries
+
+
+_SECRET_ENV_ENTRIES = _parse_secret_env(SECRET_ENV)
+
+
+def _secret_env_vars() -> list:
+    """The server pod's env entries for SECRET_ENV (optional secretKeyRefs)."""
+    return [
+        k8s.V1EnvVar(
+            name=env,
+            value_from=k8s.V1EnvVarSource(
+                secret_key_ref=k8s.V1SecretKeySelector(name=secret, key=key, optional=True)
+            ),
+        )
+        for env, secret, key in _SECRET_ENV_ENTRIES
+    ]
+
 
 # Authentication: "stub" (no password) or "ldap" (AD bind)
 AUTH_MODE = os.getenv("AUTH_MODE", "stub")
@@ -541,6 +592,9 @@ def _create_server_pod(username: str, workspace_pvc: str, temp_pvc: str) -> str:
                             name="PPXAI_ALLOWED_ORIGINS",
                             value=f"https://{INGRESS_HOST}",
                         ),
+                        # Keys kept in Secrets of their own (SECRET_ENV). An
+                        # explicit env entry wins over the same name in envFrom.
+                        *_secret_env_vars(),
                     ],
                     env_from=[
                         k8s.V1EnvFromSource(
@@ -1007,7 +1061,11 @@ async def startup() -> None:
     REGISTRY_DIR.mkdir(parents=True, exist_ok=True)
     _reconcile_ingress()
     asyncio.create_task(_ttl_watchdog())
-    log.info(f"Session manager ready (max={MAX_SESSIONS}, ttl={TTL_MINUTES}m, cap={MAX_SESSION_HOURS}h, auth={AUTH_MODE}, namespace={NAMESPACE})")
+    log.info(
+        f"Session manager ready (max={MAX_SESSIONS}, ttl={TTL_MINUTES}m, "
+        f"cap={MAX_SESSION_HOURS}h, auth={AUTH_MODE}, namespace={NAMESPACE}, "
+        f"secret_env={[e for e, _, _ in _SECRET_ENV_ENTRIES]})"
+    )
 
 
 def _reconcile_ingress() -> None:

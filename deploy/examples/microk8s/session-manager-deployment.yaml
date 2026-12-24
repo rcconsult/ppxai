@@ -70,6 +70,10 @@ spec:
               value: coder-server-config
             - name: SECRET_NAME
               value: coder-api-keys
+            # Keys kept in Secrets of their own, "ENV=secret/key[,...]": read by
+            # optional secretKeyRef, never copied into coder-api-keys.
+            - name: SECRET_ENV
+              value: LITELLM_API_KEY=litellm-key/key
             - name: AUTH_MODE
               value: ldap
             - name: LDAP_URL
