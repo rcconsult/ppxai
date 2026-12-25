@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Release builds use one exact uv (0.14.0) and one exact Python (3.11.18, uv's own standalone build), locally and in CI.** CI took the latest uv and the latest 3.11 patch, `scripts/bootstrap.py` downloaded uv 0.5.14, and `scripts/build-intel.sh` used whatever Python the venv had. On the macOS Intel host that was Homebrew's, so the Intel binaries also carried gettext's `libintl` (LGPL), OpenSSL, SQLite and mpdecimal as separate libraries, none named in the licence notice. `scripts/bootstrap.py` now declares both versions, `scripts/build-intel.sh` reads them and stops on a different uv, and `tests/test_toolchain_pins.py` holds the workflows to them. Development still works on any Python that `pyproject.toml` allows.
+- **Release builds use one exact uv (0.14.0) and one exact Python (3.15.3, uv's own standalone build), locally and in CI.** CI took the latest uv and the latest 3.11 patch, `scripts/bootstrap.py` downloaded uv 0.5.14, and `scripts/build-intel.sh` used whatever Python the venv had. On the macOS Intel host that was Homebrew's, so the Intel binaries also carried gettext's `libintl` (LGPL), OpenSSL, SQLite and mpdecimal as separate libraries, none named in the licence notice. `scripts/bootstrap.py` now declares both versions, `scripts/build-intel.sh` reads them and stops on a different uv, and `tests/test_toolchain_pins.py` holds the workflows to them. Development still works on any Python that `pyproject.toml` allows.
 
 ## [1.19.6] - 2026-12-06
 

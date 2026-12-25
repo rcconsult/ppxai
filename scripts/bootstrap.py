@@ -29,7 +29,7 @@ from pathlib import Path
 UV_VERSION = "0.14.0"
 # The Python that release binaries are built with (uv's own standalone build).
 # Development may use any version pyproject.toml allows.
-BUILD_PYTHON_VERSION = "3.11.18"
+BUILD_PYTHON_VERSION = "3.15.3"
 
 # Project root (parent of scripts/)
 PROJECT_ROOT = Path(__file__).parent.parent
