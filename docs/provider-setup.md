@@ -537,6 +537,37 @@ It can be overridden per-scope via `resolve_web_search_backend()`:
 See [task-agent-guide.md](task-agent-guide.md) for how this interacts with
 `/task` tier egress.
 
+#### Searching without an API key
+
+DuckDuckGo's own page often refuses automated searches. The `ddgs` backend is
+more reliable, though it can still come back empty: it asks DuckDuckGo, Mojeek,
+Startpage, Wikipedia and Yahoo. It is a separate program that ppxai runs
+through `uvx`, so it is off until you name it:
+
+1. Install [uv](https://docs.astral.sh/uv/) (it brings `uvx`) and Python 3.10
+   or newer.
+2. Add it to `~/.ppxai/ppxai-config.json` and restart ppxai:
+
+   ```json
+   "tools": {
+     "web_search": {
+       "order": ["ddgs"]
+     }
+   }
+   ```
+
+   Gemini or Perplexity still follow in the chain if their keys are set. Put
+   `"ddgs"` after them to use it only as a fallback.
+
+The first search downloads about 10 MB from PyPI. ppxai passes your proxy and
+certificate settings to the program, but never your API keys. The version is
+fixed by release date, so a package mirror must publish upload dates.
+
+A `/task` run uses `ddgs` only when its network allowlist names every host it
+contacts: `duckduckgo.com`, `html.duckduckgo.com`, `www.mojeek.com`,
+`www.startpage.com`, `en.wikipedia.org`, `search.yahoo.com`, `pypi.org` and
+`files.pythonhosted.org`.
+
 ### SSL Verification
 
 For corporate environments with SSL inspection:

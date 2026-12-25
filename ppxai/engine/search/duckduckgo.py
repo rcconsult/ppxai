@@ -1,7 +1,6 @@
 """DuckDuckGo search backend (ADR 0014 Decision 1).
 
-The free, key-free fallback. The actual search (`ddgs`/`duckduckgo_search`
-package, or HTML-scrape fallback) stays in
+The free, key-free fallback. The actual search (DuckDuckGo's HTML page) stays in
 `tools/builtin/web.py::web_search` — that module also registers it
 directly as the "web_search" tool for providers with no premium key, so
 the implementation is not duplicated here. This backend wraps it unchanged

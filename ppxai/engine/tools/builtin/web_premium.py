@@ -91,6 +91,12 @@ def is_available() -> bool:
     return bool(os.getenv("PERPLEXITY_API_KEY") or os.getenv("GEMINI_API_KEY"))
 
 
+def uses_search_chain(provider_name: str | None = None) -> bool:
+    """Whether web_search needs the resolved chain: a premium key is set, or
+    the config opts in to the key-free `ddgs` backend."""
+    return is_available() or "ddgs" in resolve_web_search_backend(provider_name).candidates
+
+
 def get_premium_search_provider(provider_name: str | None = None) -> str | None:
     """The FIRST backend the search chain will try, via the shared resolver.
 
@@ -177,7 +183,8 @@ async def web_search_premium(query: str, num_results: int = 5, _provider_name: s
                 # fallback tag — unchanged from before this module became
                 # an adapter.
                 return result.answer
-            _record_usage(result.usage)
+            if result.usage is not None:  # key-free backends cost nothing
+                _record_usage(result.usage)
             # ADR 0019: Gemini's redirect links expire; keep the real pages
             # (inside the run's egress predicate, when there is one).
             result = await resolve_result(result, _egress_allows_holder.get())
@@ -292,7 +299,7 @@ def register_tools(manager, provider=None):
     # the skip list in v1.15.2 (grounding is off while native function
     # calling is on, so it needs web_search in agent mode).
     # Only register if premium provider available
-    if not is_available():
+    if not uses_search_chain(provider):
         # Fall back to free search
         web.register_tools(manager, provider)
         return
@@ -301,6 +308,8 @@ def register_tools(manager, provider=None):
     premium_provider = get_premium_search_provider(provider)
     if premium_provider:
         description = f"Search the web using {premium_provider.title()} AI"
+    elif resolve_web_search_backend(provider).candidates[:1] == ("ddgs",):
+        description = "Search the web. Returns titles, URLs, and snippets of top results"
     else:
         description = "Search the web using premium AI (Perplexity or Gemini)"
 

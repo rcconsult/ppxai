@@ -204,10 +204,12 @@ def _tools_status(context: CommandContext) -> CommandResult:
         # Show web search provider
         try:
             provider = context.get_provider()
-            if web_premium.is_available():
+            if web_premium.uses_search_chain(provider):
                 search_provider = web_premium.get_premium_search_provider(provider)
                 if search_provider:
                     data["Web Search"] = f"{search_provider.title()} (premium)"
+                elif web_premium.resolve_web_search_backend(provider).candidates[:1] == ("ddgs",):
+                    data["Web Search"] = "ddgs (free, several engines)"
                 else:
                     data["Web Search"] = "DuckDuckGo (free)"
             else:

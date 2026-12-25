@@ -9,19 +9,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **The licence notices name the native libraries inside each binary, and a build fails on one it cannot account for.** The collector covered Python packages only, so OpenSSL, SQLite, libffi, mpdecimal, Expat, bzip2, liblzma, libuuid and Zstandard, all linked into the bundled Python, were missing on every platform. So were libraries some wheels contain without saying so (libyaml in PyYAML, OpenSSL in cryptography, libuv in uvloop, BoringSSL in primp, and the LGPL text for libiconv in lxml) and, on Linux, GCC's runtime libraries and zlib. Their texts are in `scripts/native_licenses/`. Windows' runtime DLLs are not covered yet: there the build only warns.
+- **The licence notices name the native libraries inside each binary, and a build fails on one it cannot account for.** The collector covered Python packages only, so OpenSSL, SQLite, libffi, mpdecimal, Expat, bzip2, liblzma, libuuid and Zstandard, all linked into the bundled Python, were missing on every platform. So were libraries some wheels contain without saying so (libyaml in PyYAML, OpenSSL in cryptography, libuv in uvloop) and, on Linux, GCC's runtime libraries and zlib. Their texts are in `scripts/native_licenses/`. Windows' runtime DLLs are not covered yet: there the build only warns.
 
 - **Release builds install ready-made wheels only (`uv sync --no-build`).** PyYAML, tree-sitter and uvloop had no Python 3.15 wheel at their locked versions, so they were compiled on the build host, and PyYAML linked Homebrew's `libyaml` into the macOS Intel binaries. `uv.lock` moves to PyYAML 6.0.5, tree-sitter 0.27.0 and uvloop 0.24.0, which have wheels on all four platforms.
 
-- **The licence notices carry the licence texts of the Rust crates inside cryptography, jiter, primp, pydantic-core, rpds-py and watchfiles.** Their wheels ship none of them. `scripts/update_rust_licenses.py` collects the texts from the exact sources `uv.lock` names into `scripts/native_licenses/rust.json`; a build fails when that file is older than the lockfile or a new Rust package appears.
+- **The licence notices carry the licence texts of the Rust crates inside cryptography, jiter, pydantic-core, rpds-py and watchfiles.** Their wheels ship none of them. `scripts/update_rust_licenses.py` collects the texts from the exact sources `uv.lock` names into `scripts/native_licenses/rust.json`; a build fails when that file is older than the lockfile or a new Rust package appears.
 
-- **A DuckDuckGo search that is refused says so.** The built-in HTML search reported "No results found" when DuckDuckGo answered with a human check. It now returns an error naming the check and the Gemini and Perplexity alternatives.
+- **A DuckDuckGo search that is refused says so.** The built-in HTML search reported "No results found" when DuckDuckGo answered with a human check. It now returns an error naming the check and the alternatives.
+
+- **Search results say where they came from.** With the `ddgs` package installed, results labelled "via duckduckgo" often came from Bing, Yahoo or Brave, and a `/task` run's network rules named only DuckDuckGo's hosts.
 
 ### Changed
 
-- **PowerPoint files are read without python-pptx.** `list_pptx_slides`, `read_pptx_slide_text` and the text preview use the new `ppxai/common/pptx_reader.py`, which needs only Python's standard library and gives the same output. python-pptx needs lxml, whose wheels contain GNU libiconv (LGPL-2.1), and a one-file binary makes that licence's relinking terms awkward. The `[data]` extra no longer installs python-pptx; reading decks needs no extra. The reader caps unpacked sizes and refuses XML with a DOCTYPE.
+- **PowerPoint files are read without python-pptx.** `list_pptx_slides`, `read_pptx_slide_text` and the text preview use the new `ppxai/common/pptx_reader.py`, which needs only Python's standard library and gives the same output. python-pptx needs lxml, whose wheels contain GNU libiconv (LGPL-2.1), and a one-file binary makes that licence's relinking terms awkward. Reading decks needs no extra. The reader caps unpacked sizes and refuses XML with a DOCTYPE.
 
-- **BREAKING: the `ppxai-server` binary no longer includes the `ddgs` search package**, which needs lxml too. DuckDuckGo search there falls back to the built-in HTML search, which DuckDuckGo often refuses, so set `GEMINI_API_KEY` or `PERPLEXITY_API_KEY` for web search. Installs from source, `ppxai` and `ppxaide` keep it.
+- **BREAKING: key-free web search uses the separate `ddgs` program, and only when you ask for it.** ppxai no longer includes the `ddgs` package, which needs lxml too, so no binary contains lxml or libiconv; a build that collects lxml fails. To search without an API key, install [uv](https://docs.astral.sh/uv/) and set `"tools": {"web_search": {"order": ["ddgs"]}}`: ppxai then runs a fixed `ddgs` version through `uvx`, without passing on any API key. Without that setting and without a Gemini or Perplexity key, only DuckDuckGo's own page is left, which often refuses automated searches. A `/task` run uses `ddgs` only when its network allowlist names every host `ddgs` contacts. The `[search]` extra still exists but is empty. See `docs/provider-setup.md`.
+
+- **BREAKING: `[data]` no longer brings in python-pptx, and nothing brings in lxml.** Code that relied on ppxai to install either must now ask for it.
 
 - **BREAKING: ppxai requires Python 3.15 or newer.** Installing or importing it from source on 3.10 to 3.14 is no longer supported; `requires-python` is `>=3.15`, so `uv` and `pip` refuse. The `tomli` backport and its fallbacks are gone. The released binaries carry their own Python and need nothing installed.
 

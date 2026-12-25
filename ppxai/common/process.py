@@ -7,7 +7,9 @@ from __future__ import annotations
 
 import ctypes
 import os
+import shutil
 import sys
+from pathlib import Path
 
 _PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
 _STILL_ACTIVE = 259
@@ -53,3 +55,19 @@ def pid_alive(pid: int) -> bool:
         return True
     except OSError:
         return False
+
+
+def find_uvx() -> str | None:
+    """The `uvx` program: on PATH, or where uv's installers put it.
+
+    An app started from the macOS Finder has a minimal PATH, so the usual
+    folders are checked too. Not cached: installing uv takes effect at once.
+    """
+    found = shutil.which("uvx")
+    if found:
+        return found
+    name = "uvx.exe" if sys.platform == "win32" else "uvx"
+    folders = [Path.home() / ".local" / "bin", Path.home() / ".cargo" / "bin"]
+    if sys.platform != "win32":
+        folders += [Path("/opt/homebrew/bin"), Path("/usr/local/bin")]
+    return next((str(f / name) for f in folders if os.access(f / name, os.X_OK)), None)

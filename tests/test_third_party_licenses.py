@@ -232,10 +232,22 @@ def test_a_rust_extension_without_crate_licences_is_found():
     assert tpl.unlisted_rust(binaries, index, tpl.rust_table()) == []
 
 
-def test_the_server_binary_ships_no_lxml():
-    # lxml's wheels contain LGPL libiconv; python-pptx and ddgs need lxml.
-    text = (ROOT / "ppxai-server.spec").read_text(encoding="utf-8")
+@pytest.mark.parametrize("spec_file", sorted(SPECS))
+def test_no_binary_ships_lxml(spec_file):
+    text = (ROOT / spec_file).read_text(encoding="utf-8")
     excludes = re.search(r"^    excludes=\[(.*?)^    \]", text, re.S | re.M).group(1)
-    for package in ("lxml", "pptx", "ddgs", "duckduckgo_search", "primp"):
+    for package in ("lxml", "pptx"):
         assert f"'{package}'" in excludes
         assert f"'{package}'" not in text.replace(excludes, "")
+
+
+def test_a_build_that_collects_lxml_fails(monkeypatch, tmp_path):
+    lxml = pytest.importorskip("lxml")
+
+    class Analysis:
+        pure = [("lxml", lxml.__file__, "PYMODULE")]
+        binaries = datas = []
+
+    monkeypatch.setattr(tpl.sys, "platform", "win32")  # every platform, also the lenient one
+    with pytest.raises(tpl.UnaccountedLibraryError, match="must not contain lxml"):
+        tpl.bundle(Analysis, "t", workdir=str(tmp_path / "w"), distdir=str(tmp_path / "d"))

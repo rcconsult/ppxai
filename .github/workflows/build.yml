@@ -118,7 +118,7 @@ jobs:
       # binary's command system dynamically loads every module under
       # ppxai.commands.* (factory.py::_ensure_loaded), and the
       # /attach pipeline transitively imports pypdf / pypdfium2 /
-      # openpyxl / python-pptx for file preprocessing. Building with
+      # openpyxl for file preprocessing. Building with
       # only [build] silently drops those — PyInstaller emits a
       # warning, the binary builds, and runtime imports fail when the
       # user attaches a PDF. Use --all-extras to keep the build venv
@@ -185,12 +185,12 @@ jobs:
 
     - name: Install dependencies
       # v1.18.1: --all-extras matches the test job. ppxai-server.spec
-      # hiddenimports include pypdf, pypdfium2, openpyxl, python-pptx
-      # ([data] extras), google.genai ([gemini]), and ddgs ([search])
+      # hiddenimports include pypdf, pypdfium2, openpyxl
+      # ([data] extras), and google.genai ([gemini])
       # — all consumed via dynamic-import paths the static analyzer
       # can't see. Without --all-extras, PyInstaller silently drops
       # them and ships a binary missing PDF rasterization, Excel
-      # tooling, native Gemini, and web search. Bug pre-dates
+      # tooling, native Gemini. Bug pre-dates
       # v1.18.1; surfaced during release pre-flight audit.
       run: uv sync --frozen --all-extras --no-build
 

@@ -61,7 +61,6 @@ NATIVE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "native_li
 
 # Library key -> (name in the notice, licence, text files in NATIVE_DIR).
 LIBRARIES = {
-    "boringssl": ("BoringSSL", "Apache-2.0 and others", ["LICENSE.boringssl.txt"]),
     "bzip2": ("bzip2", "bzip2-1.0.6", ["LICENSE.bzip2.txt"]),
     "expat": ("Expat", "MIT", ["LICENSE.expat.txt"]),
     "gcc-runtime": (
@@ -71,7 +70,6 @@ LIBRARIES = {
     ),
     "libedit": ("libedit", "BSD-3-Clause", ["LICENSE.libedit.txt"]),
     "libffi": ("libffi", "MIT", ["LICENSE.libffi.txt"]),
-    "libiconv": ("GNU libiconv", "LGPL-2.1-or-later", ["LICENSE.lgpl-2.1.txt"]),
     "liblzma": ("liblzma (XZ Utils)", "0BSD", ["LICENSE.liblzma.txt"]),
     "libuuid": ("libuuid", "BSD-3-Clause", ["LICENSE.libuuid.txt"]),
     "libuv": ("libuv", "MIT", ["LICENSE.libuv.txt"]),
@@ -88,10 +86,14 @@ LIBRARIES = {
 WHEEL_LIBRARIES = {
     "cffi": [] if sys.platform == "darwin" else ["libffi"],  # macOS: the system's
     "cryptography": ["openssl"],
-    "lxml": ["libiconv"],
-    "primp": ["boringssl"],
     "pyyaml": ["libyaml"],
     "uvloop": ["libuv"],
+}
+
+# Packages no binary may contain, with the reason.
+FORBIDDEN = {
+    "lxml": "its wheels contain GNU libiconv (LGPL-2.1), whose relinking terms a "
+    "one-file binary can't easily meet",
 }
 
 # Shared libraries that ship beside the interpreter, and the ones PyInstaller
@@ -458,7 +460,12 @@ def bundle(analysis, name: str, workdir: str | None = None, distdir: str | None 
             f"{name} would ship Rust extensions with no crate licences: {', '.join(unlisted)}. "
             "Add them to RUST_PACKAGES in scripts/update_rust_licenses.py and run it."
         )
-    text = render(distributions_for_toc(entries, index), binary=name, native=native)
+    dists = distributions_for_toc(entries, index)
+    for dist in dists:
+        reason = FORBIDDEN.get(_dist_name(dist).lower())
+        if reason:
+            raise UnaccountedLibraryError(f"{name} must not contain {_dist_name(dist)}: {reason}")
+    text = render(dists, binary=name, native=native)
 
     workdir = workdir or os.path.join("build", "third-party", name)
     os.makedirs(workdir, exist_ok=True)

@@ -21,7 +21,7 @@ classifiers = [
 
 dependencies = [
     "openai>=1.0.0",
-    "httpx>=0.24.0",
+    "httpx[socks]>=0.24.0",  # [socks]: ALL_PROXY=socks5://... needs it
     "rich>=13.0.0",
     "prompt-toolkit>=3.0.0",
     "python-dotenv>=1.0.0",
@@ -66,10 +66,9 @@ mcp = [
     "mcp>=0.1.0",
 ]
 
-# Web search tool (DuckDuckGo)
-search = [
-    "ddgs>=9.0.0",
-]
+# Empty since ddgs became a separate program (engine/search/external_ddgs.py);
+# kept so that existing "ppxai[search]" installs still resolve.
+search = []
 
 # Native Gemini provider (v1.12.5+)
 # CEILING-PINNED — SDK 1.57.0 regressed code editing to 0% (KI-001); no
@@ -167,8 +166,6 @@ dev = [
     # Gemini native SDK — ceiling-pinned via the KI-001 benchmark gate
     # (docs/known-issues.md); keep in sync with the `gemini` extra above.
     "google-genai>=1.0.0,<3.0.0",
-    # Web search (ddgs - renamed from duckduckgo-search)
-    "ddgs>=9.0.0",
     # Interactive shell
     "ipython>=8.37.0",
     # Next-gen TUI (v1.15.0+)

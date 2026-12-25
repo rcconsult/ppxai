@@ -33,7 +33,7 @@ def register_all_builtin_tools(manager: ToolManagerProtocol, provider: str = Non
     # Web search: Try premium first (v1.13.4), fall back to free
     try:
         from . import web_premium
-        if web_premium.is_available():
+        if web_premium.uses_search_chain(provider):
             web_premium.register_tools(manager, provider)
         else:
             web.register_tools(manager, provider)

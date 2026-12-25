@@ -246,20 +246,6 @@ def get_weather_openmeteo(location: str, format: str = "short") -> str:
         return f"Error getting weather (open-meteo): {str(e)}"
 
 
-# Try to import ddgs package (optional dependency, v1.12.4+)
-# Supports both 'ddgs' (newer) and 'duckduckgo-search' (older) packages
-_ddg_available = False
-try:
-    from ddgs import DDGS
-    _ddg_available = True
-except ImportError:
-    try:
-        from duckduckgo_search import DDGS
-        _ddg_available = True
-    except ImportError:
-        pass
-
-
 def _format_ddg_results(query: str, rows: list[tuple[str, str, str]]) -> str:
     """The tool-visible text for DuckDuckGo `(title, url, snippet)` rows.
 
@@ -282,24 +268,8 @@ def _format_ddg_results(query: str, rows: list[tuple[str, str, str]]) -> str:
     )
 
 
-def _web_search_ddg_package(query: str, num_results: int = 5) -> str:
-    """Search using duckduckgo-search package (more reliable)."""
-    try:
-        with DDGS() as ddgs:
-            results = list(ddgs.text(query, max_results=min(num_results, 10)))
-        rows = [
-            (r.get('title', 'No title'), r.get('href', r.get('link', '')),
-             r.get('body', '')[:200])
-            for r in results
-        ]
-    except Exception:
-        # Fall back to HTML scraping on any error
-        return _web_search_html_fallback(query, num_results)
-    return _format_ddg_results(query, rows)
-
-
 def _web_search_html_fallback(query: str, num_results: int = 5) -> str:
-    """Fallback: Search using DuckDuckGo HTML interface (no package needed)."""
+    """Search using DuckDuckGo's HTML interface."""
     ssl_context = _create_ssl_context()
     timeout = _get_web_timeout("web_search", default=15)
 
@@ -321,8 +291,8 @@ def _web_search_html_fallback(query: str, num_results: int = 5) -> str:
             # A human check instead of results; "no results" would be untrue.
             return (
                 "Error: DuckDuckGo refused this automated search (it asks for a "
-                "human check). Set GEMINI_API_KEY or PERPLEXITY_API_KEY to search "
-                "with Gemini or Perplexity instead."
+                "human check). Set GEMINI_API_KEY or PERPLEXITY_API_KEY, or install "
+                "uv and add \"ddgs\" to tools.web_search.order in ppxai-config.json."
             )
 
         results = []
@@ -356,8 +326,8 @@ def _web_search_html_fallback(query: str, num_results: int = 5) -> str:
 def web_search(query: str, num_results: int = 5) -> str:
     """Search the web using DuckDuckGo.
 
-    Uses duckduckgo-search package if available (more reliable),
-    falls back to HTML scraping otherwise.
+    DuckDuckGo often refuses automated searches; the "ddgs" backend
+    (`engine/search/external_ddgs.py`) is the more reliable key-free one.
 
     Args:
         query: Search query
@@ -366,10 +336,7 @@ def web_search(query: str, num_results: int = 5) -> str:
     Returns:
         Search results
     """
-    if _ddg_available:
-        return _web_search_ddg_package(query, num_results)
-    else:
-        return _web_search_html_fallback(query, num_results)
+    return _web_search_html_fallback(query, num_results)
 
 
 def fetch_url(url: str, max_length: int = 5000) -> str:

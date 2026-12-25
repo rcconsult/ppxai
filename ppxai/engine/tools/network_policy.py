@@ -38,8 +38,8 @@ then — if the tool is network-capable — `authorize`. Non-network tools
 (`read_file`, `grep`, …) are never gated by the policy.
 
 Why the chokepoint and not per-handler: the web tools call
-`urllib.request.urlopen` inline, `web_search` goes through the `ddgs`
-package / premium SDKs, and the premium dispatch picks a backend at call
+`urllib.request.urlopen` inline, `web_search` goes through premium SDKs
+or the separate `ddgs` program, and the premium dispatch picks a backend at call
 time — there is no single socket we can wrap and no single host we can
 predict. The execute boundary is the one place every call passes through
 with its args still visible, and the superset check makes the

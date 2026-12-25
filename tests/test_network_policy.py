@@ -471,10 +471,7 @@ class TestBackendCoverage:
             for m in re.finditer(r"(?:https?|\{[A-Za-z_]+\})://([A-Za-z0-9.\-]+)", src):
                 found.add(m.group(1).lower())
 
-        # DuckDuckGo is reached via the `ddgs` package (no URL literal in our
-        # source), so it won't appear in `found`; that's expected. We assert
-        # the inverse direction: every URL-literal host our code names must be
-        # allowlisted. (ddgs hosts are covered explicitly in _NETWORK_TOOLS.)
+        # Every URL-literal host our code names must be allowlisted.
         allow = self._allowlisted_hosts()
 
         # Hosts that are NOT egress targets of a network tool (e.g. doc-comment

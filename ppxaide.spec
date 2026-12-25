@@ -102,6 +102,10 @@ a = Analysis(
         # Nothing here uses tkinter; on Linux it would ship Tcl/Tk and X11
         'tkinter',
         '_tkinter',
+        # lxml's wheels contain LGPL libiconv; python-pptx (tests only) needs
+        # it and openpyxl uses it when present.
+        'lxml',
+        'pptx',
     ],
     win_no_prefer_redirects=False,
     win_private_assemblies=False,

@@ -10,18 +10,20 @@ fenced by `tests/test_search_layer_imports_no_providers.py`.
 from __future__ import annotations
 
 from .duckduckgo import DuckDuckGoBackend
+from .external_ddgs import ExternalDdgsBackend
 from .gemini import GeminiBackend
 from .perplexity import PerplexityBackend
 from .resolver import BackendResolution, resolve_web_search_backend
 from .types import SearchBackend, SearchResult
 
 #: Every backend id the resolver may name, in the order they were added.
-BACKEND_IDS: tuple[str, ...] = ("perplexity", "gemini", "duckduckgo")
+BACKEND_IDS: tuple[str, ...] = ("perplexity", "gemini", "duckduckgo", "ddgs")
 
 _REGISTRY: dict[str, type] = {
     "perplexity": PerplexityBackend,
     "gemini": GeminiBackend,
     "duckduckgo": DuckDuckGoBackend,
+    "ddgs": ExternalDdgsBackend,
 }
 
 

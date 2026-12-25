@@ -267,16 +267,10 @@ a = Analysis(
         # Exclude tkinter (not needed for server)
         'tkinter',
         '_tkinter',
-        # lxml's wheels contain GNU libiconv (LGPL-2.1), whose relinking terms
-        # are awkward in a one-file binary (owner decision 2026-12-25). Two
-        # packages need lxml: python-pptx (test-only; ppxai reads decks with
-        # ppxai/common/pptx_reader.py) and ddgs (DuckDuckGo search then uses
-        # the built-in HTML search). primp is only ddgs' HTTP client.
+        # lxml's wheels contain LGPL libiconv; python-pptx (tests only) needs
+        # it and openpyxl uses it when present.
         'lxml',
         'pptx',
-        'ddgs',
-        'duckduckgo_search',
-        'primp',
     ],
     win_no_prefer_redirects=False,
     win_private_assemblies=False,

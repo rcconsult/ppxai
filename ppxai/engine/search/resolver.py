@@ -40,6 +40,8 @@ from dataclasses import dataclass
 
 import ppxai.config as _config
 
+from ...common.process import find_uvx
+
 # ---------------------------------------------------------------------------
 # Backend catalog — the single source for backend ids, hosts and key envs.
 # (network_policy re-exports these under its historical names.)
@@ -49,12 +51,24 @@ BACKEND_HOSTS: dict[str, list[str]] = {
     "perplexity": ["https://api.perplexity.ai/"],
     "gemini": ["https://generativelanguage.googleapis.com/"],
     "duckduckgo": ["https://duckduckgo.com/", "https://html.duckduckgo.com/"],
+    # The separate ddgs program: the engines it asks (`external_ddgs.ENGINES`)
+    # and where uvx downloads it from. Opt-in, so not in AUTO_ORDER.
+    "ddgs": [
+        "https://html.duckduckgo.com/",
+        "https://www.mojeek.com/",
+        "https://www.startpage.com/",
+        "https://en.wikipedia.org/",
+        "https://search.yahoo.com/",
+        "https://pypi.org/",
+        "https://files.pythonhosted.org/",
+    ],
 }
 
 BACKEND_ENV: dict[str, str | None] = {
     "perplexity": "PERPLEXITY_API_KEY",
     "gemini": "GEMINI_API_KEY",
     "duckduckgo": None,  # key-free
+    "ddgs": None,  # key-free, needs uvx
 }
 
 # Auto-detect order (Gemini > Perplexity > DuckDuckGo) — the DEFAULT for
@@ -76,7 +90,9 @@ ALL_HOSTS: list[str] = [
 
 
 def backend_usable(backend: str) -> bool:
-    """A backend is usable when it needs no key or its key env is set."""
+    """A backend is usable when what it needs (a key, or uvx) is there."""
+    if backend == "ddgs":
+        return find_uvx() is not None
     env = BACKEND_ENV.get(backend)
     return env is None or bool(os.getenv(env))
 
@@ -245,9 +261,28 @@ def resolve_web_search_backend(
         # Fail-safe: never narrow (or reorder onto) a backend that can't run.
         warnings.append(
             f"preferred web_search backend {preferred!r} has no "
-            f"{BACKEND_ENV[preferred]} — preference ignored (fail-safe)"
+            f"{BACKEND_ENV[preferred] or 'uvx (install uv)'} — preference ignored (fail-safe)"
         )
         preferred, strict = "auto", False
+
+    # ddgs is a separate process whose traffic no policy check sees. A run with
+    # an egress allowlist gets it only if that list names all its hosts; and its
+    # hosts are never offered as a default grant (egress_allows is None there).
+    if preferred == "ddgs" and "ddgs" not in order:
+        order = ("ddgs", *order)
+    ddgs_granted = egress_allows is not None and _backend_hosts_all_allowed(
+        "ddgs", egress_allows
+    )
+    if "ddgs" in order and egress_allows is not None and not ddgs_granted:
+        warnings.append(
+            "web_search backend 'ddgs' skipped: the run's egress allowlist "
+            "does not name all of its hosts"
+        )
+        if strict and preferred == "ddgs":  # "this backend or nothing"
+            return BackendResolution(scope, preferred, strict, (), (), tuple(warnings))
+        order = tuple(b for b in order if b != "ddgs")
+        if preferred == "ddgs":
+            preferred = "auto"
 
     # The configured order IS the chain — `AUTO_ORDER` is only its default.
     usable = [b for b in order if backend_usable(b)]
@@ -266,6 +301,8 @@ def resolve_web_search_backend(
     # would turn a missing env var into a policy denial).
     if strict:
         egress = tuple(BACKEND_HOSTS[preferred])
+        if preferred == "ddgs" and not ddgs_granted:
+            egress = ()
     else:
         # DERIVED from the resolved chain, not a static list. `order` makes
         # the chain configurable, so a hardcoded host set could enumerate a
@@ -274,7 +311,9 @@ def resolve_web_search_backend(
         # prevent (debt Item 59). Keyed on the ORDER, not on `usable`: a
         # missing API key must never become a policy denial, which is why
         # this stays the honest superset of everything the chain may reach.
-        egress = tuple(h for b in order for h in BACKEND_HOSTS[b])
+        egress = tuple(
+            h for b in order if b != "ddgs" or ddgs_granted for h in BACKEND_HOSTS[b]
+        )
 
     # Item 59: intersect with the run's narrowed egress allowlist, when given.
     # A sandboxed /task run can allowlist a strict subset of the global search
