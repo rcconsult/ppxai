@@ -53,5 +53,6 @@ def test_the_intel_build_takes_its_toolchain_from_bootstrap():
         'if [ "$UV_FOUND" != "$UV_PIN" ]; then',
         "export UV_MANAGED_PYTHON=1",
         'export UV_PYTHON="$PYTHON_PIN"',
+        'uv python install --no-bin "$PYTHON_PIN"',
     ):
         assert 0 <= text.find(line) < sync, f"build-intel.sh must run before uv sync: {line}"

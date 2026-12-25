@@ -78,12 +78,12 @@ fi
 UV_FOUND=$(uv --version | awk '{print $2}')
 if [ "$UV_FOUND" != "$UV_PIN" ]; then
     echo "Error: release builds need uv $UV_PIN, found ${UV_FOUND:-none}."
-    echo "Run: uv self update $UV_PIN"
+    echo "Run: uv self update $UV_PIN (this changes uv for every project on this machine)"
     exit 1
 fi
 export UV_MANAGED_PYTHON=1
 export UV_PYTHON="$PYTHON_PIN"
-uv python install "$PYTHON_PIN"
+uv python install --no-bin "$PYTHON_PIN"  # no python3.X link in ~/.local/bin
 
 # Install every extra, as CI's build jobs do (uv sync --frozen --all-extras).
 # PyInstaller bundles only what the venv holds: v1.19.5's Intel binaries were
