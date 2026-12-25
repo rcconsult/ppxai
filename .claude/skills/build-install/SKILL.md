@@ -18,7 +18,7 @@ uploads it.
   bumped (see `tests/test_version_consistency.py` for the SoT list).
 - `uv` resolvable per `docs/dev-setup.md` "uv Resolution" (system or `.uv/uv`).
 - **Build venv MUST have the `[data]` extras.** The office-preview pipeline
-  needs `pypdfium2` (PDF→PNG) + `python-pptx`/`openpyxl`, which live in the
+  needs `pypdfium2` (PDF→PNG) + `openpyxl`, which live in the
   `[data]` optional extra. Step 1 runs `uv sync --all-extras` to guarantee it.
   Without it the binaries build fine but ship **WITHOUT office support** —
   LibreOffice is detected yet `render_pptx_slides` returns `[]` → "No slides
@@ -76,7 +76,7 @@ notes are inline where they meaningfully differ.
 ```bash
 cd /path/to/ppxai
 # Sync the build venv with ALL extras FIRST so the office-preview deps
-# (pypdfium2 / python-pptx / openpyxl) are present. The per-build
+# (pypdfium2 / openpyxl) are present. The per-build
 # `--no-sync` below then reuses this env; without this sync it would build
 # against whatever happens to be installed and silently drop office support.
 uv sync --frozen --all-extras --no-build --managed-python --python 3.15.3  # the pin in scripts/bootstrap.py
@@ -101,11 +101,16 @@ uv run --no-sync pyinstaller ppxai.spec --noconfirm
 ### 2. Build the remaining three binaries in parallel
 
 ```bash
-uv run --no-sync pyinstaller ppxaide.spec --noconfirm        2>&1 | tail -2 &
-uv run --no-sync pyinstaller ppxai-server.spec --noconfirm   2>&1 | tail -2 &
-uv run --no-sync pyinstaller ppxai-desktop.spec --noconfirm  2>&1 | tail -2 &
+PYINSTALLER_CONFIG_DIR=build/cache-ppxaide uv run --no-sync pyinstaller ppxaide.spec --noconfirm        2>&1 | tail -2 &
+PYINSTALLER_CONFIG_DIR=build/cache-ppxai-server uv run --no-sync pyinstaller ppxai-server.spec --noconfirm   2>&1 | tail -2 &
+PYINSTALLER_CONFIG_DIR=build/cache-ppxai-desktop uv run --no-sync pyinstaller ppxai-desktop.spec --noconfirm  2>&1 | tail -2 &
 wait
 ```
+
+Each build gets its own `PYINSTALLER_CONFIG_DIR` because they otherwise share
+one cache of processed libraries: on 2026-12-25 one build read a file another
+was still writing, and `ppxai-server` failed in `lipo`. Check that all four
+binaries exist before you install.
 
 After completion, list the binaries:
 

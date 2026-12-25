@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.19.7] - unreleased
+
+Maintenance release for licensing. It is the first version whose binaries contain no lxml or libiconv (LGPL-2.1) and whose licence notices name the native libraries and Rust crates inside them; Windows' runtime libraries are still missing from its notices.
+
 ### Fixed
 
 - **The licence notices name the native libraries inside each binary, and a build fails on one it cannot account for.** The collector covered Python packages only, so OpenSSL, SQLite, libffi, mpdecimal, Expat, bzip2, liblzma, libuuid and Zstandard, all linked into the bundled Python, were missing on every platform. So were libraries some wheels contain without saying so (libyaml in PyYAML, OpenSSL in cryptography, libuv in uvloop) and, on Linux, GCC's runtime libraries and zlib. Their texts are in `scripts/native_licenses/`. Windows' runtime DLLs are not covered yet: there the build only warns.
@@ -17,7 +21,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **A DuckDuckGo search that is refused says so.** The built-in HTML search reported "No results found" when DuckDuckGo answered with a human check. It now returns an error naming the check and the alternatives.
 
+- **SOCKS proxies no longer depend on the `ddgs` package.** `httpx[socks]` is a direct dependency; before, `ALL_PROXY=socks5://...` worked only because `ddgs` brought in `socksio`.
+
 - **Search results say where they came from.** With the `ddgs` package installed, results labelled "via duckduckgo" often came from Bing, Yahoo or Brave, and a `/task` run's network rules named only DuckDuckGo's hosts.
+
+- **Coder: a session in use no longer expires at `TTL_MINUTES`.** The idle timer was set only at login, so an open session was torn down that long afterwards. Each authenticated request now counts as activity and renews the login cookie. `MAX_SESSION_HOURS` (default 12, 0 for no cap; chart `session.maxHours`) limits a session whether idle or not. Everyone logs in once more after the upgrade, because the cookie format changed. An nginx auth proxy other than ingress-nginx must pass on the `Set-Cookie` header that `/authz` returns.
+
+### Added
+
+- **Coder: `SECRET_ENV` (chart `session.secretEnv`) gives session pods keys from other Kubernetes Secrets,** without copying them into the shared `api-keys` Secret. A malformed entry stops the session-manager at start-up.
+
+- **Helm: `ingress.enabled: false` for clusters that use a Gateway API controller.** It renders no static Ingress and sets `SESSIONS_INGRESS_ENABLED=false`, so the session-manager creates no per-user Ingress either. An Ingress from an earlier release must be deleted by hand.
 
 ### Changed
 
