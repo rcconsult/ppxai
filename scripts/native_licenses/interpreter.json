@@ -1,0 +1,415 @@
+{
+ "python": "3.15.3",
+ "python_build_standalone": "20261215",
+ "extensions": {
+  "macos-arm64": {
+   "_abc": [],
+   "_ast": [],
+   "_asyncio": [],
+   "_bisect": [],
+   "_blake2": [],
+   "_bz2": [
+    "bzip2"
+   ],
+   "_codecs": [],
+   "_codecs_cn": [],
+   "_codecs_hk": [],
+   "_codecs_iso2022": [],
+   "_codecs_jp": [],
+   "_codecs_kr": [],
+   "_codecs_tw": [],
+   "_collections": [],
+   "_contextvars": [],
+   "_csv": [],
+   "_ctypes": [
+    "libffi"
+   ],
+   "_ctypes_test": [],
+   "_curses": [],
+   "_curses_panel": [],
+   "_datetime": [],
+   "_decimal": [
+    "mpdecimal"
+   ],
+   "_elementtree": [],
+   "_functools": [],
+   "_hashlib": [
+    "openssl"
+   ],
+   "_heapq": [],
+   "_hmac": [],
+   "_imp": [],
+   "_interpchannels": [],
+   "_interpqueues": [],
+   "_interpreters": [],
+   "_io": [],
+   "_json": [],
+   "_locale": [],
+   "_lsprof": [],
+   "_lzma": [
+    "liblzma"
+   ],
+   "_math_integer": [],
+   "_md5": [],
+   "_multibytecodec": [],
+   "_multiprocessing": [],
+   "_opcode": [],
+   "_operator": [],
+   "_pickle": [],
+   "_posixshmem": [],
+   "_posixsubprocess": [],
+   "_queue": [],
+   "_random": [],
+   "_remote_debugging": [
+    "zstd"
+   ],
+   "_scproxy": [],
+   "_sha1": [],
+   "_sha2": [],
+   "_sha3": [],
+   "_signal": [],
+   "_socket": [],
+   "_sqlite3": [
+    "sqlite"
+   ],
+   "_sre": [],
+   "_ssl": [
+    "openssl"
+   ],
+   "_stat": [],
+   "_statistics": [],
+   "_string": [],
+   "_struct": [],
+   "_suggestions": [],
+   "_symtable": [],
+   "_sysconfig": [],
+   "_testbuffer": [],
+   "_testcapi": [],
+   "_testimportmultiple": [],
+   "_testinternalcapi": [],
+   "_testlimitedcapi": [],
+   "_testmultiphase": [],
+   "_testsinglephase": [],
+   "_thread": [],
+   "_tokenize": [],
+   "_tracemalloc": [],
+   "_types": [],
+   "_typing": [],
+   "_uuid": [
+    "libuuid"
+   ],
+   "_warnings": [],
+   "_weakref": [],
+   "_xxtestfuzz": [],
+   "_zoneinfo": [],
+   "_zstd": [
+    "zstd"
+   ],
+   "array": [],
+   "atexit": [],
+   "binascii": [],
+   "builtins": [],
+   "cmath": [],
+   "errno": [],
+   "faulthandler": [],
+   "fcntl": [],
+   "gc": [],
+   "grp": [],
+   "itertools": [],
+   "marshal": [],
+   "math": [],
+   "mmap": [],
+   "posix": [],
+   "pwd": [],
+   "pyexpat": [
+    "expat"
+   ],
+   "readline": [],
+   "resource": [],
+   "select": [],
+   "sys": [],
+   "syslog": [],
+   "termios": [],
+   "time": [],
+   "unicodedata": [],
+   "xxsubtype": [],
+   "zlib": []
+  },
+  "macos-x86_64": {
+   "_abc": [],
+   "_ast": [],
+   "_asyncio": [],
+   "_bisect": [],
+   "_blake2": [],
+   "_bz2": [
+    "bzip2"
+   ],
+   "_codecs": [],
+   "_codecs_cn": [],
+   "_codecs_hk": [],
+   "_codecs_iso2022": [],
+   "_codecs_jp": [],
+   "_codecs_kr": [],
+   "_codecs_tw": [],
+   "_collections": [],
+   "_contextvars": [],
+   "_csv": [],
+   "_ctypes": [
+    "libffi"
+   ],
+   "_ctypes_test": [],
+   "_curses": [],
+   "_curses_panel": [],
+   "_datetime": [],
+   "_decimal": [
+    "mpdecimal"
+   ],
+   "_elementtree": [],
+   "_functools": [],
+   "_hashlib": [
+    "openssl"
+   ],
+   "_heapq": [],
+   "_hmac": [],
+   "_imp": [],
+   "_interpchannels": [],
+   "_interpqueues": [],
+   "_interpreters": [],
+   "_io": [],
+   "_json": [],
+   "_locale": [],
+   "_lsprof": [],
+   "_lzma": [
+    "liblzma"
+   ],
+   "_math_integer": [],
+   "_md5": [],
+   "_multibytecodec": [],
+   "_multiprocessing": [],
+   "_opcode": [],
+   "_operator": [],
+   "_pickle": [],
+   "_posixshmem": [],
+   "_posixsubprocess": [],
+   "_queue": [],
+   "_random": [],
+   "_remote_debugging": [
+    "zstd"
+   ],
+   "_scproxy": [],
+   "_sha1": [],
+   "_sha2": [],
+   "_sha3": [],
+   "_signal": [],
+   "_socket": [],
+   "_sqlite3": [
+    "sqlite"
+   ],
+   "_sre": [],
+   "_ssl": [
+    "openssl"
+   ],
+   "_stat": [],
+   "_statistics": [],
+   "_string": [],
+   "_struct": [],
+   "_suggestions": [],
+   "_symtable": [],
+   "_sysconfig": [],
+   "_testbuffer": [],
+   "_testcapi": [],
+   "_testimportmultiple": [],
+   "_testinternalcapi": [],
+   "_testlimitedcapi": [],
+   "_testmultiphase": [],
+   "_testsinglephase": [],
+   "_thread": [],
+   "_tokenize": [],
+   "_tracemalloc": [],
+   "_types": [],
+   "_typing": [],
+   "_uuid": [
+    "libuuid"
+   ],
+   "_warnings": [],
+   "_weakref": [],
+   "_xxtestfuzz": [],
+   "_zoneinfo": [],
+   "_zstd": [
+    "zstd"
+   ],
+   "array": [],
+   "atexit": [],
+   "binascii": [],
+   "builtins": [],
+   "cmath": [],
+   "errno": [],
+   "faulthandler": [],
+   "fcntl": [],
+   "gc": [],
+   "grp": [],
+   "itertools": [],
+   "marshal": [],
+   "math": [],
+   "mmap": [],
+   "posix": [],
+   "pwd": [],
+   "pyexpat": [
+    "expat"
+   ],
+   "readline": [],
+   "resource": [],
+   "select": [],
+   "sys": [],
+   "syslog": [],
+   "termios": [],
+   "time": [],
+   "unicodedata": [],
+   "xxsubtype": [],
+   "zlib": []
+  },
+  "linux-x86_64": {
+   "_abc": [],
+   "_ast": [],
+   "_asyncio": [],
+   "_bisect": [],
+   "_blake2": [],
+   "_bz2": [
+    "bzip2"
+   ],
+   "_codecs": [],
+   "_codecs_cn": [],
+   "_codecs_hk": [],
+   "_codecs_iso2022": [],
+   "_codecs_jp": [],
+   "_codecs_kr": [],
+   "_codecs_tw": [],
+   "_collections": [],
+   "_contextvars": [],
+   "_csv": [],
+   "_ctypes": [
+    "libffi"
+   ],
+   "_ctypes_test": [],
+   "_curses": [
+    "ncurses"
+   ],
+   "_curses_panel": [
+    "ncurses"
+   ],
+   "_datetime": [],
+   "_decimal": [
+    "mpdecimal"
+   ],
+   "_elementtree": [],
+   "_functools": [],
+   "_hashlib": [
+    "openssl"
+   ],
+   "_heapq": [],
+   "_hmac": [],
+   "_imp": [],
+   "_interpchannels": [],
+   "_interpqueues": [],
+   "_interpreters": [],
+   "_io": [],
+   "_json": [],
+   "_locale": [],
+   "_lsprof": [],
+   "_lzma": [
+    "liblzma"
+   ],
+   "_math_integer": [],
+   "_md5": [],
+   "_multibytecodec": [],
+   "_multiprocessing": [],
+   "_opcode": [],
+   "_operator": [],
+   "_pickle": [],
+   "_posixshmem": [],
+   "_posixsubprocess": [],
+   "_queue": [],
+   "_random": [],
+   "_remote_debugging": [
+    "zstd"
+   ],
+   "_sha1": [],
+   "_sha2": [],
+   "_sha3": [],
+   "_signal": [],
+   "_socket": [],
+   "_sqlite3": [
+    "sqlite"
+   ],
+   "_sre": [],
+   "_ssl": [
+    "openssl"
+   ],
+   "_stat": [],
+   "_statistics": [],
+   "_string": [],
+   "_struct": [],
+   "_suggestions": [],
+   "_symtable": [],
+   "_sysconfig": [],
+   "_testbuffer": [],
+   "_testcapi": [],
+   "_testimportmultiple": [],
+   "_testinternalcapi": [],
+   "_testlimitedcapi": [],
+   "_testmultiphase": [],
+   "_testsinglephase": [],
+   "_thread": [],
+   "_tokenize": [],
+   "_tracemalloc": [],
+   "_types": [],
+   "_typing": [],
+   "_uuid": [
+    "libuuid"
+   ],
+   "_warnings": [],
+   "_weakref": [],
+   "_xxtestfuzz": [],
+   "_zoneinfo": [],
+   "_zstd": [
+    "zstd"
+   ],
+   "array": [],
+   "atexit": [],
+   "binascii": [
+    "zlib"
+   ],
+   "builtins": [],
+   "cmath": [],
+   "errno": [],
+   "faulthandler": [],
+   "fcntl": [],
+   "gc": [],
+   "grp": [],
+   "itertools": [],
+   "marshal": [],
+   "math": [],
+   "mmap": [],
+   "posix": [],
+   "pwd": [],
+   "pyexpat": [
+    "expat"
+   ],
+   "readline": [
+    "libedit",
+    "ncurses"
+   ],
+   "resource": [],
+   "select": [],
+   "sys": [],
+   "syslog": [],
+   "termios": [],
+   "time": [],
+   "unicodedata": [],
+   "xxsubtype": [],
+   "zlib": [
+    "zlib"
+   ]
+  }
+ }
+}

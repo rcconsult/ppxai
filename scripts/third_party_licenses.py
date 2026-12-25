@@ -16,7 +16,16 @@ its ``Analysis``. ``bundle()`` does two things:
   ``dist/<name>.THIRD-PARTY-LICENSES.txt``. The release workflow publishes the
   sidecars as one zip.
 
-The build fails if the CPython licence cannot be found. A missing licence file
+Libraries that belong to no distribution are handled too: those linked into the
+Python runtime (OpenSSL, SQLite, ...), those a wheel contains but does not name,
+and system libraries PyInstaller copies from the build host. Their texts are in
+``scripts/native_licenses/``.
+
+The build fails if a native file cannot be accounted for: add it to the tables
+below with its licence text, or keep it out of the binary. Windows only warns
+for now; its runtime DLLs are not covered yet.
+
+The build also fails if the CPython licence cannot be found. A missing licence file
 for a Python distribution only warns, and the notice falls back to the licence
 named in that distribution's metadata.
 
@@ -28,8 +37,12 @@ CLI (for checking a notice without building a binary)::
 from __future__ import annotations
 
 import glob
+import json
 import os
+import platform
+import re
 import sys
+import sysconfig
 from importlib import metadata
 
 FILE_NAME = "THIRD-PARTY-LICENSES.txt"
@@ -38,6 +51,55 @@ FILE_NAME = "THIRD-PARTY-LICENSES.txt"
 _LICENCE_STEMS = ("LICENSE", "LICENCE", "COPYING", "NOTICE", "AUTHORS")
 
 _RULE = "=" * 78
+
+NATIVE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "native_licenses")
+
+# Library key -> (name in the notice, licence, text files in NATIVE_DIR).
+LIBRARIES = {
+    "boringssl": ("BoringSSL", "Apache-2.0 and others", ["LICENSE.boringssl.txt"]),
+    "bzip2": ("bzip2", "bzip2-1.0.6", ["LICENSE.bzip2.txt"]),
+    "expat": ("Expat", "MIT", ["LICENSE.expat.txt"]),
+    "gcc-runtime": (
+        "GCC runtime libraries (libstdc++, libgcc_s)",
+        "GPL-3.0-or-later WITH GCC-exception-3.1",
+        ["LICENSE.gcc-runtime-exception.txt", "LICENSE.gpl-3.0.txt"],
+    ),
+    "libedit": ("libedit", "BSD-3-Clause", ["LICENSE.libedit.txt"]),
+    "libffi": ("libffi", "MIT", ["LICENSE.libffi.txt"]),
+    "libiconv": ("GNU libiconv", "LGPL-2.1-or-later", ["LICENSE.lgpl-2.1.txt"]),
+    "liblzma": ("liblzma (XZ Utils)", "0BSD", ["LICENSE.liblzma.txt"]),
+    "libuuid": ("libuuid", "BSD-3-Clause", ["LICENSE.libuuid.txt"]),
+    "libuv": ("libuv", "MIT", ["LICENSE.libuv.txt"]),
+    "libyaml": ("libyaml", "MIT", ["LICENSE.libyaml.txt"]),
+    "mpdecimal": ("mpdecimal", "BSD-2-Clause", ["LICENSE.mpdecimal.txt"]),
+    "ncurses": ("ncurses", "X11", ["LICENSE.ncurses.txt"]),
+    "openssl": ("OpenSSL", "Apache-2.0", ["LICENSE.openssl-3.txt"]),
+    "sqlite": ("SQLite", "public domain", ["LICENSE.sqlite.txt"]),
+    "zlib": ("zlib", "Zlib", ["LICENSE.zlib.txt", "LICENSE.zlib-ng.txt"]),
+    "zstd": ("Zstandard", "BSD-3-Clause", ["LICENSE.zstd.txt"]),
+}
+
+# Libraries compiled into a wheel whose own licence files leave the text out.
+WHEEL_LIBRARIES = {
+    "cffi": [] if sys.platform == "darwin" else ["libffi"],  # macOS: the system's
+    "cryptography": ["openssl"],
+    "lxml": ["libiconv"],
+    "primp": ["boringssl"],
+    "pyyaml": ["libyaml"],
+    "uvloop": ["libuv"],
+}
+
+# Shared libraries that ship beside the interpreter, and the ones PyInstaller
+# copies from a Linux build host. Nothing may come from a macOS build host.
+_INTERPRETER_LIBS = ((r"lib(ncursesw|panelw)\.so", "ncurses"),)
+_LINUX_HOST_LIBS = (
+    (r"lib(stdc\+\+|gcc_s)\.so", "gcc-runtime"),
+    (r"libz\.so", "zlib"),
+)
+
+
+class UnaccountedLibraryError(RuntimeError):
+    """The binary would ship native code whose licence is unknown."""
 
 
 def _norm(path: str) -> str:
@@ -78,6 +140,88 @@ def distributions_for_toc(toc_entries, index=None) -> list[metadata.Distribution
             continue
         found.setdefault(name.lower(), dist)
     return [found[k] for k in sorted(found)]
+
+
+def _platform_key() -> str:
+    machine = {"amd64": "x86_64", "aarch64": "arm64"}.get(
+        platform.machine().lower(), platform.machine().lower()
+    )
+    system = {"darwin": "macos", "win32": "windows"}.get(sys.platform, "linux")
+    return f"{system}-{machine}"
+
+
+def interpreter_extensions() -> dict[str, list[str]]:
+    """Extension module -> libraries linked into it, for the running Python.
+
+    The table describes one exact python-build-standalone build, so any other
+    interpreter is refused rather than described wrongly.
+    """
+    with open(os.path.join(NATIVE_DIR, "interpreter.json"), encoding="utf-8") as fh:
+        table = json.load(fh)
+    running = platform.python_version()
+    if not sysconfig.get_config_var("PYTHON_BUILD_STANDALONE") or running != table["python"]:
+        raise UnaccountedLibraryError(
+            f"binaries must be built with uv's own Python {table['python']}; this is "
+            f"{running} from {sys.base_prefix}. Run: uv sync --frozen --all-extras "
+            f"--managed-python --python {table['python']} (after moving the pin, run "
+            "scripts/update_native_licenses.py)"
+        )
+    try:
+        return table["extensions"][_platform_key()]
+    except KeyError:
+        raise UnaccountedLibraryError(
+            f"scripts/native_licenses/interpreter.json has no table for {_platform_key()}"
+        ) from None
+
+
+def _match(name: str, patterns) -> str | None:
+    return next((lib for pattern, lib in patterns if re.match(pattern, name)), None)
+
+
+def native_libraries(binaries, index, extensions) -> tuple[dict[str, set[str]], list[str]]:
+    """(library key -> where it comes from, native files nothing accounts for).
+
+    ``binaries`` are PyInstaller TOC entries; files owned by a distribution are
+    covered by that distribution's licence (and WHEEL_LIBRARIES).
+    """
+    found: dict[str, set[str]] = {}
+    unknown: list[str] = []
+
+    def add(lib: str, where: str) -> None:
+        found.setdefault(lib, set()).add(where)
+
+    for module in sys.builtin_module_names:
+        for lib in extensions.get(module, ()):
+            add(lib, "Python runtime")
+    base = _norm(sys.base_prefix) + os.sep
+    for entry in binaries:
+        dest, src = entry[0], entry[1]
+        if len(entry) > 2 and entry[2] == "SYMLINK":  # its target has its own entry
+            continue
+        if _norm(src) in index:
+            continue
+        name = os.path.basename(src)
+        if _norm(src).startswith(base):
+            if name.startswith("libpython"):
+                continue
+            module = name.split(".", 1)[0]
+            if module in extensions:
+                for lib in extensions[module]:
+                    add(lib, "Python runtime")
+                continue
+            lib = _match(name, _INTERPRETER_LIBS)
+        else:
+            lib = _match(name, _LINUX_HOST_LIBS) if sys.platform == "linux" else None
+        if lib:
+            add(lib, name)
+        else:
+            unknown.append(f"{dest} (from {src})")
+    return found, unknown
+
+
+def _native_text(file_name: str) -> str:
+    with open(os.path.join(NATIVE_DIR, file_name), encoding="utf-8", errors="replace") as fh:
+        return fh.read().strip()
 
 
 def _licence_files(dist: metadata.Distribution) -> list[tuple[str, str]]:
@@ -139,8 +283,20 @@ def cpython_licence_path() -> str:
     )
 
 
-def render(dists: list[metadata.Distribution], binary: str = "ppxai") -> str:
-    """The full notice text for one binary."""
+def render(
+    dists: list[metadata.Distribution],
+    binary: str = "ppxai",
+    native: dict[str, set[str]] | None = None,
+) -> str:
+    """The full notice text for one binary.
+
+    ``native`` maps library keys to where they come from; the libraries inside
+    ``dists`` are added here.
+    """
+    libraries = {lib: set(where) for lib, where in (native or {}).items()}
+    for dist in dists:
+        for lib in WHEEL_LIBRARIES.get(_dist_name(dist).lower(), ()):
+            libraries.setdefault(lib, set()).add(_dist_name(dist))
     parts = [
         f"Third-party software in {binary}",
         "",
@@ -153,6 +309,9 @@ def render(dists: list[metadata.Distribution], binary: str = "ppxai") -> str:
         "  - PyInstaller bootloader",
     ]
     parts += [f"  - {_dist_name(d)} {d.version}  [{_declared_licence(d)}]" for d in dists]
+    for lib in sorted(libraries):
+        title, licence, _ = LIBRARIES[lib]
+        parts.append(f"  - {title}  [{licence}]  in: {', '.join(sorted(libraries[lib]))}")
 
     with open(cpython_licence_path(), encoding="utf-8", errors="replace") as fh:
         cpython = fh.read().strip()
@@ -197,6 +356,12 @@ def render(dists: list[metadata.Distribution], binary: str = "ppxai") -> str:
                 parts.append("(The distribution ships no licence file; its declared licence is above.)")
             print(f"third_party_licenses: WARNING: {name} {dist.version} ships no licence file",
                   file=sys.stderr)
+    for lib in sorted(libraries):
+        title, licence, files = LIBRARIES[lib]
+        parts += ["", _RULE, title, f"Licence: {licence}",
+                  f"Part of: {', '.join(sorted(libraries[lib]))}", _RULE, ""]
+        for file_name in files:
+            parts += [_native_text(file_name), ""]
     return "\n".join(parts).rstrip() + "\n"
 
 
@@ -206,7 +371,21 @@ def bundle(analysis, name: str, workdir: str | None = None, distdir: str | None 
     Call from a spec after ``Analysis``:  ``a.datas += bundle(a, 'ppxai')``.
     """
     entries = list(analysis.pure) + list(analysis.binaries) + list(analysis.datas)
-    text = render(distributions_for_toc(entries), binary=name)
+    index = build_file_index()
+    if sys.platform == "win32":
+        native, unknown = native_libraries(analysis.binaries, index, {})
+        for item in unknown:
+            print(f"third_party_licenses: WARNING: not in the notice: {item}", file=sys.stderr)
+    else:
+        native, unknown = native_libraries(analysis.binaries, index, interpreter_extensions())
+        if unknown:
+            raise UnaccountedLibraryError(
+                f"{name} would ship native files with no known licence:\n  "
+                + "\n  ".join(unknown)
+                + "\nAdd each to scripts/third_party_licenses.py with its licence text, "
+                "or keep it out of the binary."
+            )
+    text = render(distributions_for_toc(entries, index), binary=name, native=native)
 
     workdir = workdir or os.path.join("build", "third-party", name)
     os.makedirs(workdir, exist_ok=True)

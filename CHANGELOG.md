@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **The licence notices name the native libraries inside each binary, and a build fails on one it cannot account for.** The collector covered Python packages only, so OpenSSL, SQLite, libffi, mpdecimal, Expat, bzip2, liblzma, libuuid and Zstandard, all linked into the bundled Python, were missing on every platform. So were libraries some wheels contain without saying so (libyaml in PyYAML, OpenSSL in cryptography, libuv in uvloop, BoringSSL in primp, and the LGPL text for libiconv in lxml) and, on Linux, GCC's runtime libraries and zlib. Their texts are in `scripts/native_licenses/`. Windows' runtime DLLs are not covered yet: there the build only warns.
+
+- **Release builds install ready-made wheels only (`uv sync --no-build`).** PyYAML, tree-sitter and uvloop had no Python 3.15 wheel at their locked versions, so they were compiled on the build host, and PyYAML linked Homebrew's `libyaml` into the macOS Intel binaries. `uv.lock` moves to PyYAML 6.0.5, tree-sitter 0.27.0 and uvloop 0.24.0, which have wheels on all four platforms.
+
 ### Changed
 
 - **BREAKING: ppxai requires Python 3.15 or newer.** Installing or importing it from source on 3.10 to 3.14 is no longer supported; `requires-python` is `>=3.15`, so `uv` and `pip` refuse. The `tomli` backport and its fallbacks are gone. The released binaries carry their own Python and need nothing installed.

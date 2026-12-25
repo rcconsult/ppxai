@@ -11,8 +11,10 @@ how the CPython licence lookup is exercised on each CI platform's Python.
 from __future__ import annotations
 
 import importlib.util
+import json
 import os
 import re
+import sys
 from importlib import metadata
 from pathlib import Path
 
@@ -78,3 +80,104 @@ def test_ci_publishes_every_notice_and_the_release_check_expects_the_zip():
     assert "${{ steps.licenses.outputs.path }}" in wf
     release = (ROOT / "scripts" / "release.py").read_text(encoding="utf-8")
     assert 'f"ppxai-{version}-third-party-licenses.zip"' in release
+
+
+def _native(binaries, extensions=None):
+    return tpl.native_libraries(binaries, tpl.build_file_index(), extensions or {})
+
+
+def _in_python(*parts):
+    return os.path.join(sys.base_prefix, "lib", *parts)
+
+
+def test_a_library_from_the_build_host_is_unaccounted_for():
+    src = "/usr/local/opt/libyaml/lib/libyaml-0.2.dylib"
+    found, unknown = _native([("libyaml-0.2.dylib", src, "BINARY")])
+    assert not found
+    assert unknown == [f"libyaml-0.2.dylib (from {src})"]
+
+
+def test_an_unknown_file_beside_the_interpreter_is_unaccounted_for():
+    toc = [
+        ("libtcl9.0.dylib", _in_python("libtcl9.0.dylib"), "BINARY"),
+        ("_dbm.so", _in_python("python3", "lib-dynload", "_dbm.so"), "EXTENSION"),
+        ("libpython3.dylib", _in_python("libpython3.dylib"), "BINARY"),
+    ]
+    _, unknown = _native(toc, {"_ssl": ["openssl"]})
+    assert [u.split(" ")[0] for u in unknown] == ["libtcl9.0.dylib", "_dbm.so"]
+
+
+def test_interpreter_extensions_name_the_libraries_linked_into_them():
+    toc = [
+        ("_sqlite3.so", _in_python("python3", "lib-dynload", "_sqlite3.cpython-x.so"), "EXTENSION"),
+        ("math.so", _in_python("python3", "lib-dynload", "math.cpython-x.so"), "EXTENSION"),
+        ("alias.so", "elsewhere/target.so", "SYMLINK"),
+    ]
+    # "sys" is built into every interpreter, so its libraries always count.
+    found, unknown = _native(toc, {"_sqlite3": ["sqlite"], "math": [], "sys": ["openssl"]})
+    assert found == {"sqlite": {"Python runtime"}, "openssl": {"Python runtime"}}
+    assert unknown == []
+
+
+def test_wheel_files_are_covered_by_their_distribution():
+    owned = str(metadata.distribution("httpx").locate_file("httpx/__init__.py"))
+    assert _native([("x.so", owned, "BINARY")]) == ({}, [])
+
+
+def test_linux_host_libraries_are_known_on_linux_only(monkeypatch):
+    toc = [
+        ("libstdc++.so.6", "/usr/lib/x86_64-linux-gnu/libstdc++.so.6", "BINARY"),
+        ("libz.so.1", "/usr/lib/x86_64-linux-gnu/libz.so.1", "BINARY"),
+    ]
+    monkeypatch.setattr(tpl.sys, "platform", "linux")
+    found, unknown = _native(toc)
+    assert set(found) == {"gcc-runtime", "zlib"} and not unknown
+    monkeypatch.setattr(tpl.sys, "platform", "darwin")
+    found, unknown = _native(toc)
+    assert not found and len(unknown) == 2
+
+
+def test_an_unaccounted_library_fails_the_build(monkeypatch, tmp_path):
+    class Analysis:
+        pure = datas = []
+        binaries = [("libmystery.dylib", "/opt/x/libmystery.dylib", "BINARY")]
+
+    monkeypatch.setattr(tpl.sys, "platform", "darwin")
+    monkeypatch.setattr(tpl, "interpreter_extensions", lambda: {})
+    with pytest.raises(tpl.UnaccountedLibraryError, match="libmystery"):
+        tpl.bundle(Analysis, "t", workdir=str(tmp_path / "w"), distdir=str(tmp_path / "d"))
+    assert not (tmp_path / "d").exists()
+
+
+def test_another_interpreter_is_refused(monkeypatch):
+    monkeypatch.setattr(tpl.sysconfig, "get_config_var", lambda name: None)
+    with pytest.raises(tpl.UnaccountedLibraryError, match="must be built with uv's own Python"):
+        tpl.interpreter_extensions()
+
+
+def test_the_interpreter_table_describes_the_pinned_python():
+    table = json.loads((ROOT / "scripts/native_licenses/interpreter.json").read_text(encoding="utf-8"))
+    bootstrap = (ROOT / "scripts" / "bootstrap.py").read_text(encoding="utf-8")
+    pinned = re.search(r'^BUILD_PYTHON_VERSION = "(.+)"$', bootstrap, re.M).group(1)
+    assert table["python"] == pinned, "run scripts/update_native_licenses.py after moving the pin"
+    assert set(table["extensions"]) == {"linux-x86_64", "macos-arm64", "macos-x86_64"}
+    for extensions in table["extensions"].values():
+        assert "openssl" in extensions["_ssl"]
+        assert "_dbm" not in extensions  # Berkeley DB is copyleft; never ship it
+        assert {lib for libs in extensions.values() for lib in libs} <= set(tpl.LIBRARIES)
+
+
+def test_every_library_has_its_licence_text_and_no_text_is_unused():
+    listed = {name for _, _, files in tpl.LIBRARIES.values() for name in files}
+    on_disk = {p.name for p in Path(tpl.NATIVE_DIR).glob("LICENSE.*")}
+    assert listed == on_disk
+    assert all((Path(tpl.NATIVE_DIR) / name).stat().st_size > 200 for name in listed)
+    assert {lib for libs in tpl.WHEEL_LIBRARIES.values() for lib in libs} <= set(tpl.LIBRARIES)
+
+
+def test_the_notice_names_native_libraries_with_their_text():
+    dists = [metadata.distribution("pyyaml")]
+    text = tpl.render(dists, binary="t", native={"openssl": {"Python runtime"}})
+    assert "  - OpenSSL  [Apache-2.0]  in: Python runtime" in text
+    assert "  - libyaml  [MIT]  in: PyYAML" in text
+    assert "Ingy d\u00f6t Net" in text  # libyaml's own text
