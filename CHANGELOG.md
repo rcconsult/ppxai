@@ -19,7 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **BREAKING: the `ppxai-server` binary no longer reads PowerPoint files or includes the `ddgs` search package.** Both need lxml, whose wheels contain GNU libiconv (LGPL-2.1), and a one-file binary makes that licence's relinking terms awkward. `list_pptx_slides`, `read_pptx_slide_text`, `render_pptx_slide` and `summarize_pptx_visual` are not offered there, and an attached presentation tells the model so. Slide previews still work where LibreOffice is installed. DuckDuckGo search falls back to the built-in HTML search, which DuckDuckGo often refuses, so set `GEMINI_API_KEY` or `PERPLEXITY_API_KEY` for web search. Installs from source, `ppxai` and `ppxaide` keep both.
+- **PowerPoint files are read without python-pptx.** `list_pptx_slides`, `read_pptx_slide_text` and the text preview use the new `ppxai/common/pptx_reader.py`, which needs only Python's standard library and gives the same output. python-pptx needs lxml, whose wheels contain GNU libiconv (LGPL-2.1), and a one-file binary makes that licence's relinking terms awkward. The `[data]` extra no longer installs python-pptx; reading decks needs no extra. The reader caps unpacked sizes and refuses XML with a DOCTYPE.
+
+- **BREAKING: the `ppxai-server` binary no longer includes the `ddgs` search package**, which needs lxml too. DuckDuckGo search there falls back to the built-in HTML search, which DuckDuckGo often refuses, so set `GEMINI_API_KEY` or `PERPLEXITY_API_KEY` for web search. Installs from source, `ppxai` and `ppxaide` keep it.
 
 - **BREAKING: ppxai requires Python 3.15 or newer.** Installing or importing it from source on 3.10 to 3.14 is no longer supported; `requires-python` is `>=3.15`, so `uv` and `pip` refuse. The `tomli` backport and its fallbacks are gone. The released binaries carry their own Python and need nothing installed.
 

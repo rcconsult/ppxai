@@ -269,9 +269,9 @@ a = Analysis(
         '_tkinter',
         # lxml's wheels contain GNU libiconv (LGPL-2.1), whose relinking terms
         # are awkward in a one-file binary (owner decision 2026-12-25). Two
-        # packages need lxml: python-pptx (the PowerPoint reading tools; slide
-        # previews use LibreOffice) and ddgs (DuckDuckGo search then uses the
-        # built-in HTML search). primp is only ddgs' HTTP client.
+        # packages need lxml: python-pptx (test-only; ppxai reads decks with
+        # ppxai/common/pptx_reader.py) and ddgs (DuckDuckGo search then uses
+        # the built-in HTML search). primp is only ddgs' HTTP client.
         'lxml',
         'pptx',
         'ddgs',

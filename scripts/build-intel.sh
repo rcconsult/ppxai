@@ -88,7 +88,7 @@ uv python install --no-bin "$PYTHON_PIN"  # no python3.X link in ~/.local/bin
 # Install every extra, as CI's build jobs do (uv sync --frozen --all-extras).
 # PyInstaller bundles only what the venv holds: v1.19.5's Intel binaries were
 # built with just --extra build --extra server and shipped without anthropic,
-# the office readers (pypdf, openpyxl, python-pptx, pypdfium2), textual-image
+# the office readers (pypdf, openpyxl, pypdfium2), textual-image
 # and mcp, while --version and /health still worked.
 echo ""
 echo "Installing dependencies..."

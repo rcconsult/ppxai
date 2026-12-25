@@ -58,7 +58,6 @@ import base64
 import mimetypes
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from importlib.util import find_spec
 from pathlib import Path
 from typing import Any
 
@@ -743,13 +742,7 @@ def _preprocess_office(
     elif lower_name.endswith((".xlsx", ".xls")) or "spreadsheet" in media_type or "excel" in media_type:
         tool_hint = "Use list_excel_sheets and read_excel_sheet tools to access its content."
     elif lower_name.endswith((".pptx", ".ppt")) or "presentation" in media_type:
-        if find_spec("pptx"):
-            tool_hint = "Use list_pptx_slides, read_pptx_slide_text, or summarize_pptx_visual tools to access its content."
-        else:  # ppxai-server's binary ships without python-pptx
-            tool_hint = (
-                "This ppxai has no tools that read PowerPoint files; "
-                "ask the user for a PDF export if you need its content."
-            )
+        tool_hint = "Use list_pptx_slides, read_pptx_slide_text, or summarize_pptx_visual tools to access its content."
     else:
         tool_hint = "Use the appropriate extraction tools to access its content."
 

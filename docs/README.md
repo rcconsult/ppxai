@@ -140,7 +140,7 @@ ppxai includes built-in tools for AI-powered development:
 | `read_docx` | Read a Word document |
 | `read_pdf`, `get_pdf_page_image` | Read PDF text; rasterize a page |
 | `list_excel_sheets`, `read_excel_sheet` | Enumerate and read Excel sheets |
-| `list_pptx_slides`, `read_pptx_slide_text`, `summarize_pptx_visual`, `render_pptx_slide` | PowerPoint text, visual summary, slide render (not in the `ppxai-server` binary) |
+| `list_pptx_slides`, `read_pptx_slide_text`, `summarize_pptx_visual`, `render_pptx_slide` | PowerPoint text, visual summary, slide render |
 | `read_csv`, `list_csv_columns` | Read CSV data and columns |
 
 **Container / Kubernetes tools** (consent-gated where destructive):

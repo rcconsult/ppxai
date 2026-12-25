@@ -973,7 +973,6 @@ data = [
     { name = "pypdf" },
     { name = "pypdfium2" },
     { name = "python-hcl2" },
-    { name = "python-pptx" },
     { name = "pyyaml" },
 ]
 dev = [
@@ -1013,6 +1012,7 @@ dev = [
     { name = "pytest" },
     { name = "pytest-asyncio" },
     { name = "pytest-xdist" },
+    { name = "python-pptx" },
     { name = "ruff" },
     { name = "sse-starlette" },
     { name = "textual" },
@@ -1043,7 +1043,6 @@ requires-dist = [
     { name = "python-dotenv", specifier = ">=1.0.0" },
     { name = "python-hcl2", marker = "extra == 'data'", specifier = ">=4.3" },
     { name = "python-multipart", marker = "extra == 'server'", specifier = ">=0.0.6" },
-    { name = "python-pptx", marker = "extra == 'data'", specifier = ">=1.0" },
     { name = "pyyaml", marker = "extra == 'data'", specifier = ">=6.0" },
     { name = "rich", specifier = ">=13.0.0" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.1.0" },
@@ -1081,6 +1080,7 @@ dev = [
     { name = "pytest", specifier = ">=7.0.0" },
     { name = "pytest-asyncio", specifier = ">=0.21.0" },
     { name = "pytest-xdist", specifier = ">=3.5.0" },
+    { name = "python-pptx", specifier = ">=1.0" },
     { name = "ruff", specifier = ">=0.1.0" },
     { name = "sse-starlette", specifier = ">=1.6.0" },
     { name = "textual", specifier = ">=0.47.0" },

@@ -157,7 +157,7 @@ Attach images, PDFs, Excel, PowerPoint, Word, CSV, and code files to your conver
 | PDF text extraction | `pypdf` | — | `[data]` extras (below) |
 | PDF page images | `pdf2image` | `poppler-utils` | see below |
 | Excel (.xlsx) | `openpyxl` | — | `[data]` extras (below) |
-| PowerPoint (.pptx) | `python-pptx` | — | `[data]` extras (below) |
+| PowerPoint (.pptx) | stdlib only | — | nothing needed |
 | PPTX slide rendering | — | `libreoffice` | see below |
 
 **Install all Python extras at once:**

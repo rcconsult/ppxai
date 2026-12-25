@@ -427,7 +427,7 @@ def run_tests() -> tuple[bool, int]:
     # Build command list based on available tools.
     # --all-extras matches the CI build (.github/workflows/build.yml) and the
     # shipped binaries: without it `uv run` syncs to DEFAULT deps only and
-    # strips the [data] extras (pypdfium2/python-pptx/openpyxl), so the office
+    # strips the [data] extras (pypdfium2/openpyxl), so the office
     # + upload suites importorskip and the reported count is ~150 short. That
     # under-count then gets written into the README tests-NNNN badge.
     commands = []

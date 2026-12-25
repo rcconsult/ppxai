@@ -11,7 +11,7 @@ files the user has attached via `/attach slides.pptx`:
         → text + tables from a specific slide as markdown
 
 Both tools resolve `file_id` through the engine's SessionFileStore.
-Guarded by `try: import pptx` (python-pptx package) at registration.
+The decks are read by `ppxai.common.pptx_reader` (standard library only).
 
 Slide rasterization (RenderPptxSlideTool via LibreOffice headless) and
 embedded image extraction (ExtractPptxImagesTool) are deferred to a
@@ -23,11 +23,11 @@ from __future__ import annotations
 import base64
 import subprocess
 import tempfile
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from ppxai.constants import install_extra_hint
-
+from ....common import pptx_reader
 from ....common.libreoffice import find_libreoffice, libreoffice_available
 from ...file_ref import FILE_REF_PROPERTIES, resolve_file_reference
 from ...types import ToolEngineProtocol, ToolManagerProtocol
@@ -50,7 +50,7 @@ def extract_pptx_slide_text(path: Path, slide_num: int) -> str:
     Returns the same markdown shape `ReadPptxSlideTextTool` returned
     historically (so the tool's downstream prompts don't shift). On
     error returns a short "Error: ..." string instead of raising —
-    matches the existing tool's behavior. python-pptx is required.
+    matches the existing tool's behavior.
 
     Args:
         path: Filesystem path to the .pptx/.ppt file.
@@ -59,78 +59,50 @@ def extract_pptx_slide_text(path: Path, slide_num: int) -> str:
     Returns:
         Markdown string with `# {name} — Slide N of M`, optional
         `## Title`, body paragraphs, and `| ... |`-rendered tables.
-        Returns `"Error: <reason>"` on any failure (python-pptx
-        missing, file unreadable, slide_num out of range).
+        Returns `"Error: <reason>"` on any failure (file
+        unreadable, slide_num out of range).
     """
     try:
-        from pptx import Presentation
-    except ImportError:
-        return f"Error: python-pptx not installed. Install with: {install_extra_hint('data')}"
-
-    try:
-        prs = Presentation(str(path))
-    except Exception as exc:
+        with pptx_reader.PptxFile(path) as deck:
+            total = len(deck)
+            try:
+                slide_num = int(slide_num)
+            except (TypeError, ValueError):
+                return f"Error: slide must be an integer (got {slide_num!r})."
+            if slide_num < 1 or slide_num > total:
+                return f"Error: slide {slide_num} out of range (presentation has {total} slides)."
+            slide = deck.slide(slide_num)
+    except (OSError, pptx_reader.PptxError) as exc:
         return f"Error opening {path.name!r}: {exc}"
 
-    total = len(prs.slides)
-    try:
-        slide_num = int(slide_num)
-    except (TypeError, ValueError):
-        return f"Error: slide must be an integer (got {slide_num!r})."
-
-    if slide_num < 1 or slide_num > total:
-        return f"Error: slide {slide_num} out of range (presentation has {total} slides)."
-
-    target_slide = prs.slides[slide_num - 1]
     lines: list[str] = [f"# {path.name} — Slide {slide_num} of {total}\n"]
-
-    # Title
-    if target_slide.shapes.title and target_slide.shapes.title.has_text_frame:
-        title = target_slide.shapes.title.text_frame.text.strip()
-        if title:
-            lines.append(f"## {title}\n")
+    if slide.title:
+        lines.append(f"## {slide.title}\n")
 
     total_chars = sum(len(line) for line in lines)
 
-    for shape in target_slide.shapes:
+    for shape in slide.shapes:
         if total_chars > _MAX_TEXT_CHARS:
             lines.append(
                 f"\n[Output truncated at {_MAX_TEXT_CHARS:,} chars.]"
             )
             break
 
-        if shape.has_table:
-            table_md = _table_to_markdown(shape.table)
-            lines.append(table_md + "\n")
-            total_chars += len(table_md)
+        if shape.kind == pptx_reader.TABLE:
+            text = _table_to_markdown(shape.rows)
+        elif shape.kind == pptx_reader.TEXT and not shape.is_title:
+            text = _paragraphs_to_markdown(shape.paragraphs)
+        elif shape.kind == pptx_reader.CHART:
+            text = f"[Chart: {shape.name}]"
+        elif shape.kind == pptx_reader.IMAGE:
+            text = f"[Image: {shape.name or 'image'}]"
+        else:
+            continue
+        if text.strip():
+            lines.append(text + "\n")
+            total_chars += len(text)
 
-        elif shape.has_text_frame:
-            # Skip the title shape (already rendered above)
-            if (
-                target_slide.shapes.title
-                and shape.shape_id == target_slide.shapes.title.shape_id
-            ):
-                continue
-
-            text = _text_frame_to_markdown(shape.text_frame)
-            if text.strip():
-                lines.append(text + "\n")
-                total_chars += len(text)
-
-        elif shape.has_chart:
-            lines.append(f"[Chart: {shape.name}]\n")
-            total_chars += 30
-
-        elif hasattr(shape, "image") and shape.shape_type == 13:
-            name = shape.name or "image"
-            lines.append(f"[Image: {name}]\n")
-            total_chars += 30
-
-    result = "\n".join(lines)
-    if not result.strip():
-        return f"Slide {slide_num}: no text content found."
-
-    return result
+    return "\n".join(lines)
 
 
 def _resolve_file(
@@ -155,19 +127,6 @@ def _is_pptx(meta: Any) -> bool:
         return True
     name = (meta.name or "").lower()
     return name.endswith((".pptx", ".ppt"))
-
-
-def _shape_type_label(shape) -> str:
-    """Human-readable label for a slide shape."""
-    if shape.has_table:
-        return "TABLE"
-    if shape.has_chart:
-        return "CHART"
-    if hasattr(shape, "image") and shape.shape_type == 13:  # MSO_SHAPE_TYPE.PICTURE
-        return "IMAGE"
-    if shape.has_text_frame:
-        return "TEXT"
-    return "OTHER"
 
 
 class ListPptxSlidesTool(BaseTool):
@@ -205,39 +164,23 @@ class ListPptxSlidesTool(BaseTool):
             return f"Error: {meta.name!r} is not a PowerPoint file (type={meta.media_type!r})."
 
         try:
-            from pptx import Presentation
-        except ImportError:
-            return f"Error: python-pptx not installed. Install with: {install_extra_hint('data')}"
-
-        try:
-            prs = Presentation(str(meta.path))
-        except Exception as exc:
+            with pptx_reader.PptxFile(meta.path) as deck:
+                slides = [deck.slide(n) for n in range(1, len(deck) + 1)]
+        except (OSError, pptx_reader.PptxError) as exc:
             return f"Error opening {meta.name!r}: {exc}"
 
-        slides = prs.slides
-        total = len(slides)
-        if total == 0:
+        if not slides:
             return f"{meta.name}: empty presentation (0 slides)."
 
-        lines: list[str] = [f"# {meta.name} — {total} slide(s)\n"]
+        lines: list[str] = [f"# {meta.name} — {len(slides)} slide(s)\n"]
 
         for i, slide in enumerate(slides, 1):
-            # Extract title from title placeholder if present
-            title = ""
-            if slide.shapes.title and slide.shapes.title.has_text_frame:
-                title = slide.shapes.title.text_frame.text.strip()
-
-            # Inventory shape types
-            type_counts: dict = {}
-            for shape in slide.shapes:
-                label = _shape_type_label(shape)
-                type_counts[label] = type_counts.get(label, 0) + 1
-
+            counts = Counter(shape.kind for shape in slide.shapes)
             shapes_str = ", ".join(
-                f"{count}×{stype}" for stype, count in sorted(type_counts.items())
+                f"{count}×{kind}" for kind, count in sorted(counts.items())
             ) or "(empty slide)"
 
-            title_str = f" — {title}" if title else ""
+            title_str = f" — {slide.title}" if slide.title else ""
             lines.append(
                 f"## Slide {i}{title_str}\n"
                 f"- Shapes: {shapes_str}\n"
@@ -290,35 +233,19 @@ class ReadPptxSlideTextTool(BaseTool):
         return extract_pptx_slide_text(meta.path, slide)
 
 
-def _text_frame_to_markdown(text_frame) -> str:
-    """Convert a text frame's paragraphs to markdown text.
-
-    Preserves paragraph breaks, bold/italic runs where possible,
-    and bullet indicators from the paragraph level.
-    """
+def _paragraphs_to_markdown(paragraphs: list[tuple[int, str]]) -> str:
+    """Paragraphs as text; indented ones become bullets."""
     parts: list[str] = []
-    for para in text_frame.paragraphs:
-        text = para.text.strip()
-        if not text:
-            continue
-        # Bullet detection: level > 0 or has bullet char
-        level = para.level or 0
-        if level > 0:
-            indent = "  " * level
-            parts.append(f"{indent}- {text}")
-        else:
-            parts.append(text)
+    for level, raw in paragraphs:
+        text = raw.strip()
+        if text:
+            parts.append(f"{'  ' * level}- {text}" if level > 0 else text)
     return "\n".join(parts)
 
 
-def _table_to_markdown(table) -> str:
+def _table_to_markdown(table: list[list[str]]) -> str:
     """Convert a PPTX table to a markdown table."""
-    rows: list[list[str]] = []
-    for row in table.rows:
-        cells = []
-        for cell in row.cells:
-            cells.append(cell.text.strip().replace("|", "\\|"))
-        rows.append(cells)
+    rows = [[cell.strip().replace("|", "\\|") for cell in row] for row in table]
 
     if not rows:
         return "(empty table)"
@@ -639,12 +566,7 @@ class RenderPptxSlideTool(BaseTool):
 
 
 def register_tools(manager: ToolManagerProtocol, engine: ToolEngineProtocol) -> bool:
-    """Register PPTX tools. Returns False if python-pptx is not installed."""
-    try:
-        import pptx  # noqa: F401
-    except ImportError:
-        return False
-
+    """Register PPTX tools. Returns False without an engine."""
     if engine is None:
         return False
 

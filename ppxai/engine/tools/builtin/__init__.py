@@ -5,7 +5,6 @@ These tools are registered automatically when the engine starts.
 """
 
 import logging
-import sys
 from typing import Optional
 
 from ppxai.constants import install_extra_hint
@@ -98,18 +97,7 @@ def register_all_builtin_tools(manager: ToolManagerProtocol, provider: str = Non
         # PowerPoint tools (v1.17.4 Phase 4.2) — list_pptx_slides, read_pptx_slide_text.
         try:
             from . import pptx_tools
-            registered = pptx_tools.register_tools(manager, engine)
-            if registered is False and getattr(sys, "frozen", False):
-                # Left out of ppxai-server's binary on purpose; no extra helps.
-                logger.info("PowerPoint reading tools are not part of this binary")
-            elif registered is False:
-                logger.warning(
-                    "PowerPoint tools (list_pptx_slides, read_pptx_slide_text, "
-                    "render_pptx_slide, summarize_pptx_visual) NOT registered: "
-                    f"python-pptx missing. Install the [data] extras: {install_extra_hint('data')}. "
-                    "Without these the model falls "
-                    "back to ad-hoc shell scripts for .pptx files."
-                )
+            pptx_tools.register_tools(manager, engine)
         except Exception:
             logger.warning("PowerPoint tools failed to register", exc_info=True)
 

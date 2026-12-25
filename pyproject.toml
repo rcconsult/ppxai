@@ -103,9 +103,9 @@ data = [
     # the SummarizePptxVisualTool slide rasterizer (replaces a
     # `pdftoppm` subprocess call).
     "pypdfium2>=4.30",
-    # v1.17.4 Phase 4.3 — Excel + PowerPoint attachment support
+    # v1.17.4 Phase 4.3 — Excel attachment support. PowerPoint needs no
+    # package: ppxai/common/pptx_reader.py reads it.
     "openpyxl>=3.1",    # Excel read for ListExcelSheetsTool, ReadExcelSheetTool
-    "python-pptx>=1.0", # PowerPoint read for ListPptxSlidesTool, ReadPptxSlideTextTool
     # matplotlib deferred — only needed for RenderExcelChartTool (Phase 4 follow-up)
 ]
 
@@ -153,6 +153,9 @@ dev = [
     "pytest>=7.0.0",
     "pytest-asyncio>=0.21.0",
     "pytest-xdist>=3.5.0",
+    # Reference for tests/test_pptx_reader.py and builder of test decks. Never
+    # import it from ppxai: it needs lxml, which contains LGPL libiconv.
+    "python-pptx>=1.0",
     # Linting
     "ruff>=0.1.0",
     # Build tools
