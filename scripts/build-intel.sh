@@ -92,7 +92,9 @@ uv python install --no-bin "$PYTHON_PIN"  # no python3.X link in ~/.local/bin
 # and mcp, while --version and /health still worked.
 echo ""
 echo "Installing dependencies..."
-uv sync --frozen --all-extras
+# --no-build: only ready-made wheels. PyYAML 6.0.3 had none for Python 3.15 and
+# was compiled here against Homebrew's libyaml, which then shipped.
+uv sync --frozen --all-extras --no-build
 
 # Build TUI executable
 echo ""

@@ -79,7 +79,7 @@ cd /path/to/ppxai
 # (pypdfium2 / python-pptx / openpyxl) are present. The per-build
 # `--no-sync` below then reuses this env; without this sync it would build
 # against whatever happens to be installed and silently drop office support.
-uv sync --all-extras
+uv sync --frozen --all-extras --no-build --managed-python --python 3.15.3  # the pin in scripts/bootstrap.py
 rm -rf build dist
 uv run --no-sync pyinstaller ppxai.spec --noconfirm
 ```

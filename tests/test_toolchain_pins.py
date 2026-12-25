@@ -69,3 +69,10 @@ def test_the_intel_build_takes_its_toolchain_from_bootstrap():
         'uv python install --no-bin "$PYTHON_PIN"',
     ):
         assert 0 <= text.find(line) < sync, f"build-intel.sh must run before uv sync: {line}"
+
+
+def test_release_builds_never_compile_a_dependency():
+    for rel in (".github/workflows/build.yml", "scripts/build-intel.sh"):
+        syncs = re.findall(r"^\s*(?:run: )?(uv sync .*)$", _read(rel), re.M)
+        assert syncs, f"{rel} no longer runs uv sync; update this test"
+        assert all("--no-build" in s and "--frozen" in s for s in syncs), (rel, syncs)

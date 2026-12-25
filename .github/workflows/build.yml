@@ -12,6 +12,8 @@ permissions:
 # The exact build toolchain. scripts/bootstrap.py declares both versions;
 # tests/test_toolchain_pins.py fails if a workflow disagrees. Managed-only: a
 # system Python would bring its own shared libraries into the binaries.
+# Every sync uses --no-build: a dependency without a wheel would be compiled
+# here and could link this host's libraries into the binaries.
 env:
   UV_PYTHON: "3.15.3"
   UV_MANAGED_PYTHON: "1"
@@ -42,7 +44,7 @@ jobs:
       run: uv python install 3.15.3
 
     - name: Install dependencies
-      run: uv sync --frozen --all-extras
+      run: uv sync --frozen --all-extras --no-build
 
     # A ratchet, not a gate. Failing on every ruff finding would fail every
     # build and get switched off in a week; these rules are at ZERO and must
@@ -121,7 +123,7 @@ jobs:
       # warning, the binary builds, and runtime imports fail when the
       # user attaches a PDF. Use --all-extras to keep the build venv
       # in sync with every spec hiddenimport.
-      run: uv sync --frozen --all-extras
+      run: uv sync --frozen --all-extras --no-build
 
     - name: Build with PyInstaller
       run: uv run pyinstaller ppxai.spec
@@ -190,7 +192,7 @@ jobs:
       # them and ships a binary missing PDF rasterization, Excel
       # tooling, native Gemini, and web search. Bug pre-dates
       # v1.18.1; surfaced during release pre-flight audit.
-      run: uv sync --frozen --all-extras
+      run: uv sync --frozen --all-extras --no-build
 
     - name: Build server with PyInstaller
       run: uv run pyinstaller ppxai-server.spec
@@ -253,7 +255,7 @@ jobs:
     - name: Install dependencies
       # v1.18.1: see build-tui job for the rationale — Textual TUI
       # also drives the command factory + /attach pipeline.
-      run: uv sync --frozen --all-extras
+      run: uv sync --frozen --all-extras --no-build
 
     - name: Build with PyInstaller
       run: uv run pyinstaller ppxaide.spec
@@ -317,7 +319,7 @@ jobs:
       # ppxai-desktop is a thin launcher (~minimal hiddenimports), but
       # use --all-extras for consistency with the other build jobs.
       # Adds <2s to the install step.
-      run: uv sync --frozen --all-extras
+      run: uv sync --frozen --all-extras --no-build
 
     - name: Build desktop with PyInstaller
       run: uv run pyinstaller ppxai-desktop.spec
