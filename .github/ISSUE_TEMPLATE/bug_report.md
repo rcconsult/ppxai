@@ -27,7 +27,7 @@ If applicable, add screenshots or copy-paste the terminal output to help explain
  - ppxai version: [e.g. v1.19.3 - run `ppxai --version`]
  - Interface: [Rich TUI / ppxaide (Textual TUI) / VSCode Extension / Desktop Web App]
  - Provider: [e.g. Gemini, OpenAI, OpenRouter]
- - Python version (if using from source): [e.g. 3.11]
+ - Python version (if using from source): [e.g. 3.15]
 
 **Installation method:**
 - [ ] Standalone binary from releases

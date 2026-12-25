@@ -850,7 +850,7 @@ async def _release_worker_threads(executor: concurrent.futures.ThreadPoolExecuto
     A call that never returns used to keep the process alive after the
     server stopped: `asyncio.run` joins the default executor without a
     limit on exit. The join here runs in a daemon thread the loop polls, so
-    the bound holds on every supported Python (>= 3.10).
+    the bound holds whatever `asyncio.run` does.
     """
     global _workers_hung
     joined = threading.Event()

@@ -9,7 +9,7 @@ v1.13.8: Initial implementation
 import csv
 import io
 import json
-import sys
+import tomllib
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -20,15 +20,6 @@ try:
     import yaml
 except ImportError:
     yaml = None  # type: ignore[assignment]
-
-# Python 3.11+ has tomllib built-in; fallback to tomli for older Python
-if sys.version_info >= (3, 11):
-    import tomllib
-else:
-    try:
-        import tomli as tomllib  # type: ignore[no-redef]
-    except ImportError:
-        tomllib = None  # type: ignore[assignment]
 
 try:
     import hcl2
@@ -182,8 +173,6 @@ def parse_toml(
     Returns:
         TreeNode representing the TOML structure
     """
-    if tomllib is None:
-        raise ImportError("tomli is required for TOML parsing on Python < 3.11: pip install tomli")
     data = tomllib.loads(content)
     return _build_tree(root_key, data, depth=0, max_depth=max_depth)
 

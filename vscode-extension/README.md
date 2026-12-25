@@ -30,7 +30,7 @@ Multi-provider AI chat interface for VS Code, powered by ppxai.
 
 - API key for at least one chat provider (Gemini, OpenAI, etc.)
 - **Option A:** Pre-built binaries (no Python needed)
-- **Option B:** Python 3.10+ with ppxai package
+- **Option B:** Python 3.15+ with ppxai package
 
 ## Installation
 

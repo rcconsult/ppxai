@@ -8,7 +8,7 @@ This guide explains how to build:
 ## Prerequisites
 
 ### TUI Executable
-- Python 3.10 or higher
+- Python 3.15 or higher
 - pip (Python package installer)
 - Git (optional, for cloning the repository)
 

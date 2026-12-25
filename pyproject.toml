@@ -4,7 +4,7 @@ version = "1.19.6"
 description = "Terminal UI for interacting with multiple AI providers"
 readme = "README.md"
 license = { text = "MIT" }
-requires-python = ">=3.10"
+requires-python = ">=3.15"
 authors = [
     { name = "ppxai contributors" }
 ]
@@ -15,9 +15,7 @@ classifiers = [
     "Intended Audience :: Developers",
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
-    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.15",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
 
@@ -28,7 +26,6 @@ dependencies = [
     "prompt-toolkit>=3.0.0",
     "python-dotenv>=1.0.0",
     "tzdata>=2024.1",
-    "tomli>=2.0; python_version < '3.11'",  # tomllib backport: TOML validation + viewer on 3.10
     "pyperclip>=1.8.0",
     "filetype>=1.2.0", # Pure Python file type detection (replaces python-magic)
     "tree-sitter>=0.23",
@@ -177,7 +174,7 @@ dev = [
 
 [tool.ruff]
 line-length = 100
-target-version = "py310"
+target-version = "py314"  # the newest the locked ruff knows; requires-python is 3.15
 # Model OUTPUT captured by the tool-calling eval, not source. `test_cases.py`
 # prompts a model to write to a fictional `/src/` path and the file-write tool
 # saves whatever comes back — `functions.py` is the model echoing the prompt's

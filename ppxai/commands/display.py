@@ -13,6 +13,7 @@ import json
 import os
 import re
 import shlex
+import tomllib
 from pathlib import Path
 from typing import Any
 
@@ -445,13 +446,6 @@ def _parse_structured_data(content: str, file_type: FileType) -> dict[str, Any] 
                 return None
 
         elif file_type == FileType.TOML:
-            try:
-                import tomllib
-            except ImportError:
-                try:
-                    import tomli as tomllib
-                except ImportError:
-                    return None
             return tomllib.loads(content)
 
         elif file_type == FileType.HCL:

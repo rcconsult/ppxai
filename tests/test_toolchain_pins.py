@@ -44,6 +44,19 @@ def test_every_job_uses_the_declared_managed_python(workflow):
     assert re.search(r'^  UV_MANAGED_PYTHON: "1"$', text, re.M)
 
 
+def test_older_pythons_stay_unsupported():
+    minor = ".".join(_declared("BUILD_PYTHON_VERSION").split(".")[:2])
+    pyproject = _read("pyproject.toml")
+    assert f'requires-python = ">={minor}"' in pyproject
+    assert re.findall(r'"Programming Language :: Python :: (3\.\d+)"', pyproject) == [minor]
+    fallbacks = [
+        str(path.relative_to(ROOT))
+        for path in (ROOT / "ppxai").rglob("*.py")
+        if re.search(r"^\s*import tomli\b", path.read_text(encoding="utf-8"), re.M)
+    ]
+    assert not fallbacks, f"tomllib is in the standard library; drop the tomli fallback in {fallbacks}"
+
+
 def test_the_intel_build_takes_its_toolchain_from_bootstrap():
     text = _read("scripts/build-intel.sh")
     sync = text.index("\nuv sync --frozen --all-extras")

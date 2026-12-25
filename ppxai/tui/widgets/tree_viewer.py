@@ -6,12 +6,8 @@ in an expandable tree format.
 """
 
 import json
+import tomllib
 from typing import Any
-
-try:  # stdlib from Python 3.11; before that, the declared `tomli` backport
-    import tomllib
-except ModuleNotFoundError:  # Python 3.10
-    import tomli as tomllib
 
 from textual.app import ComposeResult
 from textual.widgets import Static, Tree

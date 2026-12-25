@@ -497,7 +497,7 @@ model_hints:
 
 ### Code Style
 
-- Python 3.10+ with type hints
+- Python 3.15+ with type hints
 - Use dataclasses for data structures
 - Async/await for I/O operations
 - pytest for testing
