@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.19.7] - unreleased
+## [1.19.7] - 2026-12-26
 
 Maintenance release for licensing. It is the first version whose binaries contain no lxml or libiconv (LGPL-2.1) and whose licence notices name the native libraries and Rust crates inside them; Windows' runtime libraries are still missing from its notices.
 
