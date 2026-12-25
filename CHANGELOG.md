@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **No false "no write tool was called" warning for a file a shell command made.** The check counted only ppxai's file tools, so a PowerPoint file created by a Python command was reported as never written. It now also looks for the file on disk; a claim about a missing or untouched file still warns.
+
 ## [1.19.7] - 2026-12-26
 
 Maintenance release for licensing. It is the first version whose binaries contain no lxml or libiconv (LGPL-2.1) and whose licence notices name the native libraries and Rust crates inside them; Windows' runtime libraries are still missing from its notices.

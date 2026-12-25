@@ -11,8 +11,10 @@ These issues can occur with any LLM model, not just GPT-OSS.
 """
 
 import re
+import time
 from dataclasses import dataclass
 from enum import Enum
+from pathlib import Path
 from typing import Any
 
 from ...common.logger import get_logger
@@ -116,7 +118,11 @@ class ResponseValidator:
     FILE_READ_TOOLS = {'read_file', 'display_file'}
     SHELL_TOOLS = {'execute_shell_command', 'execute_command'}
 
+    # File timestamps can be coarser than the clock (2 s on FAT).
+    MTIME_SLACK_S = 2.0
+
     def __init__(self):
+        self._started_at = time.time()
         self._tool_calls: list[ToolCallRecord] = []
         self._files_successfully_written: set[str] = set()
         self._files_displayed: set[str] = set()
@@ -124,6 +130,7 @@ class ResponseValidator:
 
     def reset(self):
         """Reset state for a new chat turn."""
+        self._started_at = time.time()
         self._tool_calls.clear()
         self._files_successfully_written.clear()
         self._files_displayed.clear()
@@ -180,11 +187,15 @@ class ResponseValidator:
             f"files_written={len(self._files_successfully_written)}"
         )
 
-    def validate_response(self, response_text: str) -> list[ValidationWarning]:
+    def validate_response(
+        self, response_text: str, working_dir: str | None = None
+    ) -> list[ValidationWarning]:
         """Validate a model response against recorded tool calls.
 
         Args:
             response_text: The model's response text
+            working_dir: Where relative file names in it belong. When given,
+                a file that a shell command wrote this turn counts as written.
 
         Returns:
             List of validation warnings (empty if valid)
@@ -202,7 +213,7 @@ class ResponseValidator:
             warnings.append(contradiction_warning)
 
         # Check for file creation/modification claims without tool calls
-        file_warning = self._check_file_claims_without_tools(response_text)
+        file_warning = self._check_file_claims_without_tools(response_text, working_dir)
         if file_warning:
             warnings.append(file_warning)
 
@@ -313,7 +324,9 @@ class ResponseValidator:
     # Pattern: optional leading dot, name chars, then one-or-more .ext segments.
     _FILENAME_PAT = r'(?:\.[\w\-]+|[^\s`"\']*\w(?:\.\w+)+)'
 
-    def _check_file_claims_without_tools(self, response: str) -> ValidationWarning | None:
+    def _check_file_claims_without_tools(
+        self, response: str, working_dir: str | None = None
+    ) -> ValidationWarning | None:
         """Check if model claims to have created/written/patched a file without using appropriate tools."""
         fp = self._FILENAME_PAT
         file_modification_patterns = [
@@ -336,8 +349,11 @@ class ResponseValidator:
                 if claimed_file.lower() in ('the', 'a', 'an', 'to', 'in', 'on', 'is', 'it'):
                     continue
 
-                # Check if any write tool was called for this file
-                if not self._was_file_written(claimed_file):
+                # Check if any write tool was called for this file, or a
+                # shell command wrote it
+                if not self._was_file_written(claimed_file) and not (
+                    working_dir and self._changed_on_disk(claimed_file, working_dir)
+                ):
                     # Check if ANY write tool was called at all
                     write_tools_called = [
                         r.tool_name for r in self._tool_calls
@@ -477,6 +493,27 @@ class ResponseValidator:
                 written_lower.endswith(filename_lower)):
                 return True
 
+        return False
+
+    def _changed_on_disk(self, filename: str, working_dir: str) -> bool:
+        """Whether a shell command ran this turn and the file changed since the
+        turn began. Looks in the working folder, and wherever a command names
+        the file (`-o out/deck.pptx`)."""
+        if not self._shell_commands_run:
+            return False
+        names = {filename}
+        for command in self._shell_commands_run:
+            names.update(
+                re.findall(rf"[^\s'\"`=;|&<>()]*{re.escape(filename)}(?![\w.-])", command)
+            )
+        for name in names:
+            try:
+                info = (Path(working_dir) / Path(name).expanduser()).stat()
+            except (OSError, ValueError, RuntimeError):
+                continue
+            # ctime too: `cp -p` and `mv` keep the old mtime.
+            if max(info.st_mtime, info.st_ctime) >= self._started_at - self.MTIME_SLACK_S:
+                return True
         return False
 
     def get_tool_calls_summary(self) -> str:

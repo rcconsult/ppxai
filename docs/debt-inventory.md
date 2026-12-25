@@ -74,6 +74,8 @@ quoting them** — this table is a map, not a source.
 | **83** | the SERIAL test suite is ~2x slower per test than in July, cause unfound | owner decision 2026-09-27: record, not fix; the parallel default (~3 min) hides it |
 | **84** | the web terminal has no Windows backend, and the shell tool runs cmd.exe while the prompts ask for PowerShell | owner decision 2026-09-28: record as debt, don't build it now |
 | **86** | Gemini 4 Argon (`gemini-4-argon`) is out; ppxai has no row for it | **trigger met 2026-11-20** — all four Gemini 4 models (Carbon, Argon, Neon, Hydrogen) answer and call tools on our key; `thought_signature` mandatory; adopt (seed rows, prices, config, benchmark), then Item 54 points at it — Carbon vs Argon as the target is open; **owner 2026-11-20: record only, no Gemini work yet**; promo ends 2026-11-30 |
+| **90** | rendering an office preview blocks the whole server | older than v1.19.7; reported by macos-tai 2026-12-26; not fixed |
+| **89** | a file made by a shell command triggers a false `claim_without_action` warning | found by the owner on v1.19.7, 2026-12-26; false warning fixed on `fix/false-file-claim-warning`, not released; the tool group's red ✗ is still open |
 | **88** | google-genai uses `typing._UnionGenericAlias`, deprecated on Python 3.15 and removed in 3.17 | watch; nothing breaks before 3.17; reported by vm-win32-ppxai 2026-11-22 |
 
 ---
@@ -147,6 +149,45 @@ a tool call, one repeat request to confirm cache reads appear.
 release that would put it in front of users.
 
 ---
+
+### Item 90 — rendering an office preview blocks the whole server [server / performance]
+
+**Found:** 2026-12-26 by the tai session, on v1.19.7; the render code is the
+same in v1.19.6. `preview_file_by_path` (`ppxai/server/routes/files.py`) is
+`async def` but runs LibreOffice synchronously, so every other request
+waits. In its test a chat sent during a render started 10.8 s later.
+
+**Likely fix:** run the render in a thread, and check that two renders at
+once do not disturb each other.
+
+**Also seen:** a text file renamed to `.pptx` is previewed as a page of its
+text instead of being refused, because LibreOffice opens it. Minor.
+
+**Planned:** a release after v1.19.7.
+**Trigger to revisit:** a report of the server hanging during a preview.
+**Effort:** ~1–2 h with tests.
+
+### Item 89 — false "no write tool was called" warning for files made by shell commands [engine / validator / web]
+
+**Found:** 2026-12-26, owner, web UI on v1.19.7 (the code is older). Asked
+for a PowerPoint file, the model created it with `uv run ... python` and
+opened it. The chat still warned "Model claims to have modified
+'presentation.pptx' but no write tool was called".
+
+**Cause:** `ResponseValidator._check_file_claims_without_tools` counted only
+the file tools (`write_file`, `apply_patch`, ...).
+
+**Fix (on `fix/false-file-claim-warning`):** when a shell command ran this
+turn and the named file changed on disk since the turn began, there is no
+warning. A missing or untouched file still gets one.
+
+**Still open, needs an owner decision:** the tool group showed a red ✗
+because two of its six steps failed before a later one succeeded. One failed
+step marks the whole group as failed, although the task worked.
+
+**Planned:** the next release after v1.19.7.
+**Trigger to revisit:** another false `claim_without_action` report.
+**Effort:** fix done; about 1 h for the ✗ once decided.
 
 ### Item 88 — google-genai relies on a typing internal Python 3.17 removes [watch]
 

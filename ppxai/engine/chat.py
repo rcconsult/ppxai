@@ -1549,7 +1549,7 @@ async def chat_with_tools(
             ctx.session.add_message(Message("assistant", full_response))
 
             # v1.15.2: Validate response against tool results to detect hallucinations
-            warnings = validator.validate_response(full_response)
+            warnings = validator.validate_response(full_response, ctx.get_working_dir())
             for warning in warnings:
                 logger.warning(
                     f"Response validation warning: {warning.result.value} - {warning.message}"

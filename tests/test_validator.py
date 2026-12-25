@@ -188,6 +188,60 @@ class TestFileClaimsWithoutTools:
         assert len(claim_warnings) == 0
 
 
+class TestFilesWrittenByShellCommands:
+    """A file a shell command wrote is not a false claim (debt Item 89)."""
+
+    CLAIM = "I have generated `presentation.pptx` and opened it in the split-pane viewer."
+
+    def _claims(self, tmp_path, command, after=None):
+        validator = ResponseValidator()
+        if command:
+            validator.record_tool_call(
+                tool_name="execute_shell_command",
+                arguments={"command": command},
+                result=f"[cwd: {tmp_path}]\ndone",
+                success=True,
+                iteration=1,
+            )
+        if after:
+            after()
+        return [
+            w for w in validator.validate_response(self.CLAIM, str(tmp_path))
+            if w.result == ValidationResult.CLAIM_WITHOUT_ACTION
+        ]
+
+    def test_file_in_the_working_folder(self, tmp_path):
+        assert not self._claims(
+            tmp_path, "uv run --with python-pptx python make.py",
+            after=lambda: (tmp_path / "presentation.pptx").write_bytes(b"x"),
+        )
+
+    def test_file_in_a_folder_the_command_names(self, tmp_path):
+        def write():
+            (tmp_path / "out").mkdir()
+            (tmp_path / "out" / "presentation.pptx").write_bytes(b"x")
+
+        assert not self._claims(tmp_path, "python make.py -o out/presentation.pptx", after=write)
+
+    def test_missing_file_still_warns(self, tmp_path):
+        assert self._claims(tmp_path, "python make.py")
+
+    def test_file_older_than_the_turn_still_warns(self, tmp_path):
+        """Not touched this turn, so the claim is still false."""
+        (tmp_path / "presentation.pptx").write_bytes(b"x")
+        validator = ResponseValidator()
+        validator._started_at += 3600  # the file predates the turn
+        validator.record_tool_call(
+            "execute_shell_command", {"command": "ls"}, "presentation.pptx", True, 1
+        )
+        assert validator.validate_response(self.CLAIM, str(tmp_path))
+
+    def test_new_file_without_a_shell_command_still_warns(self, tmp_path):
+        assert self._claims(
+            tmp_path, None, after=lambda: (tmp_path / "presentation.pptx").write_bytes(b"x")
+        )
+
+
 class TestDisplayClaimsWithoutTools:
     """Tests for detecting display claims without display_file calls."""
 
