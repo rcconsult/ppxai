@@ -7,7 +7,7 @@
 # =============================================================================
 # Stage 1: Builder
 # =============================================================================
-FROM python:3.12-slim-bookworm AS builder
+FROM python:3.15.3-slim-bookworm AS builder
 
 WORKDIR /build
 
@@ -30,7 +30,7 @@ RUN pip install --no-cache-dir ".[server,search]"
 # =============================================================================
 # Stage 2: Runtime
 # =============================================================================
-FROM python:3.12-slim-bookworm AS runtime
+FROM python:3.15.3-slim-bookworm AS runtime
 
 # Labels
 LABEL org.opencontainers.image.title="ppxai-server"

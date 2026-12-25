@@ -10,7 +10,7 @@
 # =============================================================================
 # Stage 1: Builder
 # =============================================================================
-FROM python:3.12-slim-bookworm AS builder
+FROM python:3.15.3-slim-bookworm AS builder
 
 WORKDIR /build
 
@@ -30,7 +30,7 @@ RUN pip install --no-cache-dir ".[server,search,data]"
 # =============================================================================
 # Stage 2: Runtime
 # =============================================================================
-FROM python:3.12-slim-bookworm AS runtime
+FROM python:3.15.3-slim-bookworm AS runtime
 
 LABEL org.opencontainers.image.title="ppxai-server-k8s"
 LABEL org.opencontainers.image.description="ppxai HTTP server — Kubernetes multi-session build"
@@ -109,7 +109,7 @@ RUN curl -fsSL -o /usr/local/bin/yq \
 # as new releases land; double-check the rewrite-command shape didn't change.
 #
 # Why musl tarball, not the .deb: the official .deb is built against
-# glibc >= 2.39 (Trixie / Ubuntu 24.04). python:3.12-slim-bookworm ships
+# glibc >= 2.39 (Trixie / Ubuntu 24.04). python:3.15.3-slim-bookworm ships
 # glibc 2.36, so the .deb fails dependency resolution. The
 # x86_64-unknown-linux-musl tarball is statically linked — no glibc
 # dependency at all, works on any kernel >=3.2.
