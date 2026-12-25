@@ -21,6 +21,11 @@ Python runtime (OpenSSL, SQLite, ...), those a wheel contains but does not name,
 and system libraries PyInstaller copies from the build host. Their texts are in
 ``scripts/native_licenses/``.
 
+Rust extensions contain crates whose licence texts their wheels leave out;
+``rust.json`` there holds them (``scripts/update_rust_licenses.py`` writes it).
+That list comes from each package's Cargo.lock, so it may name crates that are
+not compiled in on this platform; the notice says so.
+
 The build fails if a native file cannot be accounted for: add it to the tables
 below with its licence text, or keep it out of the binary. Windows only warns
 for now; its runtime DLLs are not covered yet.
@@ -219,6 +224,63 @@ def native_libraries(binaries, index, extensions) -> tuple[dict[str, set[str]], 
     return found, unknown
 
 
+def rust_table() -> dict:
+    """Rust packages, their crates and the crates' licence texts."""
+    with open(os.path.join(NATIVE_DIR, "rust.json"), encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def rust_packages(dists, table) -> list[str]:
+    """Names in ``table`` that ``dists`` contain; refuses an outdated table."""
+    found = []
+    for dist in dists:
+        name = _dist_name(dist).lower().replace("_", "-")
+        known = table["packages"].get(name)
+        if known is None:
+            continue
+        if known["version"] != dist.version:
+            raise UnaccountedLibraryError(
+                f"scripts/native_licenses/rust.json describes {name} {known['version']}, "
+                f"not {dist.version}. Run scripts/update_rust_licenses.py"
+            )
+        found.append(name)
+    return sorted(found)
+
+
+def unlisted_rust(binaries, index, table) -> list[str]:
+    """Distributions with a compiled Rust extension that ``table`` lacks."""
+    missing = set()
+    for entry in binaries:
+        dist = index.get(_norm(entry[1]))
+        if dist is None:
+            continue
+        name = _dist_name(dist).lower().replace("_", "-")
+        if name in table["packages"] or name in missing:
+            continue
+        with open(entry[1], "rb") as fh:
+            if b"/rustc/" in fh.read():  # paths of Rust's own library sources
+                missing.add(name)
+    return sorted(missing)
+
+
+def _render_rust(names: list[str], table: dict) -> list[str]:
+    parts: list[str] = []
+    used: set[str] = set()
+    for name in names:
+        package = table["packages"][name]
+        parts += ["", _RULE, f"Rust crates used by {name} {package['version']}", _RULE, "",
+                  "From the project's Cargo.lock, which covers every platform and its build",
+                  "tools; not every crate is compiled into this binary. The source of each is",
+                  "at https://crates.io/crates/<name>/<version>.", ""]
+        for crate in package["crates"]:
+            info = table["crates"][crate]
+            parts.append(f"  - {crate}  [{info['licence']}]  texts: {', '.join(info['texts'])}")
+            used.update(info["texts"])
+    for key in sorted(used):
+        parts += ["", _RULE, f"Rust crate licence text {key}", _RULE, "", table["texts"][key]]
+    return parts
+
+
 def _native_text(file_name: str) -> str:
     with open(os.path.join(NATIVE_DIR, file_name), encoding="utf-8", errors="replace") as fh:
         return fh.read().strip()
@@ -294,6 +356,8 @@ def render(
     ``dists`` are added here.
     """
     libraries = {lib: set(where) for lib, where in (native or {}).items()}
+    rust = rust_table()
+    rust_names = rust_packages(dists, rust)
     for dist in dists:
         for lib in WHEEL_LIBRARIES.get(_dist_name(dist).lower(), ()):
             libraries.setdefault(lib, set()).add(_dist_name(dist))
@@ -312,6 +376,8 @@ def render(
     for lib in sorted(libraries):
         title, licence, _ = LIBRARIES[lib]
         parts.append(f"  - {title}  [{licence}]  in: {', '.join(sorted(libraries[lib]))}")
+
+    parts += [f"  - Rust crates used by {name}" for name in rust_names]
 
     with open(cpython_licence_path(), encoding="utf-8", errors="replace") as fh:
         cpython = fh.read().strip()
@@ -362,6 +428,7 @@ def render(
                   f"Part of: {', '.join(sorted(libraries[lib]))}", _RULE, ""]
         for file_name in files:
             parts += [_native_text(file_name), ""]
+    parts += _render_rust(rust_names, rust)
     return "\n".join(parts).rstrip() + "\n"
 
 
@@ -385,6 +452,12 @@ def bundle(analysis, name: str, workdir: str | None = None, distdir: str | None 
                 + "\nAdd each to scripts/third_party_licenses.py with its licence text, "
                 "or keep it out of the binary."
             )
+    unlisted = unlisted_rust(analysis.binaries, index, rust_table())
+    if unlisted:
+        raise UnaccountedLibraryError(
+            f"{name} would ship Rust extensions with no crate licences: {', '.join(unlisted)}. "
+            "Add them to RUST_PACKAGES in scripts/update_rust_licenses.py and run it."
+        )
     text = render(distributions_for_toc(entries, index), binary=name, native=native)
 
     workdir = workdir or os.path.join("build", "third-party", name)

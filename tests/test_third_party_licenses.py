@@ -15,6 +15,7 @@ import json
 import os
 import re
 import sys
+import tomllib
 from importlib import metadata
 from pathlib import Path
 
@@ -190,3 +191,51 @@ def test_the_notice_names_native_libraries_with_their_text():
     assert "  - OpenSSL  [Apache-2.0]  in: Python runtime" in text
     assert "  - libyaml  [MIT]  in: PyYAML" in text
     assert "Ingy d\u00f6t Net" in text  # libyaml's own text
+
+
+def test_rust_crate_texts_are_complete_and_match_the_lockfile():
+    table = tpl.rust_table()
+    lock = tomllib.loads((ROOT / "uv.lock").read_text(encoding="utf-8"))["package"]
+    locked = {p["name"]: p["version"] for p in lock}
+    for name, package in table["packages"].items():
+        assert package["version"] == locked[name], "run scripts/update_rust_licenses.py"
+        assert package["crates"]
+        assert set(package["crates"]) <= set(table["crates"])
+    for crate, info in table["crates"].items():
+        assert info["texts"], f"{crate} has no licence text"
+        assert set(info["texts"]) <= set(table["texts"])
+
+
+def test_the_notice_carries_the_rust_crates_of_a_package():
+    text = tpl.render([metadata.distribution("rpds-py")], binary="t")
+    assert "  - Rust crates used by rpds-py" in text
+    crate = tpl.rust_table()["packages"]["rpds-py"]["crates"][0]
+    assert f"  - {crate}  [" in text
+    assert "https://crates.io/crates/" in text
+    assert "Rust crates used by" not in tpl.render([metadata.distribution("httpx")], binary="t")
+
+
+def test_an_outdated_rust_table_is_refused():
+    table = {"packages": {"rpds-py": {"version": "0.0.1", "crates": []}}}
+    with pytest.raises(tpl.UnaccountedLibraryError, match="update_rust_licenses"):
+        tpl.rust_packages([metadata.distribution("rpds-py")], table)
+
+
+def test_a_rust_extension_without_crate_licences_is_found():
+    dist = metadata.distribution("rpds-py")
+    binaries = [
+        (str(f), str(dist.locate_file(f)), "EXTENSION")
+        for f in dist.files if str(f).endswith((".so", ".pyd"))
+    ]
+    index = tpl.build_file_index()
+    assert tpl.unlisted_rust(binaries, index, {"packages": {}}) == ["rpds-py"]
+    assert tpl.unlisted_rust(binaries, index, tpl.rust_table()) == []
+
+
+def test_the_server_binary_ships_no_lxml():
+    # lxml's wheels contain LGPL libiconv; python-pptx and ddgs need lxml.
+    text = (ROOT / "ppxai-server.spec").read_text(encoding="utf-8")
+    excludes = re.search(r"^    excludes=\[(.*?)^    \]", text, re.S | re.M).group(1)
+    for package in ("lxml", "pptx", "ddgs", "duckduckgo_search", "primp"):
+        assert f"'{package}'" in excludes
+        assert f"'{package}'" not in text.replace(excludes, "")

@@ -13,7 +13,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Release builds install ready-made wheels only (`uv sync --no-build`).** PyYAML, tree-sitter and uvloop had no Python 3.15 wheel at their locked versions, so they were compiled on the build host, and PyYAML linked Homebrew's `libyaml` into the macOS Intel binaries. `uv.lock` moves to PyYAML 6.0.5, tree-sitter 0.27.0 and uvloop 0.24.0, which have wheels on all four platforms.
 
+- **The licence notices carry the licence texts of the Rust crates inside cryptography, jiter, primp, pydantic-core, rpds-py and watchfiles.** Their wheels ship none of them. `scripts/update_rust_licenses.py` collects the texts from the exact sources `uv.lock` names into `scripts/native_licenses/rust.json`; a build fails when that file is older than the lockfile or a new Rust package appears.
+
+- **A DuckDuckGo search that is refused says so.** The built-in HTML search reported "No results found" when DuckDuckGo answered with a human check. It now returns an error naming the check and the Gemini and Perplexity alternatives.
+
 ### Changed
+
+- **BREAKING: the `ppxai-server` binary no longer reads PowerPoint files or includes the `ddgs` search package.** Both need lxml, whose wheels contain GNU libiconv (LGPL-2.1), and a one-file binary makes that licence's relinking terms awkward. `list_pptx_slides`, `read_pptx_slide_text`, `render_pptx_slide` and `summarize_pptx_visual` are not offered there, and an attached presentation tells the model so. Slide previews still work where LibreOffice is installed. DuckDuckGo search falls back to the built-in HTML search, which DuckDuckGo often refuses, so set `GEMINI_API_KEY` or `PERPLEXITY_API_KEY` for web search. Installs from source, `ppxai` and `ppxaide` keep both.
 
 - **BREAKING: ppxai requires Python 3.15 or newer.** Installing or importing it from source on 3.10 to 3.14 is no longer supported; `requires-python` is `>=3.15`, so `uv` and `pip` refuse. The `tomli` backport and its fallbacks are gone. The released binaries carry their own Python and need nothing installed.
 

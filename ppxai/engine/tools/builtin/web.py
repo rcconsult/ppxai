@@ -317,6 +317,14 @@ def _web_search_html_fallback(query: str, num_results: int = 5) -> str:
         with urllib.request.urlopen(req, timeout=timeout, context=ssl_context) as response:
             html = response.read().decode('utf-8')
 
+        if "anomaly" in html and 'class="result__a"' not in html:
+            # A human check instead of results; "no results" would be untrue.
+            return (
+                "Error: DuckDuckGo refused this automated search (it asks for a "
+                "human check). Set GEMINI_API_KEY or PERPLEXITY_API_KEY to search "
+                "with Gemini or Perplexity instead."
+            )
+
         results = []
         result_pattern = r'<a[^>]*class="result__a"[^>]*href="([^"]*)"[^>]*>([^<]*)</a>'
         snippet_pattern = r'<a[^>]*class="result__snippet"[^>]*>([^<]*(?:<[^>]*>[^<]*)*)</a>'

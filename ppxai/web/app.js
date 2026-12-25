@@ -1822,9 +1822,7 @@ class PpxaiApp {
                 .catch(err => {
                     if (unmounted) return;
                     previewEl.innerHTML = `<p style="padding:16px; color:var(--error-color);">
-                        Slide rendering unavailable: ${err}</p>
-                        <p style="padding:0 16px; font-size:13px; color:var(--text-muted);">
-                        The model can still use <code>list_pptx_slides</code> and <code>read_pptx_slide_text</code> tools.</p>`;
+                        Slide rendering unavailable: ${err}</p>`;
                     infoEl.textContent = `PowerPoint • ${sizeKB} KB`;
                 });
         });

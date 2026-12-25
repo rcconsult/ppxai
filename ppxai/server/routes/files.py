@@ -911,8 +911,7 @@ def render_office_preview(
         return _text_fallback(
             kind="presentation", name=name, total=1,
             content=(f"Legacy binary `{ext}` preview needs LibreOffice "
-                     f"(install it for raster slide previews). The model can "
-                     f"still use list_pptx_slides / read_pptx_slide_text."),
+                     f"(install it for raster slide previews)."),
         )
     try:
         from pptx import Presentation

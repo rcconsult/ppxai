@@ -252,7 +252,6 @@ a = Analysis(
         # output works without a system poppler install.
         'pypdfium2',
         'openpyxl',
-        'pptx',
         # Timezone support
         'tzdata',
         'zoneinfo',
@@ -268,6 +267,16 @@ a = Analysis(
         # Exclude tkinter (not needed for server)
         'tkinter',
         '_tkinter',
+        # lxml's wheels contain GNU libiconv (LGPL-2.1), whose relinking terms
+        # are awkward in a one-file binary (owner decision 2026-12-25). Two
+        # packages need lxml: python-pptx (the PowerPoint reading tools; slide
+        # previews use LibreOffice) and ddgs (DuckDuckGo search then uses the
+        # built-in HTML search). primp is only ddgs' HTTP client.
+        'lxml',
+        'pptx',
+        'ddgs',
+        'duckduckgo_search',
+        'primp',
     ],
     win_no_prefer_redirects=False,
     win_private_assemblies=False,
