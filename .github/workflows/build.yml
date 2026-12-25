@@ -9,6 +9,13 @@ on:
 permissions:
   contents: write
 
+# The exact build toolchain. scripts/bootstrap.py declares both versions;
+# tests/test_toolchain_pins.py fails if a workflow disagrees. Managed-only: a
+# system Python would bring its own shared libraries into the binaries.
+env:
+  UV_PYTHON: "3.11.18"
+  UV_MANAGED_PYTHON: "1"
+
 jobs:
   test:
     runs-on: ubuntu-24.04
@@ -29,10 +36,10 @@ jobs:
     - name: Install uv
       uses: astral-sh/setup-uv@v4
       with:
-        version: "latest"
+        version: "0.14.0"
 
     - name: Set up Python
-      run: uv python install 3.11
+      run: uv python install 3.11.18
 
     - name: Install dependencies
       run: uv sync --frozen --all-extras
@@ -99,10 +106,10 @@ jobs:
     - name: Install uv
       uses: astral-sh/setup-uv@v4
       with:
-        version: "latest"
+        version: "0.14.0"
 
     - name: Set up Python
-      run: uv python install 3.11
+      run: uv python install 3.11.18
 
     - name: Install dependencies
       # v1.18.1: --all-extras matches the test job above. The TUI
@@ -169,10 +176,10 @@ jobs:
     - name: Install uv
       uses: astral-sh/setup-uv@v4
       with:
-        version: "latest"
+        version: "0.14.0"
 
     - name: Set up Python
-      run: uv python install 3.11
+      run: uv python install 3.11.18
 
     - name: Install dependencies
       # v1.18.1: --all-extras matches the test job. ppxai-server.spec
@@ -238,10 +245,10 @@ jobs:
     - name: Install uv
       uses: astral-sh/setup-uv@v4
       with:
-        version: "latest"
+        version: "0.14.0"
 
     - name: Set up Python
-      run: uv python install 3.11
+      run: uv python install 3.11.18
 
     - name: Install dependencies
       # v1.18.1: see build-tui job for the rationale — Textual TUI
@@ -301,10 +308,10 @@ jobs:
     - name: Install uv
       uses: astral-sh/setup-uv@v4
       with:
-        version: "latest"
+        version: "0.14.0"
 
     - name: Set up Python
-      run: uv python install 3.11
+      run: uv python install 3.11.18
 
     - name: Install dependencies
       # ppxai-desktop is a thin launcher (~minimal hiddenimports), but

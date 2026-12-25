@@ -65,6 +65,26 @@ echo "========================================"
 echo "Building ppxai for macOS Intel (x86_64)"
 echo "========================================"
 
+# Build with the same exact uv and Python as CI (scripts/bootstrap.py declares
+# both), and only with uv's own Python: Homebrew's links gettext's libintl,
+# OpenSSL, SQLite and mpdecimal as separate libraries, and PyInstaller then
+# ships them in the binaries.
+UV_PIN=$(sed -n 's/^UV_VERSION = "\(.*\)"$/\1/p' scripts/bootstrap.py)
+PYTHON_PIN=$(sed -n 's/^BUILD_PYTHON_VERSION = "\(.*\)"$/\1/p' scripts/bootstrap.py)
+if [ -z "$UV_PIN" ] || [ -z "$PYTHON_PIN" ]; then
+    echo "Error: could not read the uv and Python versions from scripts/bootstrap.py"
+    exit 1
+fi
+UV_FOUND=$(uv --version | awk '{print $2}')
+if [ "$UV_FOUND" != "$UV_PIN" ]; then
+    echo "Error: release builds need uv $UV_PIN, found ${UV_FOUND:-none}."
+    echo "Run: uv self update $UV_PIN"
+    exit 1
+fi
+export UV_MANAGED_PYTHON=1
+export UV_PYTHON="$PYTHON_PIN"
+uv python install "$PYTHON_PIN"
+
 # Install every extra, as CI's build jobs do (uv sync --frozen --all-extras).
 # PyInstaller bundles only what the venv holds: v1.19.5's Intel binaries were
 # built with just --extra build --extra server and shipped without anthropic,

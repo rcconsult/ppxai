@@ -36,6 +36,13 @@ concurrency:
 permissions:
   contents: read
 
+# The exact build toolchain. scripts/bootstrap.py declares both versions;
+# tests/test_toolchain_pins.py fails if a workflow disagrees. Managed-only: a
+# system Python would bring its own shared libraries into the binaries.
+env:
+  UV_PYTHON: "3.11.18"
+  UV_MANAGED_PYTHON: "1"
+
 jobs:
   python:
     runs-on: ubuntu-latest
@@ -60,10 +67,10 @@ jobs:
     - name: Install uv
       uses: astral-sh/setup-uv@v4
       with:
-        version: "latest"
+        version: "0.14.0"
 
     - name: Set up Python
-      run: uv python install 3.11
+      run: uv python install 3.11.18
 
     - name: Install dependencies
       run: uv sync --frozen --all-extras

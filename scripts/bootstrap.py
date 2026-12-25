@@ -23,8 +23,13 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-# Pin uv version for reproducibility
-UV_VERSION = "0.5.14"
+# The exact build toolchain, declared here and nowhere else. The CI workflows
+# repeat both values (tests/test_toolchain_pins.py holds them equal) and
+# scripts/build-intel.sh reads them from this file.
+UV_VERSION = "0.14.0"
+# The Python that release binaries are built with (uv's own standalone build).
+# Development may use any version pyproject.toml allows.
+BUILD_PYTHON_VERSION = "3.11.18"
 
 # Project root (parent of scripts/)
 PROJECT_ROOT = Path(__file__).parent.parent
