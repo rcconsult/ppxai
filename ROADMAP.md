@@ -1040,9 +1040,9 @@ needed; the full bundle is what makes v1.19.x "ready for ppxai-sre."
 
 ---
 
-### v1.19.1 – v1.19.6 - Shipped (summary)
+### v1.19.1 – v1.19.7 - Shipped (summary)
 
-**Status:** ✅ v1.19.1 through v1.19.6 released (v1.19.6 on 2026-12-06 is
+**Status:** ✅ v1.19.1 through v1.19.7 released (v1.19.7 on 2026-12-26 is
 the latest). See [CHANGELOG.md](CHANGELOG.md) and the per-version
 `docs/release-notes-v1.19.*.md` files for full detail — this is a pointer,
 not a restatement.
@@ -1074,6 +1074,11 @@ not a restatement.
   `ppxai.commands`/`ppxai.tui` package roots); the Intel build syncs every
   extra like CI; `--owned` SIGTERM abort and ppxaide's 0×0-terminal crash
   fixed. See [docs/release-notes-v1.19.6.md](docs/release-notes-v1.19.6.md).
+- **v1.19.7** (2026-12-26) — licensing maintenance: no binary contains lxml or
+  libiconv, and the notices cover native libraries and Rust crates (Windows'
+  runtime DLLs still missing); **BREAKING:** key-free search needs the
+  separate `ddgs` program, source installs need Python 3.15. See
+  [docs/release-notes-v1.19.7.md](docs/release-notes-v1.19.7.md).
 
 ### ADR 0013 - SSH remote backend ✅ (shipped v1.19.4)
 
