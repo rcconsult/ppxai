@@ -32,6 +32,9 @@ a = Analysis(
     hooksconfig={},
     runtime_hooks=[],
     excludes=[
+        # Nothing here uses tkinter; on Linux it would ship Tcl/Tk and X11
+        'tkinter',
+        '_tkinter',
         # Exclude heavy packages not needed for desktop launcher
         'pytest',
         'pytest_asyncio',

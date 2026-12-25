@@ -114,7 +114,11 @@ a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=[],
+    excludes=[
+        # Nothing here uses tkinter; on Linux it would ship Tcl/Tk and X11
+        'tkinter',
+        '_tkinter',
+    ],
     win_no_prefer_redirects=False,
     win_private_assemblies=False,
     cipher=block_cipher,

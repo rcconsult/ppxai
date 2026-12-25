@@ -53,6 +53,15 @@ def test_every_spec_bundles_the_notice_for_its_own_binary(spec_file, binary):
     assert call.start() < text.index("pyz = PYZ(")
 
 
+@pytest.mark.parametrize("spec_file", sorted(SPECS))
+def test_no_binary_ships_tkinter(spec_file):
+    # Nothing imports it, but PyInstaller finds it through Pillow and others;
+    # on Linux that adds Tcl/Tk and X11, which the notice does not cover.
+    text = (ROOT / spec_file).read_text(encoding="utf-8")
+    excludes = re.search(r"^    excludes=\[(.*?)^    \]", text, re.S | re.M).group(1)
+    assert "'tkinter'" in excludes and "'_tkinter'" in excludes
+
+
 def test_the_collector_maps_files_to_their_distribution_and_skips_the_stdlib():
     httpx_init = metadata.distribution("httpx").locate_file("httpx/__init__.py")
     toc = [
