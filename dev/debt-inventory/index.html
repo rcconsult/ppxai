@@ -1213,6 +1213,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#item-93-theme-name-changes-nothing-in-the-terminal-apps-and-vscode-commands-rich-textual-vscode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Item 93 — /theme &lt;name&gt; changes nothing in the terminal apps and VSCode [commands / rich / textual / vscode]
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#item-89-false-no-write-tool-was-called-warning-for-files-made-by-shell-commands-engine-validator-web" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1522,17 +1533,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#item-77-dead-client-code-left-after-the-adr-0007-step-5-vscode-migration-commands-vscode-rich" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Item 77 — dead client code left after the ADR 0007 step-5 VSCode migration [commands / vscode / rich]
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#item-79-engineclients-agent-mode-notification-reads-a-checkpoint_dir-attribute-checkpointmanager-doesnt-have-checkpoint-dead-code" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1787,11 +1787,6 @@ quoting them</strong> — this table is a map, not a source.</p>
 <td>debt item for now — owner decision 2026-09-21 (ADR 0007 open decision #4)</td>
 </tr>
 <tr>
-<td><strong>77</strong></td>
-<td>dead client code left after the ADR 0007 step-5 VSCode migration — Rich half (<code>display_tool_help</code>) done, 8 <code>httpClient.ts</code> methods remain</td>
-<td>~15min, verified by grep — no owner decision needed</td>
-</tr>
-<tr>
 <td><strong>79</strong></td>
 <td><code>EngineClient</code>'s file-backend notification reads a <code>checkpoint_dir</code> attribute <code>CheckpointManager</code> doesn't have</td>
 <td>harmless today (the getattr fallback is correct), silently wrong if it and the real backend path ever diverge</td>
@@ -1823,8 +1818,13 @@ quoting them</strong> — this table is a map, not a source.</p>
 </tr>
 <tr>
 <td><strong>89</strong></td>
-<td>a file made by a shell command triggers a false <code>claim_without_action</code> warning</td>
-<td>found by the owner on v1.19.7, 2026-12-26; false warning fixed on master (<code>73207f0a</code>), not released; the tool group's red ✗ is still open</td>
+<td>one failed step puts a red ✗ on a tool group that succeeded in the end</td>
+<td>needs an owner decision; the false <code>claim_without_action</code> warning filed with it shipped fixed in v1.19.8</td>
+</tr>
+<tr>
+<td><strong>93</strong></td>
+<td><code>/theme &lt;name&gt;</code> changes nothing in the terminal apps and VSCode, but reports success</td>
+<td>filed 2026-12-27; found while fixing it for the web</td>
 </tr>
 <tr>
 <td><strong>88</strong></td>
@@ -1941,6 +1941,22 @@ commit unrelated work, so chat edits probably want per-file snapshots.</p>
 <p><strong>Planned:</strong> nothing yet.
 <strong>Trigger to revisit:</strong> the owner's decision, or a user who lost an edit.
 <strong>Effort:</strong> unsized until the design is chosen.</p>
+<h3 id="item-93-theme-name-changes-nothing-in-the-terminal-apps-and-vscode-commands-rich-textual-vscode">Item 93 — <code>/theme &lt;name&gt;</code> changes nothing in the terminal apps and VSCode [commands / rich / textual / vscode]<a class="headerlink" href="#item-93-theme-name-changes-nothing-in-the-terminal-apps-and-vscode-commands-rich-textual-vscode" title="Permanent link">&para;</a></h3>
+<p><strong>Filed 2026-12-27</strong>, while fixing <code>/theme</code> for the web.</p>
+<p><strong>What's wrong, by reading the code:</strong> <code>handle_theme</code> answers "Theme switched
+to: Nord" and attaches a <code>set_theme</code> side effect. Neither terminal app reads
+that kind (<code>grep -rn SET_THEME ppxai/rich ppxai/tui ppxai/rendering</code> finds
+nothing). VSCode forwards it to its webview as <code>setTheme</code>, which has no
+handler. In ppxaide, Ctrl+T and Ctrl+P do change the theme.</p>
+<p>Also, completion offers ppxaide's theme names (<code>_THEME_NAMES</code>) in every
+client, while the command knows only the Rich app's four (<code>THEMES</code>), so most
+offered names are refused. <code>/theme emoji on|off</code> is reported but not applied
+either.</p>
+<p><strong>What to do:</strong> apply the side effect in both terminal apps, each with its own
+list of names, and hide the command in VSCode, whose colours follow the editor.</p>
+<p><strong>Planned:</strong> next bug-fix branch.
+<strong>Trigger to revisit:</strong> a user reports it, or work on themes.
+<strong>Effort:</strong> ~2 h.</p>
 <h3 id="item-89-false-no-write-tool-was-called-warning-for-files-made-by-shell-commands-engine-validator-web">Item 89 — false "no write tool was called" warning for files made by shell commands [engine / validator / web]<a class="headerlink" href="#item-89-false-no-write-tool-was-called-warning-for-files-made-by-shell-commands-engine-validator-web" title="Permanent link">&para;</a></h3>
 <p><strong>Found:</strong> 2026-12-26, owner, web UI on v1.19.7 (the code is older). Asked
 for a PowerPoint file, the model created it with <code>uv run ... python</code> and
@@ -1948,13 +1964,13 @@ opened it. The chat still warned "Model claims to have modified
 'presentation.pptx' but no write tool was called".</p>
 <p><strong>Cause:</strong> <code>ResponseValidator._check_file_claims_without_tools</code> counted only
 the file tools (<code>write_file</code>, <code>apply_patch</code>, ...).</p>
-<p><strong>Fix (on master, <code>73207f0a</code>):</strong> when a shell command ran this
+<p><strong>Fix (shipped in v1.19.8, <code>73207f0a</code>):</strong> when a shell command ran this
 turn and the named file changed on disk since the turn began, there is no
 warning. A missing or untouched file still gets one.</p>
 <p><strong>Still open, needs an owner decision:</strong> the tool group showed a red ✗
 because two of its six steps failed before a later one succeeded. One failed
 step marks the whole group as failed, although the task worked.</p>
-<p><strong>Planned:</strong> the next release after v1.19.7.
+<p><strong>Planned:</strong> when the owner has decided on the ✗.
 <strong>Trigger to revisit:</strong> another false <code>claim_without_action</code> report.
 <strong>Effort:</strong> fix done; about 1 h for the ✗ once decided.</p>
 <h3 id="item-88-google-genai-relies-on-a-typing-internal-python-317-removes-watch">Item 88 — google-genai relies on a typing internal Python 3.17 removes [watch]<a class="headerlink" href="#item-88-google-genai-relies-on-a-typing-internal-python-317-removes-watch" title="Permanent link">&para;</a></h3>
@@ -4287,46 +4303,6 @@ off the fetched roster, delete <code>STREAMING_COMMANDS</code> and its fence
 exemption row, confirm the parity fence still passes with one fewer
 exemption.</p>
 <hr />
-<h3 id="item-77-dead-client-code-left-after-the-adr-0007-step-5-vscode-migration-commands-vscode-rich">Item 77 — dead client code left after the ADR 0007 step-5 VSCode migration [commands / vscode / rich]<a class="headerlink" href="#item-77-dead-client-code-left-after-the-adr-0007-step-5-vscode-migration-commands-vscode-rich" title="Permanent link">&para;</a></h3>
-<p><strong>Filed 2026-09-21.</strong> Found while auditing the step-5 follow-ups above.</p>
-<p><strong>What's wrong, verified by grep:</strong>
-- <code>vscode-extension/src/httpClient.ts</code> methods <code>listFiles</code>, <code>getFileTree</code>,
-  <code>reloadBootstrapContext</code>, <code>getBootstrapStatus</code> have zero callers.
-  <code>grep -rn "\.&lt;method&gt;(" vscode-extension/src ppxai tests</code> and a second
-  pass, <code>grep -rn "&lt;method&gt;" vscode-extension --include="*.ts" --include="*.js" | grep -v node_modules | grep -v httpClient.ts</code>,
-  both return nothing outside their own definitions in <code>httpClient.ts</code>.
-  These four were the HTTP-client half of the <code>/ls</code>/<code>/tree</code>/<code>/context
-  reload</code>/<code>/context show</code> VSCode intercepts that step 5 replaced with
-  factory routing (<code>POST /command/&lt;name&gt;</code>) — the intercepts calling them
-  were deleted, the client methods were not.
-- <code>ppxai/rich/ui.py::display_tool_help</code> had no production caller.
-  <strong>Done, 2026-09-27 (commit <code>1a54fe87</code>):</strong> the function and its
-  <code>tests/test_ui.py::TestToolHelp</code> class were deleted along with several
-  other dead-code finds from the same graphify pass; <code>tests/test_ui.py</code>
-  no longer exists and <code>grep -rn display_tool_help ppxai tests</code> matches
-  nothing.</p>
-<p><strong>Update (2026-09-21, commit <code>beffa197</code>).</strong> Four more <code>httpClient.ts</code>
-methods went dead the same way, this time from the <code>/checkpoint</code>
-migration (open owner decision 7): <code>getCheckpointStatus</code>,
-<code>listCheckpoints</code>, <code>setCheckpointBackend</code>, <code>clearFileCheckpoints</code>.
-Verified: <code>grep -rn "\.&lt;method&gt;(" vscode-extension/src ppxai tests</code>
-for each of the four returns nothing outside their own <code>def</code> in
-<code>httpClient.ts</code>. These were the HTTP-client half of the old
-<code>/checkpoint</code> modal/list/backend-switch flow that the deleted
-<code>LEGACY_INTERCEPTS</code> mechanism drove; the intercepts calling them
-(<code>handlers/commands.ts</code>) are gone, the client methods were not.
-<code>undoCheckpoint</code> is NOT dead — it still has real callers
-(<code>chatPanel.ts:2106</code>, <code>chatPanel.ts:2184</code>, <code>ppxai/web/app.js:651</code>,
-<code>ppxai/web/app.js:1981</code>) and stays out of this item.</p>
-<p><strong>Blast radius:</strong> none — dead code, not reachable from any command path.</p>
-<p><strong>Trigger to revisit:</strong> next pass through either file; cheap to delete
-whenever someone is already editing nearby (same shape as the
-<code>display_file_editing_help</code> deletion in the step-5 follow-ups above,
-which removed a sibling dead function the same day this was found).</p>
-<p><strong>Effort:</strong> ~15min — eight method deletions in <code>httpClient.ts</code> (four
-original plus the four <code>/checkpoint</code> wrappers above, plus their TS type
-declarations if any). The <code>ui.py</code> half is done — see the update above.</p>
-<hr />
 <h3 id="item-79-engineclients-agent-mode-notification-reads-a-checkpoint_dir-attribute-checkpointmanager-doesnt-have-checkpoint-dead-code">Item 79 — <code>EngineClient</code>'s Agent Mode notification reads a <code>checkpoint_dir</code> attribute <code>CheckpointManager</code> doesn't have [checkpoint / dead code]<a class="headerlink" href="#item-79-engineclients-agent-mode-notification-reads-a-checkpoint_dir-attribute-checkpointmanager-doesnt-have-checkpoint-dead-code" title="Permanent link">&para;</a></h3>
 <p><strong>Filed 2026-09-21.</strong> Found while auditing debt Item 78 (test-suite
 hermeticity, closed — see "Closed (recent)" below).</p>
@@ -4640,6 +4616,7 @@ older per-version detail in the v1.18.2/v1.18.3 snapshots. <strong>Exception:</s
 Items 56-60 were never archived — their bodies were deleted on close and
 the one-liner below is all that remains of each.</p>
 <ul>
+<li><strong>Item 77</strong> — dead client code left after the ADR 0007 VSCode migration — closed 2026-12-27 on <code>fix/small-fixes-after-1.19.8</code>: the eight unused <code>httpClient.ts</code> methods are deleted. Full body archived in <a href="../archive/DEBT-INVENTORY-CLOSED/">docs/archive/DEBT-INVENTORY-CLOSED.md</a>.</li>
 <li><strong>Item 90</strong> — an office preview blocked the whole server — closed 2026-12-26 on <code>fix/office-previews</code> (<code>497a0467</code>): conversions run in a thread, one at a time, in a private LibreOffice profile.</li>
 <li><strong>Item 46</strong> — <code>/task</code> tools consent-free AND path-unconfined by default — closed 2026-10-11, both halves (owner decisions). Posture (<code>1bcd6180</code>): <code>execution.task.sandbox.enforcement</code> defaults to <code>"in_process"</code> and the seal confines a run TO its requested workdir (else the session folder, else a per-run scratch folder); <code>BUILTIN_DENY</code> (credentials) applies sealed or not, <code>read_paths.deny</code> applies with the seal off, <code>workdir_ignored</code> is always False. Upgrade regression (<code>d0b5b26e</code>): <code>config.initialize()</code> raises <code>RetiredSecurityKeyError</code> while <code>tools.agent.sandbox</code> is present, and every entry point exits with the message. Fenced by <code>tests/test_retired_security_key_refusal.py</code>, <code>tests/test_task_session_workdir.py</code>, <code>tests/test_filesystem_policy.py::TestBuiltinDenyAndSealOff</code>. Full body archived in <a href="../archive/DEBT-INVENTORY-CLOSED/">docs/archive/DEBT-INVENTORY-CLOSED.md</a>.</li>
 <li><strong>Item 87</strong> — OpenAI's 2026-12-11 shutdown email — closed 2026-11-11. OpenAI's corrected notice (2026-11-11) names gpt-5, gpt-5-mini, gpt-5-nano, gpt-5-pro, o3, o3-pro, matching the deprecations page; the first email's gpt-5.5 / gpt-5.5-pro / gpt-5.4-mini / gpt-5.4-nano were its error (gpt-5.4-nano stays 2027-04-01). The six bare aliases now have rows in <code>engine/model_deprecations.py</code>. Full body archived in <a href="../archive/DEBT-INVENTORY-CLOSED/">docs/archive/DEBT-INVENTORY-CLOSED.md</a>.</li>

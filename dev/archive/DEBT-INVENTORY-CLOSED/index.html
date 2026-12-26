@@ -1722,6 +1722,34 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#closed-on-fixsmall-fixes-after-1198-archived-2026-12-27" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Closed on fix/small-fixes-after-1.19.8 (archived 2026-12-27)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Closed on fix/small-fixes-after-1.19.8 (archived 2026-12-27)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#item-77-dead-client-code-left-after-the-adr-0007-step-5-vscode-migration-commands-vscode-rich-resolved" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Item 77 — dead client code left after the ADR 0007 step-5 VSCode migration [commands / vscode / rich] ✅ RESOLVED
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -4359,6 +4387,47 @@ text instead of being refused, because LibreOffice opens it. Minor.</p>
 <p><strong>Planned:</strong> a release after v1.19.7.
 <strong>Trigger to revisit:</strong> a report of the server hanging during a preview.
 <strong>Effort:</strong> ~1–2 h with tests.</p>
+<h2 id="closed-on-fixsmall-fixes-after-1198-archived-2026-12-27">Closed on <code>fix/small-fixes-after-1.19.8</code> (archived 2026-12-27)<a class="headerlink" href="#closed-on-fixsmall-fixes-after-1198-archived-2026-12-27" title="Permanent link">&para;</a></h2>
+<h3 id="item-77-dead-client-code-left-after-the-adr-0007-step-5-vscode-migration-commands-vscode-rich-resolved">Item 77 — dead client code left after the ADR 0007 step-5 VSCode migration [commands / vscode / rich]  ✅ RESOLVED<a class="headerlink" href="#item-77-dead-client-code-left-after-the-adr-0007-step-5-vscode-migration-commands-vscode-rich-resolved" title="Permanent link">&para;</a></h3>
+<p><strong>Closed 2026-12-27:</strong> the eight methods are deleted from <code>httpClient.ts</code>.</p>
+<p><strong>Filed 2026-09-21.</strong> Found while auditing the step-5 follow-ups above.</p>
+<p><strong>What's wrong, verified by grep:</strong>
+- <code>vscode-extension/src/httpClient.ts</code> methods <code>listFiles</code>, <code>getFileTree</code>,
+  <code>reloadBootstrapContext</code>, <code>getBootstrapStatus</code> have zero callers.
+  <code>grep -rn "\.&lt;method&gt;(" vscode-extension/src ppxai tests</code> and a second
+  pass, <code>grep -rn "&lt;method&gt;" vscode-extension --include="*.ts" --include="*.js" | grep -v node_modules | grep -v httpClient.ts</code>,
+  both return nothing outside their own definitions in <code>httpClient.ts</code>.
+  These four were the HTTP-client half of the <code>/ls</code>/<code>/tree</code>/<code>/context
+  reload</code>/<code>/context show</code> VSCode intercepts that step 5 replaced with
+  factory routing (<code>POST /command/&lt;name&gt;</code>) — the intercepts calling them
+  were deleted, the client methods were not.
+- <code>ppxai/rich/ui.py::display_tool_help</code> had no production caller.
+  <strong>Done, 2026-09-27 (commit <code>1a54fe87</code>):</strong> the function and its
+  <code>tests/test_ui.py::TestToolHelp</code> class were deleted along with several
+  other dead-code finds from the same graphify pass; <code>tests/test_ui.py</code>
+  no longer exists and <code>grep -rn display_tool_help ppxai tests</code> matches
+  nothing.</p>
+<p><strong>Update (2026-09-21, commit <code>beffa197</code>).</strong> Four more <code>httpClient.ts</code>
+methods went dead the same way, this time from the <code>/checkpoint</code>
+migration (open owner decision 7): <code>getCheckpointStatus</code>,
+<code>listCheckpoints</code>, <code>setCheckpointBackend</code>, <code>clearFileCheckpoints</code>.
+Verified: <code>grep -rn "\.&lt;method&gt;(" vscode-extension/src ppxai tests</code>
+for each of the four returns nothing outside their own <code>def</code> in
+<code>httpClient.ts</code>. These were the HTTP-client half of the old
+<code>/checkpoint</code> modal/list/backend-switch flow that the deleted
+<code>LEGACY_INTERCEPTS</code> mechanism drove; the intercepts calling them
+(<code>handlers/commands.ts</code>) are gone, the client methods were not.
+<code>undoCheckpoint</code> is NOT dead — it still has real callers
+(<code>chatPanel.ts:2106</code>, <code>chatPanel.ts:2184</code>, <code>ppxai/web/app.js:651</code>,
+<code>ppxai/web/app.js:1981</code>) and stays out of this item.</p>
+<p><strong>Blast radius:</strong> none — dead code, not reachable from any command path.</p>
+<p><strong>Trigger to revisit:</strong> next pass through either file; cheap to delete
+whenever someone is already editing nearby (same shape as the
+<code>display_file_editing_help</code> deletion in the step-5 follow-ups above,
+which removed a sibling dead function the same day this was found).</p>
+<p><strong>Effort:</strong> ~15min — eight method deletions in <code>httpClient.ts</code> (four
+original plus the four <code>/checkpoint</code> wrappers above, plus their TS type
+declarations if any). The <code>ui.py</code> half is done — see the update above.</p>
 
 
 
