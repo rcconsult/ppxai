@@ -11,6 +11,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **No false "no write tool was called" warning for a file a shell command made.** The check counted only ppxai's file tools, so a PowerPoint file created by a Python command was reported as never written. It now also looks for the file on disk; a claim about a missing or untouched file still warns.
 
+- **An Office preview no longer holds up the whole server.** Rendering ran on the server's event loop, so a chat sent meanwhile waited for it. Conversions now run in a thread, one at a time, with a LibreOffice profile of their own: two at once could silently lose one result, and so could having LibreOffice open on the desktop.
+
+- **The model can read old `.doc`, `.xls` and `.ppt` files when LibreOffice is installed.** They could be attached, but every read tool failed on them. Without LibreOffice the tools now say what is missing, and the preview no longer claims that the model can read the file anyway.
+
+- **Web: spreadsheets show dates, percentages and other formats as Excel does.** A date appeared as `46023` and 25% as `0.25`. Columns still sort by value. Hidden sheets are no longer shown; the header counts them. CSV cells appear as written: dates and leading zeros are kept, and accented letters are no longer garbled.
+
+- **The model's slide tools no longer mix up two decks in one folder.** `render_pptx_slide` and `summarize_pptx_visual` kept their images in a `slides/` folder next to the deck, so a second deck could return the first one's slides. The images now go to `~/.ppxai/.preview-cache/`; an old `slides/` folder can be deleted if you did not create it.
+
+- **PowerPoint: text inside grouped shapes is read, and decks of 100 slides or more preview in the right order.**
+
+- **Office previews that can't be rendered show the text or the reason instead of a server error,** password-protected decks included. A text file named `.docx` or `.pptx` is refused.
+
 ## [1.19.7] - 2026-12-26
 
 Maintenance release for licensing. It is the first version whose binaries contain no lxml or libiconv (LGPL-2.1) and whose licence notices name the native libraries and Rust crates inside them; Windows' runtime libraries are still missing from its notices.

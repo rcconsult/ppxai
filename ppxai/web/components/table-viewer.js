@@ -326,6 +326,26 @@ class DataTableViewer {
         }, 100);
     }
 
+    /** Sort filteredRows by sortColumn, on options.sortValues (row → values) if given. */
+    _sortRows() {
+        const col = this.sortColumn;
+        const value = (row) => (this.options.sortValues?.get(row) ?? row)[col] ?? '';
+        const isoDate = /^\d{4}-\d{2}/;
+        const compare = (valA, valB) => {
+            // parseFloat would sort 2026-01-31 and 2026-02-01 as equal
+            if (!(isoDate.test(valA) && isoDate.test(valB))) {
+                const numA = parseFloat(valA);
+                const numB = parseFloat(valB);
+                if (!isNaN(numA) && !isNaN(numB)) return numA - numB;
+            }
+            const a = valA.toString().toLowerCase();
+            const b = valB.toString().toLowerCase();
+            return a < b ? -1 : a > b ? 1 : 0;
+        };
+        const sign = this.sortAsc ? 1 : -1;
+        this.filteredRows.sort((a, b) => sign * compare(value(a), value(b)));
+    }
+
     /**
      * Sort table by column
      * @param {number} columnIndex - Column index to sort by
@@ -338,24 +358,7 @@ class DataTableViewer {
             this.sortAsc = true;
         }
 
-        this.filteredRows.sort((a, b) => {
-            let valA = a[columnIndex] || '';
-            let valB = b[columnIndex] || '';
-
-            // Try numeric sort first
-            const numA = parseFloat(valA);
-            const numB = parseFloat(valB);
-            if (!isNaN(numA) && !isNaN(numB)) {
-                return this.sortAsc ? numA - numB : numB - numA;
-            }
-
-            // String sort
-            valA = valA.toString().toLowerCase();
-            valB = valB.toString().toLowerCase();
-            if (valA < valB) return this.sortAsc ? -1 : 1;
-            if (valA > valB) return this.sortAsc ? 1 : -1;
-            return 0;
-        });
+        this._sortRows();
 
         this.currentPage = 0;
         this.render();
@@ -411,20 +414,7 @@ class DataTableViewer {
 
         // Re-apply sort if active
         if (this.sortColumn !== null) {
-            this.filteredRows.sort((a, b) => {
-                let valA = a[this.sortColumn] || '';
-                let valB = b[this.sortColumn] || '';
-                const numA = parseFloat(valA);
-                const numB = parseFloat(valB);
-                if (!isNaN(numA) && !isNaN(numB)) {
-                    return this.sortAsc ? numA - numB : numB - numA;
-                }
-                valA = valA.toString().toLowerCase();
-                valB = valB.toString().toLowerCase();
-                if (valA < valB) return this.sortAsc ? -1 : 1;
-                if (valA > valB) return this.sortAsc ? 1 : -1;
-                return 0;
-            });
+            this._sortRows();
         }
 
         this.currentPage = 0;

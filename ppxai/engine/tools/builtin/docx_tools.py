@@ -13,10 +13,12 @@ Resolves `file_id` through the engine's SessionFileStore.
 
 from __future__ import annotations
 
+import asyncio
 import xml.etree.ElementTree as ET
 import zipfile
 from typing import Any
 
+from ....common.libreoffice import modern_office_file
 from ...file_ref import FILE_REF_PROPERTIES, resolve_file_reference
 from ...types import ToolEngineProtocol, ToolManagerProtocol
 from ..base import BaseTool
@@ -84,7 +86,8 @@ class ReadDocxTool(BaseTool):
         self.engine = engine
         self.name = "read_docx"
         self.description = (
-            "Read text content from a Word document (.docx). Returns the "
+            "Read text content from a Word document (.docx, or .doc if "
+            "LibreOffice is installed). Returns the "
             "extracted text with paragraph breaks preserved. Pass either "
             "'file_id' (chat attachment) or 'path' (workspace file) — "
             "exactly one is required."
@@ -107,7 +110,11 @@ class ReadDocxTool(BaseTool):
         if not _is_docx(meta):
             return f"Error: {meta.name!r} is not a Word document (type={meta.media_type!r})."
 
-        text = _extract_docx_text(meta.path)
+        try:
+            readable = await asyncio.to_thread(modern_office_file, meta.path, meta.name)
+        except (OSError, RuntimeError) as exc:
+            return f"Error: {exc}"
+        text = _extract_docx_text(readable)
 
         if len(text) > _MAX_TEXT_CHARS:
             text = text[:_MAX_TEXT_CHARS] + f"\n\n[Truncated at {_MAX_TEXT_CHARS:,} chars]"

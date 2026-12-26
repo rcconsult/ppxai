@@ -27,17 +27,10 @@ move to a shared `ppxai/common/libreoffice.py`.
 from __future__ import annotations
 
 import shutil
-import subprocess
 import tempfile
 from pathlib import Path
 
-from .libreoffice import find_libreoffice
-
-# LibreOffice headless cold-start is slow (~2-5s) and a large document
-# can take longer than the default 30s; 120s is the empirical ceiling
-# for the largest documents seen in practice. Callers that need a
-# different bound should open a parameter, not rewrite this.
-_CONVERSION_TIMEOUT_SECONDS = 120
+from .libreoffice import CONVERSION_LOCK, find_libreoffice, run_conversion
 
 
 def convert_docx_to_pdf(source_path: Path, cache_dir: Path) -> Path:
@@ -69,6 +62,11 @@ def convert_docx_to_pdf(source_path: Path, cache_dir: Path) -> Path:
                       problem).
     """
     cache_dir = Path(cache_dir)
+    with CONVERSION_LOCK:
+        return _cached_pdf(source_path, cache_dir)
+
+
+def _cached_pdf(source_path: Path, cache_dir: Path) -> Path:
     cached_pdf = cache_dir / "preview.pdf"
     if cached_pdf.exists():
         # v1.18.7: validate that the cached PDF is at least as new as
@@ -99,19 +97,10 @@ def convert_docx_to_pdf(source_path: Path, cache_dir: Path) -> Path:
         raise RuntimeError("LibreOffice not found")
 
     with tempfile.TemporaryDirectory() as tmpdir:
-        subprocess.run(
-            [
-                soffice, "--headless", "--norestore",
-                "--convert-to", "pdf",
-                "--outdir", tmpdir,
-                str(source_path),
-            ],
-            capture_output=True,
-            timeout=_CONVERSION_TIMEOUT_SECONDS,
-        )
-        pdf_candidates = list(Path(tmpdir).glob("*.pdf"))
-        if not pdf_candidates:
+        pdf = run_conversion(soffice, source_path, "pdf", tmpdir)
+        if pdf is None:
             raise RuntimeError("LibreOffice produced no PDF output")
-        shutil.copy2(pdf_candidates[0], cached_pdf)
+        # copyfile: the cache's age must be now, not the source's
+        shutil.copyfile(pdf, cached_pdf)
 
     return cached_pdf

@@ -4,7 +4,6 @@ File operations endpoints (search, list, tree, read, write, image).
 
 import asyncio
 import base64
-import hashlib
 import os
 import time
 from pathlib import Path
@@ -15,8 +14,9 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 import ppxai.engine.tools.builtin.pptx_tools as _pptx_tools
 
 from ...common.docx_to_pdf import convert_docx_to_pdf
+from ...common.libreoffice import office_cache_dir
 from ...common.logger import get_logger
-from ...common.pptx_reader import PptxFile
+from ...common.pptx_reader import PptxError, PptxFile
 from ...config import get_file_tree_ignore_dirs
 from ...engine.tools.builtin.docx_tools import _extract_docx_text
 from ..models import FileReadRequest, FileSearchRequest, FileWriteRequest
@@ -37,27 +37,6 @@ logger = get_logger("server")
 # via get_file_tree_ignore_dirs() at request time so config changes take
 # effect without server restart. The four call sites below all use the
 # function, NOT a cached module-level constant.
-
-# v1.18.7: path-derived cache for /files/preview (path-based variant).
-# Each unique path gets its own subdir keyed by sha256, so re-rendering
-# the same file is free across server restarts. Lives at
-# ~/.ppxai/.preview-cache/<sha256-prefix>/ in parallel to the file_store-
-# backed cache at meta.path.parent / "slides" that the existing
-# /files/preview/{file_id} uses. Separating them avoids collision
-# between attached-file previews and browse-only previews.
-_PREVIEW_CACHE_ROOT = Path.home() / ".ppxai" / ".preview-cache"
-
-
-def _path_cache_dir(path: Path) -> Path:
-    """Per-file cache dir for path-based preview rendering.
-
-    Uses the first 16 hex chars of sha256(absolute_path) as the dir
-    name — collision-resistant for any realistic file count, short
-    enough that the cache root stays browseable in a file manager.
-    """
-    digest = hashlib.sha256(str(path.resolve()).encode("utf-8")).hexdigest()[:16]
-    return _PREVIEW_CACHE_ROOT / digest
-
 
 router = APIRouter()
 
@@ -774,6 +753,17 @@ async def read_file(
 _LEGACY_OFFICE_EXTENSIONS = {'.ppt', '.doc'}
 
 
+def _is_office_content(path: Path) -> bool:
+    """Whether the file is a zip (.docx, .pptx) or an OLE container, which old
+    and password-protected Office files are."""
+    try:
+        with path.open("rb") as fh:
+            head = fh.read(4)
+    except OSError:
+        return True  # let the renderer report it
+    return head[:2] == b"PK" or head == b"\xd0\xcf\x11\xe0"
+
+
 def _text_fallback(*, kind: str, name: str, total: int, content: str,
                    slide: int | None = None) -> JSONResponse:
     """The single text_fallback JSON shape (LibreOffice-missing degrade)."""
@@ -831,6 +821,12 @@ def render_office_preview(
             ),
         )
 
+    if ext in {'.docx', '.pptx'} and not _is_office_content(file_path):
+        # LibreOffice opens any text file and would show it as a document.
+        raise HTTPException(
+            status_code=400, detail=f"{name} is not an Office file, despite its name",
+        )
+
     is_word = ext in {'.docx', '.doc'}
     is_legacy = ext in _LEGACY_OFFICE_EXTENSIONS
 
@@ -842,8 +838,11 @@ def render_office_preview(
             try:
                 pdf_path = convert_docx_to_pdf(file_path, cache_dir)
             except Exception as exc:
-                raise HTTPException(status_code=500, detail=f"Conversion failed: {exc}")
-            if total:
+                # No PDF is no server fault (confined, broken or timed-out
+                # LibreOffice, protected file): show the text, as for PPTX.
+                logger.warning(f"Word preview of {name} failed, showing text: {exc}")
+                pdf_path = None
+            if pdf_path is not None and total:
                 return JSONResponse({
                     "total": 1, "name": name, "type": "pdf", "kind": "word",
                     "libreoffice_available": True,
@@ -852,18 +851,19 @@ def render_office_preview(
             # handles If-Modified-Since → 304; no-cache forces revalidation
             # each click so edits propagate instantly while the round-trip
             # stays cheap (304, no body).
-            return FileResponse(
-                pdf_path,
-                media_type="application/pdf",
-                headers={"Cache-Control": "private, no-cache"},
-            )
-        # LibreOffice missing — degrade to text (never 503 / 500).
+            if pdf_path is not None:
+                return FileResponse(
+                    pdf_path,
+                    media_type="application/pdf",
+                    headers={"Cache-Control": "private, no-cache"},
+                )
+        # LibreOffice missing or no PDF — degrade to text (never 503 / 500).
         if is_legacy:
             return _text_fallback(
                 kind="word", name=name, total=1,
                 content=(f"Legacy binary `{ext}` preview needs LibreOffice "
-                         f"(install it for a rendered preview). The model can "
-                         f"still read the document via tools."),
+                         f"(install it for a rendered preview). The model "
+                         f"can't read this format without it either."),
             )
         try:
             text = _extract_docx_text(file_path)
@@ -877,7 +877,8 @@ def render_office_preview(
         try:
             pngs = _pptx_tools.render_pptx_slides(file_path, cache_dir)
         except Exception as exc:
-            raise HTTPException(status_code=500, detail=f"Render failed: {exc}")
+            logger.warning(f"Slide preview of {name} failed, showing text: {exc}")
+            pngs = []
         # A present LibreOffice that produces NO output is not a server fault —
         # it's a confined/broken install (e.g. the Ubuntu snap can't read files
         # outside $HOME and exits 0 with an empty result). The contract is
@@ -910,13 +911,16 @@ def render_office_preview(
         return _text_fallback(
             kind="presentation", name=name, total=1,
             content=(f"Legacy binary `{ext}` preview needs LibreOffice "
-                     f"(install it for raster slide previews)."),
+                     f"(install it for raster slide previews). The model "
+                     f"can't read this format without it either."),
         )
     try:
         with PptxFile(file_path) as deck:
             slide_count = len(deck)
-    except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Cannot open PPTX: {exc}")
+    except (OSError, PptxError) as exc:
+        return _text_fallback(
+            kind="presentation", name=name, total=1, content=f"(Cannot open: {exc})",
+        )
 
     if total:
         return JSONResponse({
@@ -944,8 +948,10 @@ async def preview_file_by_path(
     """
     logger.info(f"HTTP GET /files/preview - path: {path} slide: {slide} total: {total}")
     resolved = _resolve_safe_path(path, s.engine, cwd_anchor)
-    return render_office_preview(
-        resolved, resolved.name, resolved.suffix, _path_cache_dir(resolved),
+    # In a thread: LibreOffice takes seconds, and the event loop serves everyone.
+    return await asyncio.to_thread(
+        render_office_preview,
+        resolved, resolved.name, resolved.suffix, office_cache_dir(resolved),
         slide=slide, total=total,
     )
 

@@ -381,10 +381,15 @@ class OfficeFileView extends BaseView {
         }
         try {
             const wb = isCsv
-                ? window.XLSX.read(atob(b64), { type: 'string' })
+                // raw: keep CSV cells as written (dates, leading zeros)
+                ? window.XLSX.read(new TextDecoder().decode(
+                    Uint8Array.from(atob(b64), c => c.charCodeAt(0))), { type: 'string', raw: true })
                 : window.XLSX.read(b64, { type: 'base64' });
+            const names = wb.SheetNames.filter((_, i) => !wb.Workbook?.Sheets?.[i]?.Hidden);
             if (infoEl) {
-                infoEl.textContent = `${wb.SheetNames.length} sheet${wb.SheetNames.length > 1 ? 's' : ''} • ${sizeKB} KB`;
+                const hidden = wb.SheetNames.length - names.length;
+                infoEl.textContent = `${names.length} sheet${names.length > 1 ? 's' : ''}`
+                    + `${hidden ? ` (+${hidden} hidden)` : ''} • ${sizeKB} KB`;
             }
             const tabsEl = document.createElement('div');
             tabsEl.className = 'xlsx-tabs';
@@ -397,25 +402,29 @@ class OfficeFileView extends BaseView {
                 tabsEl.querySelectorAll('.xlsx-tab').forEach((t, i) => {
                     t.classList.toggle('active', i === idx);
                 });
-                const ws = wb.Sheets[wb.SheetNames[idx]];
-                const json = window.XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+                const ws = wb.Sheets[names[idx]];
+                // Shown as Excel formats them (dates, percentages); sorted by value.
+                const asRows = (raw) => window.XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw });
+                const json = asRows(false);
+                const values = asRows(true);
                 if (!json.length) {
                     tableEl.innerHTML = '<p style="padding:16px;color:var(--text-muted);">Empty sheet</p>';
                     return;
                 }
                 const headers = json[0].map(h => String(h));
                 const rows = json.slice(1).map(r => r.map(c => String(c)));
+                const sortValues = new Map(rows.map((r, i) => [r, values[i + 1]]));
                 tableEl.innerHTML = '';
                 if (typeof DataTableViewer !== 'undefined') {
                     new DataTableViewer(tableEl, { headers, rows, rowCount: rows.length }, {
                         maxHeight: 'none', pageSize: 200,
-                        sortable: true, filterable: true, showRowNumbers: true,
+                        sortable: true, filterable: true, showRowNumbers: true, sortValues,
                     });
                 } else {
                     tableEl.innerHTML = _ofvBuildTableHtml(headers, rows);
                 }
             };
-            wb.SheetNames.forEach((sn, i) => {
+            names.forEach((sn, i) => {
                 const tab = document.createElement('button');
                 tab.className = 'xlsx-tab';
                 tab.textContent = sn;

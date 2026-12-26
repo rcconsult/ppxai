@@ -18,6 +18,8 @@ render images, PDFs, and other media inline. Used by:
     → JSON {"total": N, "name": "..."} when total=true (PPTX)
 """
 
+import asyncio
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
 
@@ -132,7 +134,8 @@ async def preview_file(
     if ext not in OFFICE_PREVIEWABLE_EXTENSIONS:
         ext = ".docx" if is_word_document(meta) else ".pptx"
 
-    return render_office_preview(
+    return await asyncio.to_thread(
+        render_office_preview,
         meta.path, meta.name, ext, meta.path.parent / "preview",
         slide=slide, total=total,
     )

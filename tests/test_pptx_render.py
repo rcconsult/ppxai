@@ -8,6 +8,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
+from ppxai.common.libreoffice import office_cache_dir
+
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
@@ -81,7 +83,7 @@ class TestRenderPptxSlides:
 
         cache_dir = tmp_path / "slides"
 
-        with patch("ppxai.engine.tools.builtin.pptx_tools.subprocess") as mock_sub:
+        with patch("ppxai.common.libreoffice.subprocess") as mock_sub:
             mock_sub.run.return_value = MagicMock(returncode=1)
             result = render_pptx_slides(tmp_path / "dummy.pptx", cache_dir)
 
@@ -114,7 +116,7 @@ class TestRenderPptxSlides:
         # When source is newer, LibreOffice is invoked to re-render. The
         # cache should be wiped first. Patch subprocess so we don't need
         # LibreOffice installed for the test.
-        with patch("ppxai.engine.tools.builtin.pptx_tools.subprocess") as mock_sub:
+        with patch("ppxai.common.libreoffice.subprocess") as mock_sub:
             mock_sub.run.return_value = MagicMock(returncode=0)
             # No PDF produced → falls back to empty after invalidating.
             result = render_pptx_slides(source, cache_dir)
@@ -140,7 +142,7 @@ class TestRenderPptxSlides:
         future_time = source.stat().st_mtime + 60
         os.utime(cached, (future_time, future_time))
 
-        with patch("ppxai.engine.tools.builtin.pptx_tools.subprocess") as mock_sub:
+        with patch("ppxai.common.libreoffice.subprocess") as mock_sub:
             result = render_pptx_slides(source, cache_dir)
 
         # Cache hit — no LibreOffice call, cache file intact.
@@ -214,7 +216,7 @@ class TestRenderPptxSlideTool:
         tool = RenderPptxSlideTool(engine)
 
         # Mock render to return 3 PNGs
-        cache_dir = meta.path.parent / "slides"
+        cache_dir = office_cache_dir(meta.path)
         cache_dir.mkdir(parents=True)
         for i in range(1, 4):
             (cache_dir / f"slide-0{i}.png").write_bytes(b"PNG")
@@ -236,7 +238,7 @@ class TestRenderPptxSlideTool:
         tool = RenderPptxSlideTool(engine)
 
         # Pre-populate cache
-        cache_dir = meta.path.parent / "slides"
+        cache_dir = office_cache_dir(meta.path)
         cache_dir.mkdir(parents=True)
         png_data = b"\x89PNG\r\n\x1a\nfake-png-data"
         (cache_dir / "slide-01.png").write_bytes(png_data)
@@ -295,7 +297,7 @@ class TestSummarizePptxVisualTool:
         tool = SummarizePptxVisualTool(engine)
 
         # Pre-populate cache with 3 slides
-        cache_dir = meta.path.parent / "slides"
+        cache_dir = office_cache_dir(meta.path)
         cache_dir.mkdir(parents=True)
         for i in range(1, 4):
             (cache_dir / f"slide-0{i}.png").write_bytes(b"\x89PNGfake")
@@ -319,7 +321,7 @@ class TestSummarizePptxVisualTool:
         engine = _make_engine(file_store=store, has_vl=True, caption_result="Content")
         tool = SummarizePptxVisualTool(engine)
 
-        cache_dir = meta.path.parent / "slides"
+        cache_dir = office_cache_dir(meta.path)
         cache_dir.mkdir(parents=True)
         for i in range(1, 6):
             (cache_dir / f"slide-0{i}.png").write_bytes(b"\x89PNGfake")
@@ -342,7 +344,7 @@ class TestSummarizePptxVisualTool:
         engine = _make_engine(file_store=store, has_vl=True, caption_result="")
         tool = SummarizePptxVisualTool(engine)
 
-        cache_dir = meta.path.parent / "slides"
+        cache_dir = office_cache_dir(meta.path)
         cache_dir.mkdir(parents=True)
         (cache_dir / "slide-01.png").write_bytes(b"\x89PNGfake")
 

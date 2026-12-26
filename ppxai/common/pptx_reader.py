@@ -15,6 +15,7 @@ from __future__ import annotations
 import posixpath
 import xml.etree.ElementTree as ET
 import zipfile
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -94,13 +95,12 @@ class PptxFile:
     def slide(self, number: int) -> Slide:
         """The 1-based ``number``th slide in presentation order."""
         tree = self._xml(self._slides[number - 1]).find("cSld/spTree")
-        elements = [] if tree is None else [e for e in tree if e.tag in _SHAPE_TAGS]
         shapes = []
         titled = False
-        for element in elements:
+        for element, grouped in _elements(tree):
             shape = _shape(element)
             # The title is the first placeholder with index 0 (the default).
-            if not titled and _placeholder_index(element) == 0:
+            if not titled and not grouped and _placeholder_index(element) == 0:
                 shape.is_title = titled = True
             shapes.append(shape)
         return Slide(shapes)
@@ -153,6 +153,19 @@ class PptxFile:
                 raise PptxError(f"slide {len(parts) + 1} points at nothing")
             parts.append(relationships[rel_id][1])
         return parts
+
+
+def _elements(tree: ET.Element | None) -> Iterator[tuple[ET.Element, bool]]:
+    """The slide's shapes in order, each group replaced by its members.
+    The flag says whether the shape sits in a group."""
+    # A stack, not recursion: the nesting depth comes from the file.
+    stack = [(e, False) for e in reversed(tree if tree is not None else ())]
+    while stack:
+        element, grouped = stack.pop()
+        if element.tag == "grpSp":
+            stack.extend((e, True) for e in reversed(element))
+        elif element.tag in _SHAPE_TAGS:
+            yield element, grouped
 
 
 def _placeholder_index(element: ET.Element) -> int | None:

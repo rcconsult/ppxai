@@ -22,10 +22,12 @@ users won't need.
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 
 from ppxai.constants import install_extra_hint
 
+from ....common.libreoffice import modern_office_file
 from ...file_ref import FILE_REF_PROPERTIES, resolve_file_reference
 from ...types import ToolEngineProtocol, ToolManagerProtocol
 from ..base import BaseTool
@@ -94,7 +96,10 @@ class ListExcelSheetsTool(BaseTool):
             return f"Error: openpyxl not installed. Install with: {install_extra_hint('data')}"
 
         try:
-            wb = openpyxl.load_workbook(str(meta.path), read_only=True, data_only=True)
+            readable = await asyncio.to_thread(modern_office_file, meta.path, meta.name)
+            wb = openpyxl.load_workbook(str(readable), read_only=True, data_only=True)
+        except RuntimeError as exc:
+            return f"Error: {exc}"
         except Exception as exc:
             return f"Error opening {meta.name!r}: {exc}"
 
@@ -198,7 +203,10 @@ class ReadExcelSheetTool(BaseTool):
             return f"Error: openpyxl not installed. Install with: {install_extra_hint('data')}"
 
         try:
-            wb = openpyxl.load_workbook(str(meta.path), read_only=True, data_only=True)
+            readable = await asyncio.to_thread(modern_office_file, meta.path, meta.name)
+            wb = openpyxl.load_workbook(str(readable), read_only=True, data_only=True)
+        except RuntimeError as exc:
+            return f"Error: {exc}"
         except Exception as exc:
             return f"Error opening {meta.name!r}: {exc}"
 

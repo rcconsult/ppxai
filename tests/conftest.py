@@ -80,8 +80,7 @@ def _redirect_home_to_tmp() -> Path:
     BOTH halves of the same hazard and a constant list only covers one.
 
       * import-time constants — `PPXAI_HOME`/`SESSIONS_DIR` (config/loader.py),
-        `SESSION_STATE_FILE` (engine/session.py), `_PREVIEW_CACHE_ROOT`
-        (server/routes/files.py), `HINT_TEMPLATES_FILE`, `_DEFAULT_STAGING_DIR`,
+        `SESSION_STATE_FILE` (engine/session.py), `HINT_TEMPLATES_FILE`, `_DEFAULT_STAGING_DIR`,
         `PREVIEW_LOGS_DIR` — plus every module that did `from … import
         SESSIONS_DIR` and holds its OWN binding (`ppxai/checkpoint.py:25`), so
         patching the defining module alone does not redirect the importer;

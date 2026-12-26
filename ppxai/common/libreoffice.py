@@ -22,9 +22,15 @@ while the server is running is picked up on the next request, no restart.
 Leaf module: stdlib only, no ppxai imports.
 """
 
+import atexit
+import functools
+import hashlib
 import os
 import shutil
+import subprocess
 import sys
+import tempfile
+import threading
 from pathlib import Path
 
 # Executable names to probe on PATH, in preference order. Linux ships
@@ -112,9 +118,6 @@ def libreoffice_can_read(directory: "os.PathLike | str") -> bool:
     guard so a confined dev box doesn't report a false code regression; the
     render tool itself already fails loud with a caller-readable message.
     """
-    import subprocess
-    import tempfile
-
     soffice = find_libreoffice()
     if soffice is None:
         return False
@@ -126,11 +129,106 @@ def libreoffice_can_read(directory: "os.PathLike | str") -> bool:
             src.write_text("probe", encoding="utf-8")
             outdir = work_path / "out"
             outdir.mkdir()
-            subprocess.run(
-                [soffice, "--headless", "--norestore",
-                 "--convert-to", "pdf", "--outdir", str(outdir), str(src)],
-                capture_output=True, timeout=60,
-            )
+            run_conversion(soffice, src, "pdf", outdir, timeout=60)
             return any(outdir.iterdir())
     except (OSError, subprocess.SubprocessError):
         return False
+
+
+# One conversion at a time in this process: two soffice runs sharing a profile
+# lose one of the outputs, with exit code 0. Callers hold it around their cache
+# check too, so nobody reads a half-written cache. (pypdfium2, which draws the
+# slides, is not thread-safe either.)
+CONVERSION_LOCK = threading.RLock()
+
+_CONVERSION_TIMEOUT_SECONDS = 120
+
+
+@functools.cache
+def _profile_uri() -> str:
+    """This process's own LibreOffice profile, removed at exit.
+
+    With the user's profile, a conversion fails silently while LibreOffice is
+    open on the desktop or another ppxai process is converting.
+    """
+    profile = tempfile.mkdtemp(prefix="ppxai-libreoffice-")
+    atexit.register(shutil.rmtree, profile, ignore_errors=True)
+    return Path(profile).as_uri()
+
+
+def run_conversion(
+    soffice: str, source: Path, to: str, outdir: "Path | str",
+    timeout: float = _CONVERSION_TIMEOUT_SECONDS,
+) -> Path | None:
+    """Convert ``source`` to the ``--convert-to`` format ``to`` in ``outdir``.
+
+    Returns the file LibreOffice wrote, or None: its exit code is 0 even when
+    it could not read the source. Blocks for seconds, so async callers use a
+    thread.
+    """
+    with CONVERSION_LOCK:
+        subprocess.run(
+            [
+                soffice, f"-env:UserInstallation={_profile_uri()}",
+                "--headless", "--norestore",
+                "--convert-to", to, "--outdir", str(outdir), str(source),
+            ],
+            capture_output=True,
+            timeout=timeout,
+        )
+        return next(Path(outdir).glob(f"*.{to.partition(':')[0]}"), None)
+
+
+def office_cache_dir(path: Path) -> Path:
+    """Where conversions of the file at ``path`` are cached: one folder per
+    file, under ``~/.ppxai/.preview-cache/``."""
+    digest = hashlib.sha256(str(Path(path).resolve()).encode("utf-8")).hexdigest()[:16]
+    return Path.home() / ".ppxai" / ".preview-cache" / digest
+
+
+#: Old binary formats and what LibreOffice turns them into for reading.
+_LEGACY_FORMATS = {
+    ".doc": "docx:MS Word 2007 XML",
+    ".xls": "xlsx:Calc MS Excel 2007 XML",
+    ".ppt": "pptx:Impress MS PowerPoint 2007 XML",
+}
+
+
+def modern_office_file(path: Path, name: str) -> Path:
+    """A file the .docx/.xlsx/.pptx readers can open: ``path`` itself, or a
+    cached conversion of it when ``name`` is an old .doc/.xls/.ppt.
+
+    Raises RuntimeError, worded for the model, when an old file can't be
+    converted. Blocks like `run_conversion`.
+    """
+    old = Path(name).suffix.lower()
+    to = _LEGACY_FORMATS.get(old)
+    if to is None:
+        return path
+    new = f".{to.partition(':')[0]}"
+    advice = f"Ask the user to save it as {new}."
+    soffice = find_libreoffice()
+    if soffice is None:
+        raise RuntimeError(
+            f"{name!r} is in the old {old} format, which can only be read with "
+            f"LibreOffice, and that is not installed. {advice}"
+        )
+    cached = office_cache_dir(path) / f"converted{new}"
+    with CONVERSION_LOCK:
+        if cached.exists() and cached.stat().st_mtime >= path.stat().st_mtime:
+            return cached
+        cached.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory() as tmpdir:
+            try:
+                converted = run_conversion(soffice, path, to, tmpdir)
+            except (OSError, subprocess.SubprocessError) as exc:
+                raise RuntimeError(
+                    f"LibreOffice could not convert {name!r}: {exc}. {advice}"
+                ) from exc
+            if converted is None:
+                raise RuntimeError(
+                    f"LibreOffice could not convert {name!r}; it may be damaged "
+                    f"or password-protected. {advice}"
+                )
+            shutil.copyfile(converted, cached)
+    return cached

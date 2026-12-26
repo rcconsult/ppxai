@@ -20,7 +20,7 @@ from ppxai.engine.tools.builtin.pptx_tools import extract_pptx_slide_text
 pptx = pytest.importorskip("pptx")
 from pptx.chart.data import CategoryChartData  # noqa: E402
 from pptx.enum.chart import XL_CHART_TYPE  # noqa: E402
-from pptx.enum.shapes import MSO_CONNECTOR, MSO_SHAPE  # noqa: E402
+from pptx.enum.shapes import MSO_CONNECTOR, MSO_SHAPE, MSO_SHAPE_TYPE  # noqa: E402
 from pptx.util import Inches  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -30,6 +30,15 @@ PNG = bytes.fromhex(
     "1f15c4890000000d49444154789c6360606060000000050001a5f64540"
     "0000000049454e44ae426082"
 )
+
+
+def _flat(shapes):
+    """The shapes with each group replaced by its members, as the reader does."""
+    for shape in shapes:
+        if shape.shape_type == MSO_SHAPE_TYPE.GROUP:
+            yield from _flat(shape.shapes)
+        else:
+            yield shape
 
 
 def _reference(path):
@@ -47,7 +56,7 @@ def _reference(path):
     for slide in pptx.Presentation(str(path)).slides:
         title = slide.shapes.title
         shapes = []
-        for shape in slide.shapes:
+        for shape in _flat(slide.shapes):
             k = kind(shape)
             paragraphs = [(p.level, p.text) for p in shape.text_frame.paragraphs] if k == "TEXT" else []
             rows = [[c.text for c in r.cells] for r in shape.table.rows] if k == "TABLE" else []

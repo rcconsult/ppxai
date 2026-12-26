@@ -20,6 +20,7 @@ follow-up step — they require system dependencies not all users have.
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import subprocess
 import tempfile
@@ -28,7 +29,14 @@ from pathlib import Path
 from typing import Any
 
 from ....common import pptx_reader
-from ....common.libreoffice import find_libreoffice, libreoffice_available
+from ....common.libreoffice import (
+    CONVERSION_LOCK,
+    find_libreoffice,
+    libreoffice_available,
+    modern_office_file,
+    office_cache_dir,
+    run_conversion,
+)
 from ...file_ref import FILE_REF_PROPERTIES, resolve_file_reference
 from ...types import ToolEngineProtocol, ToolManagerProtocol
 from ..base import BaseTool
@@ -36,7 +44,7 @@ from ..base import BaseTool
 _MAX_TEXT_CHARS = 100_000
 
 
-def extract_pptx_slide_text(path: Path, slide_num: int) -> str:
+def extract_pptx_slide_text(path: Path, slide_num: int, name: str | None = None) -> str:
     """Extract title + body text + tables from one PPTX slide as markdown.
 
     Pure, path-based public helper. Two callers today:
@@ -55,6 +63,7 @@ def extract_pptx_slide_text(path: Path, slide_num: int) -> str:
     Args:
         path: Filesystem path to the .pptx/.ppt file.
         slide_num: 1-based slide index.
+        name: What to call the file in the output; default its own name.
 
     Returns:
         Markdown string with `# {name} — Slide N of M`, optional
@@ -62,6 +71,7 @@ def extract_pptx_slide_text(path: Path, slide_num: int) -> str:
         Returns `"Error: <reason>"` on any failure (file
         unreadable, slide_num out of range).
     """
+    name = name or path.name
     try:
         with pptx_reader.PptxFile(path) as deck:
             total = len(deck)
@@ -73,9 +83,9 @@ def extract_pptx_slide_text(path: Path, slide_num: int) -> str:
                 return f"Error: slide {slide_num} out of range (presentation has {total} slides)."
             slide = deck.slide(slide_num)
     except (OSError, pptx_reader.PptxError) as exc:
-        return f"Error opening {path.name!r}: {exc}"
+        return f"Error opening {name!r}: {exc}"
 
-    lines: list[str] = [f"# {path.name} — Slide {slide_num} of {total}\n"]
+    lines: list[str] = [f"# {name} — Slide {slide_num} of {total}\n"]
     if slide.title:
         lines.append(f"## {slide.title}\n")
 
@@ -164,8 +174,11 @@ class ListPptxSlidesTool(BaseTool):
             return f"Error: {meta.name!r} is not a PowerPoint file (type={meta.media_type!r})."
 
         try:
-            with pptx_reader.PptxFile(meta.path) as deck:
+            path = await asyncio.to_thread(modern_office_file, meta.path, meta.name)
+            with pptx_reader.PptxFile(path) as deck:
                 slides = [deck.slide(n) for n in range(1, len(deck) + 1)]
+        except RuntimeError as exc:
+            return f"Error: {exc}"
         except (OSError, pptx_reader.PptxError) as exc:
             return f"Error opening {meta.name!r}: {exc}"
 
@@ -226,11 +239,11 @@ class ReadPptxSlideTextTool(BaseTool):
             return f"Error: {err}"
         if not _is_pptx(meta):
             return f"Error: {meta.name!r} is not a PowerPoint file."
-        # Delegate to the path-based public helper. The slide-name
-        # prefix in the helper output uses `path.name` (== meta.name
-        # for store-resolved files), so the historical output shape
-        # is preserved byte-for-byte.
-        return extract_pptx_slide_text(meta.path, slide)
+        try:
+            path = await asyncio.to_thread(modern_office_file, meta.path, meta.name)
+        except (OSError, RuntimeError) as exc:
+            return f"Error: {exc}"
+        return extract_pptx_slide_text(path, slide, name=meta.name)
 
 
 def _paragraphs_to_markdown(paragraphs: list[tuple[int, str]]) -> str:
@@ -287,10 +300,20 @@ def render_pptx_slides(pptx_path: Path, cache_dir: Path) -> list[Path]:
     stale slides after the model rewrites the .pptx (v1.18.7 fix).
     Returns a list of PNG paths sorted by slide number.
     """
+    with CONVERSION_LOCK:
+        return _cached_slides(pptx_path, cache_dir)
+
+
+def _slide_images(cache_dir: Path) -> list[Path]:
+    """The cached slides by number: slide-100 sorts before slide-11 by name."""
+    return sorted(cache_dir.glob("slide-*.png"), key=lambda p: (len(p.name), p.name))
+
+
+def _cached_slides(pptx_path: Path, cache_dir: Path) -> list[Path]:
     # Check cache first. v1.18.7: validate that the cache is at least as
     # new as the source — otherwise the file-tree preview keeps showing
     # the pre-edit slides after the model rewrites the .pptx.
-    cached = sorted(cache_dir.glob("slide-*.png"))
+    cached = _slide_images(cache_dir)
     if cached:
         try:
             source_mtime = pptx_path.stat().st_mtime
@@ -328,21 +351,9 @@ def render_pptx_slides(pptx_path: Path, cache_dir: Path) -> list[Path]:
         # binary required).
         # Single-step `--convert-to png` only emits the first slide on
         # some LibreOffice versions, so go via PDF.
-        subprocess.run(
-            [
-                soffice, "--headless", "--norestore",
-                "--convert-to", "pdf",
-                "--outdir", tmpdir,
-                str(pptx_path),
-            ],
-            capture_output=True,
-            timeout=120,
-        )
-        # LibreOffice names output based on input filename
-        pdf_candidates = list(Path(tmpdir).glob("*.pdf"))
-        if not pdf_candidates:
+        pdf_path = run_conversion(soffice, pptx_path, "pdf", tmpdir)
+        if pdf_path is None:
             return []
-        pdf_path = pdf_candidates[0]
 
         # v1.18.1: pypdfium2 replaces pdftoppm. Same 150 DPI as before;
         # `scale` is relative to 72 DPI (PDF's internal resolution).
@@ -371,7 +382,7 @@ def render_pptx_slides(pptx_path: Path, cache_dir: Path) -> list[Path]:
         finally:
             pdf.close()
 
-    return sorted(cache_dir.glob("slide-*.png"))
+    return _slide_images(cache_dir)
 
 
 class SummarizePptxVisualTool(BaseTool):
@@ -415,9 +426,9 @@ class SummarizePptxVisualTool(BaseTool):
             return f"Error: {meta.name!r} is not a PowerPoint file."
 
         # Render slides
-        cache_dir = meta.path.parent / "slides"
+        cache_dir = office_cache_dir(meta.path)
         try:
-            pngs = render_pptx_slides(meta.path, cache_dir)
+            pngs = await asyncio.to_thread(render_pptx_slides, meta.path, cache_dir)
         except Exception as exc:
             return f"Error rendering slides: {exc}"
 
@@ -505,9 +516,9 @@ class RenderPptxSlideTool(BaseTool):
         if not _is_pptx(meta):
             return f"Error: {meta.name!r} is not a PowerPoint file."
 
-        cache_dir = meta.path.parent / "slides"
+        cache_dir = office_cache_dir(meta.path)
         try:
-            pngs = render_pptx_slides(meta.path, cache_dir)
+            pngs = await asyncio.to_thread(render_pptx_slides, meta.path, cache_dir)
         except subprocess.TimeoutExpired:
             return "Error: LibreOffice timed out rendering slides."
         except Exception as exc:

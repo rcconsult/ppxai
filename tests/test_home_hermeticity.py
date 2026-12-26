@@ -21,8 +21,7 @@ only correct fix is that the suite never reaches the real home.
 
   * *Import-time constants* — `PPXAI_HOME`/`SESSIONS_DIR`
     (`config/loader.py:32-36`), `SESSION_STATE_FILE`
-    (`engine/session.py:153`), `_PREVIEW_CACHE_ROOT`
-    (`server/routes/files.py:48`), `HINT_TEMPLATES_FILE`,
+    (`engine/session.py:153`), `HINT_TEMPLATES_FILE`,
     `_DEFAULT_STAGING_DIR`, `PREVIEW_LOGS_DIR` — plus every module that
     imported one BY NAME and holds its own binding (`ppxai/checkpoint.py:25`
     does `from .config import SESSIONS_DIR`), so patching the defining module
