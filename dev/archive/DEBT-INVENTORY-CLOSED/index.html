@@ -1694,6 +1694,34 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#closed-on-fixoffice-previews-archived-2026-12-26" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Closed on fix/office-previews (archived 2026-12-26)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Closed on fix/office-previews (archived 2026-12-26)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#item-90-rendering-an-office-preview-blocks-the-whole-server-server-performance-resolved" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Item 90 — rendering an office preview blocks the whole server [server / performance] ✅ RESOLVED
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -4309,6 +4337,28 @@ or <strong>2026-12-11</strong> at the latest (after that a HOME default of <code
 fails every OpenAI call and every default sub-agent). Effort: 1 ~20 min;
 2 + 3 ~1 h.</p>
 <p><strong>Closed 2026-11-11:</strong> OpenAI sent a correction the same day: the body of the first email listed the wrong models; the subject was right. The six models are gpt-5, gpt-5-mini, gpt-5-nano, gpt-5-pro, o3, o3-pro, exactly the deprecations page's 2026-12-11 entry. Step 1 above was done (6 bare alias rows); steps 2 and 3 are moot.</p>
+<hr />
+<h2 id="closed-on-fixoffice-previews-archived-2026-12-26">Closed on <code>fix/office-previews</code> (archived 2026-12-26)<a class="headerlink" href="#closed-on-fixoffice-previews-archived-2026-12-26" title="Permanent link">&para;</a></h2>
+<h3 id="item-90-rendering-an-office-preview-blocks-the-whole-server-server-performance-resolved">Item 90 — rendering an office preview blocks the whole server [server / performance]  ✅ RESOLVED<a class="headerlink" href="#item-90-rendering-an-office-preview-blocks-the-whole-server-server-performance-resolved" title="Permanent link">&para;</a></h3>
+<blockquote>
+<p><strong>Resolution (2026-12-26):</strong> both preview routes render in a thread.
+Conversions run one at a time in a private LibreOffice profile
+(<code>run_conversion</code> in <code>ppxai/common/libreoffice.py</code>), because two at once
+lost one output with exit code 0. On a live server <code>/health</code> answered in
+2–6 ms during a 3.3 s render. A text file named <code>.pptx</code> or <code>.docx</code> is
+refused with 400. Tests: <code>tests/test_office_previews.py</code>.</p>
+</blockquote>
+<p><strong>Found:</strong> 2026-12-26 by the tai session, on v1.19.7; the render code is the
+same in v1.19.6. <code>preview_file_by_path</code> (<code>ppxai/server/routes/files.py</code>) is
+<code>async def</code> but runs LibreOffice synchronously, so every other request
+waits. In its test a chat sent during a render started 10.8 s later.</p>
+<p><strong>Likely fix:</strong> run the render in a thread, and check that two renders at
+once do not disturb each other.</p>
+<p><strong>Also seen:</strong> a text file renamed to <code>.pptx</code> is previewed as a page of its
+text instead of being refused, because LibreOffice opens it. Minor.</p>
+<p><strong>Planned:</strong> a release after v1.19.7.
+<strong>Trigger to revisit:</strong> a report of the server hanging during a preview.
+<strong>Effort:</strong> ~1–2 h with tests.</p>
 
 
 

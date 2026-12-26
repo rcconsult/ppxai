@@ -1191,10 +1191,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#item-90-rendering-an-office-preview-blocks-the-whole-server-server-performance" class="md-nav__link">
+  <a href="#item-92-office-formats-and-content-ppxai-does-not-handle-previews-tools" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Item 90 — rendering an office preview blocks the whole server [server / performance]
+        Item 92 — Office formats and content ppxai does not handle [previews / tools]
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#item-91-no-undo-for-file-edits-in-an-ordinary-chat-checkpoint-ux" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Item 91 — no undo for file edits in an ordinary chat [checkpoint / UX]
       
     </span>
   </a>
@@ -1801,14 +1812,19 @@ quoting them</strong> — this table is a map, not a source.</p>
 <td><strong>trigger met 2026-11-20</strong> — all four Gemini 4 models (Carbon, Argon, Neon, Hydrogen) answer and call tools on our key; <code>thought_signature</code> mandatory; adopt (seed rows, prices, config, benchmark), then Item 54 points at it — Carbon vs Argon as the target is open; <strong>owner 2026-11-20: record only, no Gemini work yet</strong>; promo ends 2026-11-30</td>
 </tr>
 <tr>
-<td><strong>90</strong></td>
-<td>rendering an office preview blocks the whole server</td>
-<td>older than v1.19.7; reported by macos-tai 2026-12-26; not fixed</td>
+<td><strong>92</strong></td>
+<td>OpenDocument, RTF, speaker notes and other Office content ppxai does not handle</td>
+<td>filed 2026-12-26 from macos-tai's question; nothing planned</td>
+</tr>
+<tr>
+<td><strong>91</strong></td>
+<td>no undo for file edits in an ordinary chat</td>
+<td>needs an owner decision on the design: a git checkpoint commits everything</td>
 </tr>
 <tr>
 <td><strong>89</strong></td>
 <td>a file made by a shell command triggers a false <code>claim_without_action</code> warning</td>
-<td>found by the owner on v1.19.7, 2026-12-26; false warning fixed on <code>fix/false-file-claim-warning</code>, not released; the tool group's red ✗ is still open</td>
+<td>found by the owner on v1.19.7, 2026-12-26; false warning fixed on master (<code>73207f0a</code>), not released; the tool group's red ✗ is still open</td>
 </tr>
 <tr>
 <td><strong>88</strong></td>
@@ -1897,18 +1913,34 @@ a tool call, one repeat request to confirm cache reads appear.</p>
 <p><strong>Trigger to revisit:</strong> the first bug report against this provider; or any
 release that would put it in front of users.</p>
 <hr />
-<h3 id="item-90-rendering-an-office-preview-blocks-the-whole-server-server-performance">Item 90 — rendering an office preview blocks the whole server [server / performance]<a class="headerlink" href="#item-90-rendering-an-office-preview-blocks-the-whole-server-server-performance" title="Permanent link">&para;</a></h3>
-<p><strong>Found:</strong> 2026-12-26 by the tai session, on v1.19.7; the render code is the
-same in v1.19.6. <code>preview_file_by_path</code> (<code>ppxai/server/routes/files.py</code>) is
-<code>async def</code> but runs LibreOffice synchronously, so every other request
-waits. In its test a chat sent during a render started 10.8 s later.</p>
-<p><strong>Likely fix:</strong> run the render in a thread, and check that two renders at
-once do not disturb each other.</p>
-<p><strong>Also seen:</strong> a text file renamed to <code>.pptx</code> is previewed as a page of its
-text instead of being refused, because LibreOffice opens it. Minor.</p>
-<p><strong>Planned:</strong> a release after v1.19.7.
-<strong>Trigger to revisit:</strong> a report of the server hanging during a preview.
-<strong>Effort:</strong> ~1–2 h with tests.</p>
+<h3 id="item-92-office-formats-and-content-ppxai-does-not-handle-previews-tools">Item 92 — Office formats and content ppxai does not handle [previews / tools]<a class="headerlink" href="#item-92-office-formats-and-content-ppxai-does-not-handle-previews-tools" title="Permanent link">&para;</a></h3>
+<p><strong>Found:</strong> 2026-12-26, answering macos-tai's question about preview gaps.</p>
+<ul>
+<li>OpenDocument (<code>.odt</code>, <code>.ods</code>, <code>.odp</code>) and <code>.rtf</code> can't be previewed or
+  attached. LibreOffice reads all four, so <code>modern_office_file</code>
+  (<code>ppxai/common/libreoffice.py</code>) and the extension lists are the place to
+  add them.</li>
+<li>Speaker notes are neither shown nor read, and the model is not told that
+  a deck has any.</li>
+<li>The web spreadsheet preview shows no charts, images or merged cells. A
+  formula without a stored result is blank, for the model too.</li>
+<li><code>read_docx</code> drops tables' structure, headers, footers, footnotes and
+  comments.</li>
+<li>ppxaide and the Rich TUI have no Office preview.</li>
+</ul>
+<p><strong>Planned:</strong> nothing yet.
+<strong>Trigger to revisit:</strong> a user asks for one of these.
+<strong>Effort:</strong> ~2 h for OpenDocument and RTF, ~1 h for notes; the rest unsized.</p>
+<h3 id="item-91-no-undo-for-file-edits-in-an-ordinary-chat-checkpoint-ux">Item 91 — no undo for file edits in an ordinary chat [checkpoint / UX]<a class="headerlink" href="#item-91-no-undo-for-file-edits-in-an-ordinary-chat-checkpoint-ux" title="Permanent link">&para;</a></h3>
+<p><strong>Found:</strong> 2026-12-26, asked by macos-tai. <code>create_checkpoint</code>
+(<code>ppxai/engine/checkpoint_ops.py</code>) returns None outside agent mode, so only
+<code>/auto</code> can be undone.</p>
+<p><strong>Needs an owner decision:</strong> in a git folder a checkpoint is <code>git add -A</code> plus
+a commit. Doing that for every chat edit would fill the user's history and
+commit unrelated work, so chat edits probably want per-file snapshots.</p>
+<p><strong>Planned:</strong> nothing yet.
+<strong>Trigger to revisit:</strong> the owner's decision, or a user who lost an edit.
+<strong>Effort:</strong> unsized until the design is chosen.</p>
 <h3 id="item-89-false-no-write-tool-was-called-warning-for-files-made-by-shell-commands-engine-validator-web">Item 89 — false "no write tool was called" warning for files made by shell commands [engine / validator / web]<a class="headerlink" href="#item-89-false-no-write-tool-was-called-warning-for-files-made-by-shell-commands-engine-validator-web" title="Permanent link">&para;</a></h3>
 <p><strong>Found:</strong> 2026-12-26, owner, web UI on v1.19.7 (the code is older). Asked
 for a PowerPoint file, the model created it with <code>uv run ... python</code> and
@@ -1916,7 +1948,7 @@ opened it. The chat still warned "Model claims to have modified
 'presentation.pptx' but no write tool was called".</p>
 <p><strong>Cause:</strong> <code>ResponseValidator._check_file_claims_without_tools</code> counted only
 the file tools (<code>write_file</code>, <code>apply_patch</code>, ...).</p>
-<p><strong>Fix (on <code>fix/false-file-claim-warning</code>):</strong> when a shell command ran this
+<p><strong>Fix (on master, <code>73207f0a</code>):</strong> when a shell command ran this
 turn and the named file changed on disk since the turn began, there is no
 warning. A missing or untouched file still gets one.</p>
 <p><strong>Still open, needs an owner decision:</strong> the tool group showed a red ✗
@@ -4608,6 +4640,7 @@ older per-version detail in the v1.18.2/v1.18.3 snapshots. <strong>Exception:</s
 Items 56-60 were never archived — their bodies were deleted on close and
 the one-liner below is all that remains of each.</p>
 <ul>
+<li><strong>Item 90</strong> — an office preview blocked the whole server — closed 2026-12-26 on <code>fix/office-previews</code> (<code>497a0467</code>): conversions run in a thread, one at a time, in a private LibreOffice profile.</li>
 <li><strong>Item 46</strong> — <code>/task</code> tools consent-free AND path-unconfined by default — closed 2026-10-11, both halves (owner decisions). Posture (<code>1bcd6180</code>): <code>execution.task.sandbox.enforcement</code> defaults to <code>"in_process"</code> and the seal confines a run TO its requested workdir (else the session folder, else a per-run scratch folder); <code>BUILTIN_DENY</code> (credentials) applies sealed or not, <code>read_paths.deny</code> applies with the seal off, <code>workdir_ignored</code> is always False. Upgrade regression (<code>d0b5b26e</code>): <code>config.initialize()</code> raises <code>RetiredSecurityKeyError</code> while <code>tools.agent.sandbox</code> is present, and every entry point exits with the message. Fenced by <code>tests/test_retired_security_key_refusal.py</code>, <code>tests/test_task_session_workdir.py</code>, <code>tests/test_filesystem_policy.py::TestBuiltinDenyAndSealOff</code>. Full body archived in <a href="../archive/DEBT-INVENTORY-CLOSED/">docs/archive/DEBT-INVENTORY-CLOSED.md</a>.</li>
 <li><strong>Item 87</strong> — OpenAI's 2026-12-11 shutdown email — closed 2026-11-11. OpenAI's corrected notice (2026-11-11) names gpt-5, gpt-5-mini, gpt-5-nano, gpt-5-pro, o3, o3-pro, matching the deprecations page; the first email's gpt-5.5 / gpt-5.5-pro / gpt-5.4-mini / gpt-5.4-nano were its error (gpt-5.4-nano stays 2027-04-01). The six bare aliases now have rows in <code>engine/model_deprecations.py</code>. Full body archived in <a href="../archive/DEBT-INVENTORY-CLOSED/">docs/archive/DEBT-INVENTORY-CLOSED.md</a>.</li>
 <li><strong>Item 85</strong> — ~296 relative links inside <code>docs/archive/</code> didn't resolve — fixed 2026-10-11 (<code>60e60dda</code>): 357 links repaired, and <code>TestDocLinksResolve</code> now covers <code>docs/archive/</code> with a 5-entry <code>ARCHIVE_LINK_EXEMPT</code> set. Full body archived in <a href="../archive/DEBT-INVENTORY-CLOSED/">docs/archive/DEBT-INVENTORY-CLOSED.md</a>.</li>
