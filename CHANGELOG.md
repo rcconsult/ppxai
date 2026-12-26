@@ -11,6 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **An embedder can keep `AGENTS.md` files out of an engine:** `EngineClient(load_bootstrap_files=False)`. It holds for that engine only, also after `set_working_dir()` and a reload. Until now the only switch was `bootstrap.enabled` in the config, which applies to everything using that config.
 
+### Fixed
+
+- **Web: `/theme dark`, `light` and `system` work.** They were answered with an error. `/theme list` now shows these three there, and a terminal theme's name is refused instead of reported as set.
+
+- **Command results say yes or no instead of True or False,** in both terminal apps and in `/model profile`. The booleans in the HTTP API are unchanged.
+
+- **The licence notices carry the MIT text of three plotters crates** (Rust), which showed only `../LICENSE`. ptyprocess, socksio and matplotlib-inline no longer show an unknown licence.
+
 ## [1.19.8] - 2026-12-26
 
 Maintenance release: Office previews no longer block the server or wait for printers, `@` references work beside attachments, and the licence notices cover the Windows runtime libraries and the web UI.

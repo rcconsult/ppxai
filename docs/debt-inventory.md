@@ -69,14 +69,14 @@ quoting them** — this table is a map, not a source.
 | **47** | VSCode `/task` lacks the web split-pane | deliberate T8a scope |
 | **75** | second-level "argument kinds" schema for command completion | debt item, not now — owner decision 2026-09-21 (ADR 0007 open decision #3) |
 | **76** | fold chat-shaped-ness into the command roster (`STREAMING_COMMANDS`) | debt item for now — owner decision 2026-09-21 (ADR 0007 open decision #4) |
-| **77** | dead client code left after the ADR 0007 step-5 VSCode migration — Rich half (`display_tool_help`) done, 8 `httpClient.ts` methods remain | ~15min, verified by grep — no owner decision needed |
 | **79** | `EngineClient`'s file-backend notification reads a `checkpoint_dir` attribute `CheckpointManager` doesn't have | harmless today (the getattr fallback is correct), silently wrong if it and the real backend path ever diverge |
 | **83** | the SERIAL test suite is ~2x slower per test than in July, cause unfound | owner decision 2026-09-27: record, not fix; the parallel default (~3 min) hides it |
 | **84** | the web terminal has no Windows backend, and the shell tool runs cmd.exe while the prompts ask for PowerShell | owner decision 2026-09-28: record as debt, don't build it now |
 | **86** | Gemini 4 Argon (`gemini-4-argon`) is out; ppxai has no row for it | **trigger met 2026-11-20** — all four Gemini 4 models (Carbon, Argon, Neon, Hydrogen) answer and call tools on our key; `thought_signature` mandatory; adopt (seed rows, prices, config, benchmark), then Item 54 points at it — Carbon vs Argon as the target is open; **owner 2026-11-20: record only, no Gemini work yet**; promo ends 2026-11-30 |
 | **92** | OpenDocument, RTF, speaker notes and other Office content ppxai does not handle | filed 2026-12-26 from macos-tai's question; nothing planned |
 | **91** | no undo for file edits in an ordinary chat | needs an owner decision on the design: a git checkpoint commits everything |
-| **89** | a file made by a shell command triggers a false `claim_without_action` warning | found by the owner on v1.19.7, 2026-12-26; false warning fixed on master (`73207f0a`), not released; the tool group's red ✗ is still open |
+| **89** | one failed step puts a red ✗ on a tool group that succeeded in the end | needs an owner decision; the false `claim_without_action` warning filed with it shipped fixed in v1.19.8 |
+| **93** | `/theme <name>` changes nothing in the terminal apps and VSCode, but reports success | filed 2026-12-27; found while fixing it for the web |
 | **88** | google-genai uses `typing._UnionGenericAlias`, deprecated on Python 3.15 and removed in 3.17 | watch; nothing breaks before 3.17; reported by vm-win32-ppxai 2026-11-22 |
 
 ---
@@ -185,6 +185,28 @@ commit unrelated work, so chat edits probably want per-file snapshots.
 **Trigger to revisit:** the owner's decision, or a user who lost an edit.
 **Effort:** unsized until the design is chosen.
 
+### Item 93 — `/theme <name>` changes nothing in the terminal apps and VSCode [commands / rich / textual / vscode]
+
+**Filed 2026-12-27**, while fixing `/theme` for the web.
+
+**What's wrong, by reading the code:** `handle_theme` answers "Theme switched
+to: Nord" and attaches a `set_theme` side effect. Neither terminal app reads
+that kind (`grep -rn SET_THEME ppxai/rich ppxai/tui ppxai/rendering` finds
+nothing). VSCode forwards it to its webview as `setTheme`, which has no
+handler. In ppxaide, Ctrl+T and Ctrl+P do change the theme.
+
+Also, completion offers ppxaide's theme names (`_THEME_NAMES`) in every
+client, while the command knows only the Rich app's four (`THEMES`), so most
+offered names are refused. `/theme emoji on|off` is reported but not applied
+either.
+
+**What to do:** apply the side effect in both terminal apps, each with its own
+list of names, and hide the command in VSCode, whose colours follow the editor.
+
+**Planned:** next bug-fix branch.
+**Trigger to revisit:** a user reports it, or work on themes.
+**Effort:** ~2 h.
+
 ### Item 89 — false "no write tool was called" warning for files made by shell commands [engine / validator / web]
 
 **Found:** 2026-12-26, owner, web UI on v1.19.7 (the code is older). Asked
@@ -195,7 +217,7 @@ opened it. The chat still warned "Model claims to have modified
 **Cause:** `ResponseValidator._check_file_claims_without_tools` counted only
 the file tools (`write_file`, `apply_patch`, ...).
 
-**Fix (on master, `73207f0a`):** when a shell command ran this
+**Fix (shipped in v1.19.8, `73207f0a`):** when a shell command ran this
 turn and the named file changed on disk since the turn began, there is no
 warning. A missing or untouched file still gets one.
 
@@ -203,7 +225,7 @@ warning. A missing or untouched file still gets one.
 because two of its six steps failed before a later one succeeded. One failed
 step marks the whole group as failed, although the task worked.
 
-**Planned:** the next release after v1.19.7.
+**Planned:** when the owner has decided on the ✗.
 **Trigger to revisit:** another false `claim_without_action` report.
 **Effort:** fix done; about 1 h for the ✗ once decided.
 
@@ -2513,54 +2535,6 @@ exemption.
 
 ---
 
-### Item 77 — dead client code left after the ADR 0007 step-5 VSCode migration [commands / vscode / rich]
-
-**Filed 2026-09-21.** Found while auditing the step-5 follow-ups above.
-
-**What's wrong, verified by grep:**
-- `vscode-extension/src/httpClient.ts` methods `listFiles`, `getFileTree`,
-  `reloadBootstrapContext`, `getBootstrapStatus` have zero callers.
-  `grep -rn "\.<method>(" vscode-extension/src ppxai tests` and a second
-  pass, `grep -rn "<method>" vscode-extension --include="*.ts" --include="*.js" | grep -v node_modules | grep -v httpClient.ts`,
-  both return nothing outside their own definitions in `httpClient.ts`.
-  These four were the HTTP-client half of the `/ls`/`/tree`/`/context
-  reload`/`/context show` VSCode intercepts that step 5 replaced with
-  factory routing (`POST /command/<name>`) — the intercepts calling them
-  were deleted, the client methods were not.
-- `ppxai/rich/ui.py::display_tool_help` had no production caller.
-  **Done, 2026-09-27 (commit `1a54fe87`):** the function and its
-  `tests/test_ui.py::TestToolHelp` class were deleted along with several
-  other dead-code finds from the same graphify pass; `tests/test_ui.py`
-  no longer exists and `grep -rn display_tool_help ppxai tests` matches
-  nothing.
-
-**Update (2026-09-21, commit `beffa197`).** Four more `httpClient.ts`
-methods went dead the same way, this time from the `/checkpoint`
-migration (open owner decision 7): `getCheckpointStatus`,
-`listCheckpoints`, `setCheckpointBackend`, `clearFileCheckpoints`.
-Verified: `grep -rn "\.<method>(" vscode-extension/src ppxai tests`
-for each of the four returns nothing outside their own `def` in
-`httpClient.ts`. These were the HTTP-client half of the old
-`/checkpoint` modal/list/backend-switch flow that the deleted
-`LEGACY_INTERCEPTS` mechanism drove; the intercepts calling them
-(`handlers/commands.ts`) are gone, the client methods were not.
-`undoCheckpoint` is NOT dead — it still has real callers
-(`chatPanel.ts:2106`, `chatPanel.ts:2184`, `ppxai/web/app.js:651`,
-`ppxai/web/app.js:1981`) and stays out of this item.
-
-**Blast radius:** none — dead code, not reachable from any command path.
-
-**Trigger to revisit:** next pass through either file; cheap to delete
-whenever someone is already editing nearby (same shape as the
-`display_file_editing_help` deletion in the step-5 follow-ups above,
-which removed a sibling dead function the same day this was found).
-
-**Effort:** ~15min — eight method deletions in `httpClient.ts` (four
-original plus the four `/checkpoint` wrappers above, plus their TS type
-declarations if any). The `ui.py` half is done — see the update above.
-
----
-
 ### Item 79 — `EngineClient`'s Agent Mode notification reads a `checkpoint_dir` attribute `CheckpointManager` doesn't have [checkpoint / dead code]
 
 **Filed 2026-09-21.** Found while auditing debt Item 78 (test-suite
@@ -2844,6 +2818,7 @@ older per-version detail in the v1.18.2/v1.18.3 snapshots. **Exception:**
 Items 56-60 were never archived — their bodies were deleted on close and
 the one-liner below is all that remains of each.
 
+- **Item 77** — dead client code left after the ADR 0007 VSCode migration — closed 2026-12-27 on `fix/small-fixes-after-1.19.8`: the eight unused `httpClient.ts` methods are deleted. Full body archived in [docs/archive/DEBT-INVENTORY-CLOSED.md](archive/DEBT-INVENTORY-CLOSED.md).
 - **Item 90** — an office preview blocked the whole server — closed 2026-12-26 on `fix/office-previews` (`497a0467`): conversions run in a thread, one at a time, in a private LibreOffice profile.
 - **Item 46** — `/task` tools consent-free AND path-unconfined by default — closed 2026-10-11, both halves (owner decisions). Posture (`1bcd6180`): `execution.task.sandbox.enforcement` defaults to `"in_process"` and the seal confines a run TO its requested workdir (else the session folder, else a per-run scratch folder); `BUILTIN_DENY` (credentials) applies sealed or not, `read_paths.deny` applies with the seal off, `workdir_ignored` is always False. Upgrade regression (`d0b5b26e`): `config.initialize()` raises `RetiredSecurityKeyError` while `tools.agent.sandbox` is present, and every entry point exits with the message. Fenced by `tests/test_retired_security_key_refusal.py`, `tests/test_task_session_workdir.py`, `tests/test_filesystem_policy.py::TestBuiltinDenyAndSealOff`. Full body archived in [docs/archive/DEBT-INVENTORY-CLOSED.md](archive/DEBT-INVENTORY-CLOSED.md).
 - **Item 87** — OpenAI's 2026-12-11 shutdown email — closed 2026-11-11. OpenAI's corrected notice (2026-11-11) names gpt-5, gpt-5-mini, gpt-5-nano, gpt-5-pro, o3, o3-pro, matching the deprecations page; the first email's gpt-5.5 / gpt-5.5-pro / gpt-5.4-mini / gpt-5.4-nano were its error (gpt-5.4-nano stays 2027-04-01). The six bare aliases now have rows in `engine/model_deprecations.py`. Full body archived in [docs/archive/DEBT-INVENTORY-CLOSED.md](archive/DEBT-INVENTORY-CLOSED.md).

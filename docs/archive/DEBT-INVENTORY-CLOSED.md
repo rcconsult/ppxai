@@ -2760,3 +2760,53 @@ text instead of being refused, because LibreOffice opens it. Minor.
 **Planned:** a release after v1.19.7.
 **Trigger to revisit:** a report of the server hanging during a preview.
 **Effort:** ~1–2 h with tests.
+
+## Closed on `fix/small-fixes-after-1.19.8` (archived 2026-12-27)
+
+### Item 77 — dead client code left after the ADR 0007 step-5 VSCode migration [commands / vscode / rich]  ✅ RESOLVED
+
+**Closed 2026-12-27:** the eight methods are deleted from `httpClient.ts`.
+
+**Filed 2026-09-21.** Found while auditing the step-5 follow-ups above.
+
+**What's wrong, verified by grep:**
+- `vscode-extension/src/httpClient.ts` methods `listFiles`, `getFileTree`,
+  `reloadBootstrapContext`, `getBootstrapStatus` have zero callers.
+  `grep -rn "\.<method>(" vscode-extension/src ppxai tests` and a second
+  pass, `grep -rn "<method>" vscode-extension --include="*.ts" --include="*.js" | grep -v node_modules | grep -v httpClient.ts`,
+  both return nothing outside their own definitions in `httpClient.ts`.
+  These four were the HTTP-client half of the `/ls`/`/tree`/`/context
+  reload`/`/context show` VSCode intercepts that step 5 replaced with
+  factory routing (`POST /command/<name>`) — the intercepts calling them
+  were deleted, the client methods were not.
+- `ppxai/rich/ui.py::display_tool_help` had no production caller.
+  **Done, 2026-09-27 (commit `1a54fe87`):** the function and its
+  `tests/test_ui.py::TestToolHelp` class were deleted along with several
+  other dead-code finds from the same graphify pass; `tests/test_ui.py`
+  no longer exists and `grep -rn display_tool_help ppxai tests` matches
+  nothing.
+
+**Update (2026-09-21, commit `beffa197`).** Four more `httpClient.ts`
+methods went dead the same way, this time from the `/checkpoint`
+migration (open owner decision 7): `getCheckpointStatus`,
+`listCheckpoints`, `setCheckpointBackend`, `clearFileCheckpoints`.
+Verified: `grep -rn "\.<method>(" vscode-extension/src ppxai tests`
+for each of the four returns nothing outside their own `def` in
+`httpClient.ts`. These were the HTTP-client half of the old
+`/checkpoint` modal/list/backend-switch flow that the deleted
+`LEGACY_INTERCEPTS` mechanism drove; the intercepts calling them
+(`handlers/commands.ts`) are gone, the client methods were not.
+`undoCheckpoint` is NOT dead — it still has real callers
+(`chatPanel.ts:2106`, `chatPanel.ts:2184`, `ppxai/web/app.js:651`,
+`ppxai/web/app.js:1981`) and stays out of this item.
+
+**Blast radius:** none — dead code, not reachable from any command path.
+
+**Trigger to revisit:** next pass through either file; cheap to delete
+whenever someone is already editing nearby (same shape as the
+`display_file_editing_help` deletion in the step-5 follow-ups above,
+which removed a sibling dead function the same day this was found).
+
+**Effort:** ~15min — eight method deletions in `httpClient.ts` (four
+original plus the four `/checkpoint` wrappers above, plus their TS type
+declarations if any). The `ui.py` half is done — see the update above.
