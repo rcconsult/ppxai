@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Windows: the licence notices name the runtime libraries too, and a build fails on one it cannot account for,** as on macOS and Linux. Missing until now were the libraries that come with Python (OpenSSL, SQLite, libffi, bzip2, liblzma, mpdecimal, Expat, zlib, Zstandard) and Microsoft's C runtime. Windows binaries must now be built with uv's own Python, not python.org's: `uv sync --frozen --all-extras --no-build --managed-python --python 3.15.3`.
+
 - **No false "no write tool was called" warning for a file a shell command made.** The check counted only ppxai's file tools, so a PowerPoint file created by a Python command was reported as never written. It now also looks for the file on disk; a claim about a missing or untouched file still warns.
 
 - **An Office preview no longer holds up the whole server.** Rendering ran on the server's event loop, so a chat sent meanwhile waited for it. Conversions now run in a thread, one at a time, with a LibreOffice profile of their own: two at once could silently lose one result, and so could having LibreOffice open on the desktop.

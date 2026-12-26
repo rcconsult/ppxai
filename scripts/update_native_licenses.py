@@ -6,12 +6,12 @@ their licence texts (python/licenses/); the archive uv installs has neither.
 Run this whenever BUILD_PYTHON_VERSION in scripts/bootstrap.py changes:
 
 1. From https://github.com/astral-sh/python-build-standalone/releases, unpack
-   the ``pgo+lto-full`` archive of each platform in PLATFORMS into
-   ``<dir>/<target triple>/``.
+   the ``pgo+lto-full`` archive (Windows: ``pgo-full``) of each platform in
+   PLATFORMS into ``<dir>/<target triple>/``.
 2. ``uv run python scripts/update_native_licenses.py <dir> <release tag>``
 
-Texts from other projects (GCC, libyaml, libuv, BoringSSL, LGPL) are kept as
-they are.
+Texts from other projects (GCC, libyaml, libuv, Microsoft's runtime) are kept as
+they are. The last one is ``PC/crtlicense.txt`` from CPython's sources.
 """
 
 from __future__ import annotations
@@ -27,6 +27,7 @@ PLATFORMS = {
     "aarch64-apple-darwin": "macos-arm64",
     "x86_64-apple-darwin": "macos-x86_64",
     "x86_64-unknown-linux-gnu": "linux-x86_64",
+    "x86_64-pc-windows-msvc": "windows-x86_64",
 }
 
 # Link name in PYTHON.json -> library key in third_party_licenses.LIBRARIES.
@@ -36,6 +37,9 @@ LINKS = {
     "edit": "libedit",
     "expat": "expat",
     "ffi": "libffi",
+    "libcrypto-3-x64": "openssl",
+    "libffi-8": "libffi",
+    "libssl-3-x64": "openssl",
     "lzma": "liblzma",
     "mpdec": "mpdecimal",
     "ncursesw": "ncurses",
@@ -45,6 +49,18 @@ LINKS = {
     "uuid": "libuuid",
     "z": "zlib",
     "zstd": "zstd",
+}
+
+# PYTHON.json does not list the libraries compiled into Windows extensions. This
+# table does (found by searching the .pyd and python3*.dll files for each
+# library's strings); check it again when the pin moves.
+WINDOWS_STATIC = {
+    "_bz2": "bzip2",
+    "_decimal": "mpdecimal",
+    "_lzma": "liblzma",
+    "_zstd": "zstd",
+    "pyexpat": "expat",
+    "zlib": "zlib",
 }
 
 # Left out on purpose, so that a binary that collects one fails to build:
@@ -75,6 +91,20 @@ def extension_libraries(python_json: dict) -> dict[str, list[str]]:
     return dict(sorted(out.items()))
 
 
+def add_windows_static(python_json: dict, table: dict[str, list[str]]) -> None:
+    """Add WINDOWS_STATIC; refuse an extension whose licence it doesn't explain."""
+    for name, lib in WINDOWS_STATIC.items():
+        table[name] = sorted({*table[name], lib})
+    for name, libs in table.items():
+        if name == "_uuid":  # names libuuid's licence, but calls Windows' rpcrt4
+            continue
+        for variant in python_json["build_info"]["extensions"][name]:
+            if variant.get("license_paths") and not libs:
+                raise SystemExit(
+                    f"{name} needs {variant['license_paths']}: add it to WINDOWS_STATIC"
+                )
+
+
 def main(argv: list[str]) -> int:
     root, tag = Path(argv[0]), argv[1]
     table: dict = {"python": "", "python_build_standalone": tag, "extensions": {}}
@@ -82,6 +112,8 @@ def main(argv: list[str]) -> int:
         data = json.loads((root / triple / "python" / "PYTHON.json").read_text(encoding="utf-8"))
         table["python"] = data["python_version"]
         table["extensions"][platform] = extension_libraries(data)
+        if platform.startswith("windows"):
+            add_windows_static(data, table["extensions"][platform])
     for text in TEXTS:
         name = f"LICENSE.{text}.txt"
         shutil.copyfile(root / next(iter(PLATFORMS)) / "python" / "licenses" / name, HERE / name)

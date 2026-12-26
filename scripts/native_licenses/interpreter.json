@@ -410,6 +410,122 @@
    "zlib": [
     "zlib"
    ]
+  },
+  "windows-x86_64": {
+   "_abc": [],
+   "_ast": [],
+   "_asyncio": [],
+   "_bisect": [],
+   "_blake2": [],
+   "_bz2": [
+    "bzip2"
+   ],
+   "_codecs": [],
+   "_codecs_cn": [],
+   "_codecs_hk": [],
+   "_codecs_iso2022": [],
+   "_codecs_jp": [],
+   "_codecs_kr": [],
+   "_codecs_tw": [],
+   "_collections": [],
+   "_contextvars": [],
+   "_csv": [],
+   "_ctypes": [
+    "libffi"
+   ],
+   "_datetime": [],
+   "_decimal": [
+    "mpdecimal"
+   ],
+   "_elementtree": [],
+   "_functools": [],
+   "_hashlib": [
+    "openssl"
+   ],
+   "_heapq": [],
+   "_hmac": [],
+   "_imp": [],
+   "_interpchannels": [],
+   "_interpqueues": [],
+   "_interpreters": [],
+   "_io": [],
+   "_json": [],
+   "_locale": [],
+   "_lsprof": [],
+   "_lzma": [
+    "liblzma"
+   ],
+   "_math_integer": [],
+   "_md5": [],
+   "_multibytecodec": [],
+   "_multiprocessing": [],
+   "_opcode": [],
+   "_operator": [],
+   "_overlapped": [],
+   "_pickle": [],
+   "_queue": [],
+   "_random": [],
+   "_remote_debugging": [],
+   "_sha1": [],
+   "_sha2": [],
+   "_sha3": [],
+   "_signal": [],
+   "_socket": [],
+   "_sqlite3": [
+    "sqlite"
+   ],
+   "_sre": [],
+   "_ssl": [
+    "openssl"
+   ],
+   "_stat": [],
+   "_statistics": [],
+   "_string": [],
+   "_struct": [],
+   "_suggestions": [],
+   "_symtable": [],
+   "_sysconfig": [],
+   "_thread": [],
+   "_tokenize": [],
+   "_tracemalloc": [],
+   "_types": [],
+   "_typing": [],
+   "_uuid": [],
+   "_warnings": [],
+   "_weakref": [],
+   "_winapi": [],
+   "_wmi": [],
+   "_zoneinfo": [],
+   "_zstd": [
+    "zstd"
+   ],
+   "array": [],
+   "atexit": [],
+   "binascii": [],
+   "builtins": [],
+   "cmath": [],
+   "errno": [],
+   "faulthandler": [],
+   "gc": [],
+   "itertools": [],
+   "marshal": [],
+   "math": [],
+   "mmap": [],
+   "msvcrt": [],
+   "nt": [],
+   "pyexpat": [
+    "expat"
+   ],
+   "select": [],
+   "sys": [],
+   "time": [],
+   "unicodedata": [],
+   "winreg": [],
+   "winsound": [],
+   "xxsubtype": [],
+   "zlib": [
+    "zlib"
+   ]
   }
  }
 }

@@ -27,8 +27,7 @@ That list comes from each package's Cargo.lock, so it may name crates that are
 not compiled in on this platform; the notice says so.
 
 The build fails if a native file cannot be accounted for: add it to the tables
-below with its licence text, or keep it out of the binary. Windows only warns
-for now; its runtime DLLs are not covered yet.
+below with its licence text, or keep it out of the binary.
 
 The build also fails if the CPython licence cannot be found. A missing licence file
 for a Python distribution only warns, and the notice falls back to the licence
@@ -75,6 +74,11 @@ LIBRARIES = {
     "libuv": ("libuv", "MIT", ["LICENSE.libuv.txt"]),
     "libyaml": ("libyaml", "MIT", ["LICENSE.libyaml.txt"]),
     "mpdecimal": ("mpdecimal", "BSD-2-Clause", ["LICENSE.mpdecimal.txt"]),
+    "msvc-runtime": (
+        "Microsoft Visual C++ and Universal C runtime",
+        "Microsoft Distributable Code",
+        ["LICENSE.msvc-runtime.txt"],
+    ),
     "ncurses": ("ncurses", "X11", ["LICENSE.ncurses.txt"]),
     "openssl": ("OpenSSL", "Apache-2.0", ["LICENSE.openssl-3.txt"]),
     "sqlite": ("SQLite", "public domain", ["LICENSE.sqlite.txt"]),
@@ -97,12 +101,30 @@ FORBIDDEN = {
 }
 
 # Shared libraries that ship beside the interpreter, and the ones PyInstaller
-# copies from a Linux build host. Nothing may come from a macOS build host.
-_INTERPRETER_LIBS = ((r"lib(ncursesw|panelw)\.so", "ncurses"),)
+# copies from a build host. Nothing may come from a macOS build host. Names are
+# matched in lower case. Tcl/Tk's DLLs are left out on purpose (see tkinter in
+# the specs).
+_INTERPRETER_LIBS = (
+    (r"lib(ncursesw|panelw)\.so", "ncurses"),
+    (r"lib(crypto|ssl)-3(-x64)?\.dll$", "openssl"),
+    (r"libffi-8\.dll$", "libffi"),
+    (r"sqlite3\.dll$", "sqlite"),
+)
 _LINUX_HOST_LIBS = (
     (r"lib(stdc\+\+|gcc_s)\.so", "gcc-runtime"),
     (r"libz\.so", "zlib"),
 )
+# Beside the interpreter or in System32: PyInstaller takes whichever it finds.
+_WINDOWS_HOST_LIBS = (
+    (
+        r"(vcruntime140(_1)?|msvcp140(_\w+)?|concrt140|vccorlib140|ucrtbase"
+        r"|api-ms-win-(core|crt)-[\w-]+)\.dll$",
+        "msvc-runtime",
+    ),
+)
+_HOST_LIBS = {"linux": _LINUX_HOST_LIBS, "win32": _WINDOWS_HOST_LIBS}
+# The interpreter itself, covered by CPython's own section.
+_PYTHON_LIBRARY = re.compile(r"libpython|python3\d*\.dll$")
 
 
 class UnaccountedLibraryError(RuntimeError):
@@ -157,6 +179,21 @@ def _platform_key() -> str:
     return f"{system}-{machine}"
 
 
+def _standalone_build(table: dict) -> bool:
+    """Whether the running Python is a python-build-standalone build.
+
+    Windows builds don't set the config variable, but the installed folder has
+    a BUILD file naming the release, which python.org's installer has not.
+    """
+    if sys.platform != "win32":
+        return bool(sysconfig.get_config_var("PYTHON_BUILD_STANDALONE"))
+    try:
+        with open(os.path.join(sys.base_prefix, "BUILD"), encoding="utf-8") as fh:
+            return fh.read().strip() == table["python_build_standalone"]
+    except FileNotFoundError:
+        return False
+
+
 def interpreter_extensions() -> dict[str, list[str]]:
     """Extension module -> libraries linked into it, for the running Python.
 
@@ -166,7 +203,7 @@ def interpreter_extensions() -> dict[str, list[str]]:
     with open(os.path.join(NATIVE_DIR, "interpreter.json"), encoding="utf-8") as fh:
         table = json.load(fh)
     running = platform.python_version()
-    if not sysconfig.get_config_var("PYTHON_BUILD_STANDALONE") or running != table["python"]:
+    if running != table["python"] or not _standalone_build(table):
         raise UnaccountedLibraryError(
             f"binaries must be built with uv's own Python {table['python']}; this is "
             f"{running} from {sys.base_prefix}. Run: uv sync --frozen --all-extras "
@@ -208,17 +245,16 @@ def native_libraries(binaries, index, extensions) -> tuple[dict[str, set[str]], 
         if _norm(src) in index:
             continue
         name = os.path.basename(src)
-        if _norm(src).startswith(base):
-            if name.startswith("libpython"):
+        lib = _match(name.lower(), _HOST_LIBS.get(sys.platform, ()))
+        if lib is None and _norm(src).startswith(base):
+            if _PYTHON_LIBRARY.match(name.lower()):
                 continue
             module = name.split(".", 1)[0]
             if module in extensions:
                 for lib in extensions[module]:
                     add(lib, "Python runtime")
                 continue
-            lib = _match(name, _INTERPRETER_LIBS)
-        else:
-            lib = _match(name, _LINUX_HOST_LIBS) if sys.platform == "linux" else None
+            lib = _match(name.lower(), _INTERPRETER_LIBS)
         if lib:
             add(lib, name)
         else:
@@ -441,19 +477,14 @@ def bundle(analysis, name: str, workdir: str | None = None, distdir: str | None 
     """
     entries = list(analysis.pure) + list(analysis.binaries) + list(analysis.datas)
     index = build_file_index()
-    if sys.platform == "win32":
-        native, unknown = native_libraries(analysis.binaries, index, {})
-        for item in unknown:
-            print(f"third_party_licenses: WARNING: not in the notice: {item}", file=sys.stderr)
-    else:
-        native, unknown = native_libraries(analysis.binaries, index, interpreter_extensions())
-        if unknown:
-            raise UnaccountedLibraryError(
-                f"{name} would ship native files with no known licence:\n  "
-                + "\n  ".join(unknown)
-                + "\nAdd each to scripts/third_party_licenses.py with its licence text, "
-                "or keep it out of the binary."
-            )
+    native, unknown = native_libraries(analysis.binaries, index, interpreter_extensions())
+    if unknown:
+        raise UnaccountedLibraryError(
+            f"{name} would ship native files with no known licence:\n  "
+            + "\n  ".join(unknown)
+            + "\nAdd each to scripts/third_party_licenses.py with its licence text, "
+            "or keep it out of the binary."
+        )
     unlisted = unlisted_rust(analysis.binaries, index, rust_table())
     if unlisted:
         raise UnaccountedLibraryError(
