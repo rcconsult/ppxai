@@ -1040,9 +1040,9 @@ needed; the full bundle is what makes v1.19.x "ready for ppxai-sre."
 
 ---
 
-### v1.19.1 – v1.19.7 - Shipped (summary)
+### v1.19.1 – v1.19.8 - Shipped (summary)
 
-**Status:** ✅ v1.19.1 through v1.19.7 released (v1.19.7 on 2026-12-26 is
+**Status:** ✅ v1.19.1 through v1.19.8 released (v1.19.8 on 2026-12-26 is
 the latest). See [CHANGELOG.md](CHANGELOG.md) and the per-version
 `docs/release-notes-v1.19.*.md` files for full detail — this is a pointer,
 not a restatement.
@@ -1079,6 +1079,11 @@ not a restatement.
   runtime DLLs still missing); **BREAKING:** key-free search needs the
   separate `ddgs` program, source installs need Python 3.15. See
   [docs/release-notes-v1.19.7.md](docs/release-notes-v1.19.7.md).
+- **v1.19.8** (2026-12-26) — maintenance: Office previews no longer block the
+  server or wait for printers, old `.doc`/`.xls`/`.ppt` files are readable with
+  LibreOffice, `@` references work beside attachments, and the licence notices
+  cover the Windows runtime libraries and the web UI's JavaScript. See
+  [docs/release-notes-v1.19.8.md](docs/release-notes-v1.19.8.md).
 
 ### ADR 0013 - SSH remote backend ✅ (shipped v1.19.4)
 
