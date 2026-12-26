@@ -53,6 +53,16 @@ def _jsonsafe(value: Any) -> Any:
     return str(value)
 
 
+def display_value(value: Any) -> Any:
+    """`value` as people should read it: yes/no for a bool, else unchanged.
+
+    For rendering only. `details` keeps real booleans for the wire.
+    """
+    if isinstance(value, bool):
+        return "yes" if value else "no"
+    return value
+
+
 class ResultStatus(Enum):
     """Command execution status.
 

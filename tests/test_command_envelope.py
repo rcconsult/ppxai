@@ -266,6 +266,28 @@ class TestHandlerSideEffectEmission:
         if body["ok"]:
             assert "set_theme" in kinds, body
 
+    @pytest.mark.parametrize("name", ["dark", "light", "system"])
+    @pytest.mark.parametrize("client", ["web", None])
+    def test_the_web_themes_can_be_set(self, http_client, name, client):
+        body = http_client.post(
+            "/command/theme", json={"args": name, "client": client}
+        ).json()
+        assert body["ok"], body
+        assert {"kind": "set_theme", "name": name} in body["side_effects"]
+
+    def test_web_is_refused_a_terminal_theme(self, http_client):
+        """The web UI ignores any other name, so success would be false."""
+        body = http_client.post(
+            "/command/theme", json={"args": "nord", "client": "web"}
+        ).json()
+        assert not body["ok"]
+        assert "dark, light, system" in body["result"]["message"]
+        assert body["side_effects"] == []
+        listed = http_client.post(
+            "/command/theme", json={"args": "list", "client": "web"}
+        ).json()["result"]["items"]
+        assert [i["text"] for i in listed] == ["dark", "light", "system"]
+
     def test_terminal_emits_open_terminal(self, http_client):
         body = http_client.post("/command/terminal", json={"args": ""}).json()
         kinds = [se["kind"] for se in body["side_effects"]]

@@ -34,6 +34,7 @@ from .results import (
     KeyValueResult,
     ListResult,
     ResultStatus,
+    display_value,
 )
 
 
@@ -374,7 +375,7 @@ def handle_model_info(context: CommandContext, provider: str, model_id: str) -> 
         return "built-in"
 
     def _row(field: str) -> str:
-        return f"{str(getattr(effective, field)):<20s} ({_source(field)})"
+        return f"{str(display_value(getattr(effective, field))):<20s} ({_source(field)})"
 
     # Count active hints.
     #

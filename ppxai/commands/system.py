@@ -165,6 +165,10 @@ def handle_help(context: CommandContext, args: str) -> CommandResult:
     )
 
 
+# What the web UI's `set_theme` side effect accepts (web/shared/side-effects.js).
+WEB_THEMES = ("dark", "light", "system")
+
+
 def handle_theme(context: CommandContext, args: str) -> CommandResult:
     """Handle /theme command - switch TUI themes and emoji mode.
 
@@ -174,8 +178,13 @@ def handle_theme(context: CommandContext, args: str) -> CommandResult:
 
     Returns:
         ListResult when listing, ConfirmationResult when switching, KeyValueResult for emoji status
+
+    The web UI has its own three themes; the names in THEMES are the
+    terminal's. A server caller that names no client may use either.
     """
     args = args.strip().lower() if args else ""
+    # Only the server's context has `client`; None there means "not named".
+    client = getattr(context, "client", "terminal")
 
     # Note: For now, theme switching affects the old handler's state
     # In a full migration, this would be managed by the TUI framework adapter
@@ -218,7 +227,7 @@ def handle_theme(context: CommandContext, args: str) -> CommandResult:
     if not args or args == "list":
         # Show available themes
         items = []
-        for theme_name in THEMES.keys():
+        for theme_name in WEB_THEMES if client == "web" else THEMES:
             items.append({
                 "text": theme_name,
                 "current": False  # Can't determine current theme from context
@@ -229,6 +238,21 @@ def handle_theme(context: CommandContext, args: str) -> CommandResult:
             message="Available themes",
             items=items
         )
+
+    if client == "web" and args not in WEB_THEMES:
+        return ErrorResult(
+            status=ResultStatus.ERROR,
+            message=f"Unknown theme '{args}'. Available: {', '.join(WEB_THEMES)}",
+            suggestions=["Use /theme list to see available themes"]
+        )
+    if client in ("web", None) and args in WEB_THEMES:
+        result = ConfirmationResult(
+            status=ResultStatus.SUCCESS,
+            message=f"Theme switched to: {args}",
+            details={"theme": args}
+        )
+        result.add_side_effect(SideEffectKind.SET_THEME, name=args)
+        return result
 
     # Try to switch to the specified theme
     try:

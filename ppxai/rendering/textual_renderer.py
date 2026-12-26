@@ -39,6 +39,7 @@ from ..commands.results import (
     TextResult,
     ToolExecutionResult,
     TreeResult,
+    display_value,
 )
 from ..engine.preview_backend import (
     PreviewBackend,
@@ -182,7 +183,7 @@ async def render_confirmation(renderer: TextualRenderer, result: ConfirmationRes
             display_details = {k: v for k, v in result.details.items()
                              if k not in ("messages", "action")}
             if display_details:
-                details_str = ", ".join(f"{k}={v}" for k, v in display_details.items())
+                details_str = ", ".join(f"{k}={display_value(v)}" for k, v in display_details.items())
                 msg += f"\n[dim]  ({details_str})[/dim]"
 
         chat_view.add_system_message(msg)
@@ -341,7 +342,7 @@ async def render_key_value(renderer: TextualRenderer, result: KeyValueResult) ->
     max_key_len = max(len(k) for k in result.pairs.keys())
 
     for key, value in result.pairs.items():
-        lines.append(f"  [cyan]{key.ljust(max_key_len)}[/cyan] : {value}")
+        lines.append(f"  [cyan]{key.ljust(max_key_len)}[/cyan] : {display_value(value)}")
 
     chat_view.add_system_message("\n".join(lines))
 

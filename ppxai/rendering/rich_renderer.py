@@ -39,6 +39,7 @@ from ..engine.preview_backend import (
 from ..commands.results import (
     ResultStatus,
     SideEffectKind,
+    display_value,
     parse_prompt_text,
     parse_quick_pick,
     prompt_text_resume_args,
@@ -117,7 +118,7 @@ def render_confirmation(result: ConfirmationResult) -> None:
 
     if result.details:
         # Show details in dim text
-        details_str = ", ".join(f"{k}={v}" for k, v in result.details.items())
+        details_str = ", ".join(f"{k}={display_value(v)}" for k, v in result.details.items())
         console.print(f"[dim]  ({details_str})[/dim]")
 
 
@@ -217,7 +218,7 @@ def render_key_value(result: KeyValueResult) -> None:
     max_key_len = max(len(k) for k in result.pairs.keys())
 
     for key, value in result.pairs.items():
-        console.print(f"  [cyan]{key.ljust(max_key_len)}[/cyan] : {value}")
+        console.print(f"  [cyan]{key.ljust(max_key_len)}[/cyan] : {display_value(value)}")
 
 
 # ============================================================================
