@@ -10,8 +10,9 @@ Run this whenever BUILD_PYTHON_VERSION in scripts/bootstrap.py changes:
    PLATFORMS into ``<dir>/<target triple>/``.
 2. ``uv run python scripts/update_native_licenses.py <dir> <release tag>``
 
-Texts from other projects (GCC, libyaml, libuv, Microsoft's runtime) are kept as
-they are. The last one is ``PC/crtlicense.txt`` from CPython's sources.
+Texts from other projects (GCC, libaom, libyaml, libuv, Raqm, Microsoft's runtime)
+are kept as they are. Microsoft's is ``PC/crtlicense.txt`` from CPython's sources;
+libaom's and Raqm's come from the licence file in Pillow's Linux wheel.
 """
 
 from __future__ import annotations

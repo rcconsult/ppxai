@@ -67,6 +67,7 @@ LIBRARIES = {
         "GPL-3.0-or-later WITH GCC-exception-3.1",
         ["LICENSE.gcc-runtime-exception.txt", "LICENSE.gpl-3.0.txt"],
     ),
+    "libaom": ("libaom", "BSD-2-Clause", ["LICENSE.libaom.txt"]),
     "libedit": ("libedit", "BSD-3-Clause", ["LICENSE.libedit.txt"]),
     "libffi": ("libffi", "MIT", ["LICENSE.libffi.txt"]),
     "liblzma": ("liblzma (XZ Utils)", "0BSD", ["LICENSE.liblzma.txt"]),
@@ -81,6 +82,7 @@ LIBRARIES = {
     ),
     "ncurses": ("ncurses", "X11", ["LICENSE.ncurses.txt"]),
     "openssl": ("OpenSSL", "Apache-2.0", ["LICENSE.openssl-3.txt"]),
+    "raqm": ("Raqm", "MIT", ["LICENSE.raqm.txt"]),
     "sqlite": ("SQLite", "public domain", ["LICENSE.sqlite.txt"]),
     "zlib": ("zlib", "Zlib", ["LICENSE.zlib.txt", "LICENSE.zlib-ng.txt"]),
     "zstd": ("Zstandard", "BSD-3-Clause", ["LICENSE.zstd.txt"]),
@@ -90,6 +92,8 @@ LIBRARIES = {
 WHEEL_LIBRARIES = {
     "cffi": [] if sys.platform == "darwin" else ["libffi"],  # macOS: the system's
     "cryptography": ["openssl"],
+    # Pillow's Windows wheel leaves out libaom and Raqm, the others zlib-ng.
+    "pillow": ["libaom", "raqm"] if sys.platform == "win32" else ["zlib"],
     "pyyaml": ["libyaml"],
     "uvloop": ["libuv"],
 }
