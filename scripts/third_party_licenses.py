@@ -114,7 +114,7 @@ _LINUX_HOST_LIBS = (
     (r"lib(stdc\+\+|gcc_s)\.so", "gcc-runtime"),
     (r"libz\.so", "zlib"),
 )
-# Beside the interpreter or in System32: PyInstaller takes whichever it finds.
+# PyInstaller takes these from any folder on PATH (on GitHub, from a Java install).
 _WINDOWS_HOST_LIBS = (
     (
         r"(vcruntime140(_1)?|msvcp140(_\w+)?|concrt140|vccorlib140|ucrtbase"
