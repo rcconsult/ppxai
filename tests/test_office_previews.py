@@ -126,6 +126,15 @@ def test_conversions_run_one_at_a_time_in_our_own_profile(tmp_path, monkeypatch)
     assert len(profiles) == 1
 
 
+def test_conversions_do_not_contact_printers(tmp_path, monkeypatch):
+    monkeypatch.setenv("PPXAI_TEST_MARKER", "kept")
+    seen = {}
+    monkeypatch.setattr(subprocess, "run", lambda cmd, **kwargs: seen.update(kwargs["env"]))
+    libreoffice.run_conversion("soffice", tmp_path / "x.doc", "pdf", tmp_path)
+    assert seen["SAL_DISABLE_PRINTERLIST"] == seen["SAL_DISABLE_DEFAULTPRINTER"] == "1"
+    assert seen["PPXAI_TEST_MARKER"] == "kept"  # added to our environment, not instead of it
+
+
 def test_slides_are_ordered_by_number(tmp_path):
     for n in (1, 2, 10, 11, 99, 100, 101):
         (tmp_path / f"slide-{n:02d}.png").write_bytes(b"x")

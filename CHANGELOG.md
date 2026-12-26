@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **An Office preview no longer holds up the whole server.** Rendering ran on the server's event loop, so a chat sent meanwhile waited for it. Conversions now run in a thread, one at a time, with a LibreOffice profile of their own: two at once could silently lose one result, and so could having LibreOffice open on the desktop.
 
+- **Office previews and conversions no longer wait for printers.** LibreOffice looked up the computer's printers for every file. With an unreachable network printer that took up to a minute and a half per document, and could open a printer dialog.
+
 - **The model can read old `.doc`, `.xls` and `.ppt` files when LibreOffice is installed.** They could be attached, but every read tool failed on them. Without LibreOffice the tools now say what is missing, and the preview no longer claims that the model can read the file anyway.
 
 - **Web: spreadsheets show dates, percentages and other formats as Excel does.** A date appeared as `46023` and 25% as `0.25`. Columns still sort by value. Hidden sheets are no longer shown; the header counts them. CSV cells appear as written: dates and leading zeros are kept, and accented letters are no longer garbled.

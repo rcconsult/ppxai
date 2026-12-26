@@ -143,6 +143,12 @@ CONVERSION_LOCK = threading.RLock()
 
 _CONVERSION_TIMEOUT_SECONDS = 120
 
+# LibreOffice asks the system's printers for page metrics even when it only
+# converts a file. With an unreachable network printer that took 40-90 s per
+# document and could open the driver's dialog (measured on Windows, 2026-12-26;
+# 1-2 s without). We never print.
+_NO_PRINTERS = {"SAL_DISABLE_PRINTERLIST": "1", "SAL_DISABLE_DEFAULTPRINTER": "1"}
+
 
 @functools.cache
 def _profile_uri() -> str:
@@ -175,6 +181,7 @@ def run_conversion(
             ],
             capture_output=True,
             timeout=timeout,
+            env={**os.environ, **_NO_PRINTERS},
         )
         return next(Path(outdir).glob(f"*.{to.partition(':')[0]}"), None)
 
