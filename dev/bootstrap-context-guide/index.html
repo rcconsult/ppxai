@@ -2678,6 +2678,9 @@ This is the opposite of what this guide said until 2026-09-20. Reading
 prompt. If you set <code>replace</code> expecting to suppress project context, you did
 not; use <code>bootstrap.enabled: false</code> or an empty <code>bootstrap.files</code> list for
 that.</p>
+<p>With tools off, the bootstrap prompt is sent on its own: neither
+<code>system_prompt</code> nor a tool prompt is added there. Up to and including 1.19.8,
+the bootstrap prompt was missing from those chats too.</p>
 <p>For most cases, let bootstrap handle project-specific instructions and use
 config <code>system_prompt</code> only for global preferences.</p>
 <h2 id="troubleshooting">Troubleshooting<a class="headerlink" href="#troubleshooting" title="Permanent link">&para;</a></h2>
