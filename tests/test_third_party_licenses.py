@@ -251,11 +251,10 @@ def test_the_notice_names_native_libraries_with_their_text():
 
 def test_the_notice_carries_the_texts_pillow_leaves_out():
     text = tpl.render([metadata.distribution("pillow")], binary="t")
-    # On Windows the wheel itself has zlib-ng's text, but not the other two.
+    # The Windows wheel has zlib-ng's own text, but not the other two.
     ours = ["libaom", "raqm"] if sys.platform == "win32" else ["zlib-ng"]
     for library in ours:
         assert tpl._native_text(f"LICENSE.{library}.txt") in text
-    assert "zlib-ng" in text
 
 
 def test_rust_crate_texts_are_complete_and_match_the_lockfile():

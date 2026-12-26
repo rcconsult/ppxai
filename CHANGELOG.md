@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Windows: the licence notices name the runtime libraries too, and a build fails on one it cannot account for,** as on macOS and Linux. Missing until now were the libraries that come with Python (OpenSSL, SQLite, libffi, bzip2, liblzma, mpdecimal, Expat, zlib, Zstandard) and Microsoft's C runtime. Windows binaries must now be built with uv's own Python, not python.org's: `uv sync --frozen --all-extras --no-build --managed-python --python 3.15.3`.
 
-- **The licence notices carry the texts Pillow's wheels leave out:** zlib-ng on macOS and Linux, libaom and Raqm on Windows.
+- **The licence notices carry the texts Pillow's wheels leave out:** zlib-ng's own copyright notice on macOS and Linux, and the licences of libaom and Raqm on Windows.
 
 - **No false "no write tool was called" warning for a file a shell command made.** The check counted only ppxai's file tools, so a PowerPoint file created by a Python command was reported as never written. It now also looks for the file on disk; a claim about a missing or untouched file still warns.
 

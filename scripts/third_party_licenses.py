@@ -92,7 +92,8 @@ LIBRARIES = {
 WHEEL_LIBRARIES = {
     "cffi": [] if sys.platform == "darwin" else ["libffi"],  # macOS: the system's
     "cryptography": ["openssl"],
-    # Pillow's Windows wheel leaves out libaom and Raqm, the others zlib-ng.
+    # Pillow's Windows wheel leaves out libaom and Raqm; the others have
+    # zlib's licence, but not zlib-ng's own notice.
     "pillow": ["libaom", "raqm"] if sys.platform == "win32" else ["zlib"],
     "pyyaml": ["libyaml"],
     "uvloop": ["libuv"],
