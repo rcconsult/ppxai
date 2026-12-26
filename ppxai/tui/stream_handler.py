@@ -21,17 +21,19 @@ from ppxai.tui.widgets.file_tree import FileTree
 from ppxai.tui.widgets.message_box import MessageBox
 
 
-def stream_response_thread(app, user_input, engine_client, attachment_refs=None) -> None:
+def stream_response_thread(app, user_input, engine_client, attachment_refs=None, typed_text=None) -> None:
     """Worker thread: stream from engine without blocking Textual's event loop.
 
     ADR 0006 Step 3: `attachment_refs` is the producer-pipeline output
     threaded into engine.chat() so Message.attachments is populated
-    from the producer side. None for plain-text turns.
+    from the producer side. None for plain-text turns. `typed_text` is
+    what the user typed, so its `@file` references are read then too.
     """
     loop = asyncio.new_event_loop()
     asyncio.set_event_loop(loop)
     try:
-        loop.run_until_complete(_stream_response(app, user_input, engine_client, attachment_refs))
+        loop.run_until_complete(
+            _stream_response(app, user_input, engine_client, attachment_refs, typed_text))
     finally:
         app.call_from_thread(handle_stream_end, app)
         loop.close()
@@ -157,7 +159,7 @@ def handle_stream_event(app, event_type: str, event_data: Any, metadata: dict | 
         )
 
 
-async def _stream_response(app, user_input, engine_client, attachment_refs=None) -> None:
+async def _stream_response(app, user_input, engine_client, attachment_refs=None, typed_text=None) -> None:
     """Stream AI response from engine (runs in thread's event loop).
 
     ADR 0006 Step 3: `attachment_refs` (Optional[List[ArtifactRef]]) is
@@ -176,7 +178,9 @@ async def _stream_response(app, user_input, engine_client, attachment_refs=None)
         app._log.info(f"Thread: Starting stream for: {log_preview}...")
         event_count = 0
 
-        async for event in engine_client.chat(user_input, stream=True, attachment_refs=attachment_refs):
+        async for event in engine_client.chat(
+            user_input, stream=True, attachment_refs=attachment_refs, typed_text=typed_text,
+        ):
             if engine_client.state.get("cancel_requested"):
                 app._log.info("Thread: Cancellation requested, stopping stream")
                 app.call_from_thread(handle_stream_cancelled, app)

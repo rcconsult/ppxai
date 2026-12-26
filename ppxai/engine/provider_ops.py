@@ -28,7 +28,7 @@ functions because they're only called from `set_model` / `set_provider`.
 import time
 
 from ..common.logger import get_logger
-from ..config import REMOVED_CHAT_PROVIDERS
+from ..config import PPXAI_HOME, REMOVED_CHAT_PROVIDERS, get_default_provider
 from ..constants import Default, install_extra_hint
 from . import providers as _providers
 from .model_facts import supports_vision as _supports_vision
@@ -134,6 +134,24 @@ def _load_provider_module(engine, provider_name: str) -> bool:
                       "seconds": seconds},
         ))
     return True
+
+
+def no_provider_message(engine) -> str:
+    """Why there is no provider to chat with, and what to do about it.
+
+    A new user meets this first: the created config lists providers, but no
+    API key is set. A key for any configured provider is enough.
+    """
+    default = get_default_provider()
+    config = engine.providers_config.get(default) or {}
+    key_name = config.get("api_key_env")
+    if not key_name or engine._get_api_key(default):
+        return "No provider configured. Choose one with /provider, or check ppxai-config.json."
+    return (
+        f"No API key found, so there is no model to chat with. Add {key_name}=<your key> "
+        f"for {config.get('name', default)} to {PPXAI_HOME / '.env'} and restart. "
+        "A key for another configured provider works too; /provider lists them."
+    )
 
 
 def set_provider(engine, provider_name: str) -> bool:

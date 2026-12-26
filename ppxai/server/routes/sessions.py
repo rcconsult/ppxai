@@ -240,6 +240,7 @@ def _turn_text(m: Message) -> str:
     `<file name="<name>" type="...">` (commands/attach.py
     build_multimodal_content); the text stops where the first such block
     for an attached name starts, and the file stays under `attachments`.
+    The section for `@` references comes after the files and is kept.
     """
     if not (m.attachments and isinstance(m.content, list)):
         return m.text_content()
@@ -254,7 +255,10 @@ def _turn_text(m: Message) -> str:
         if getattr(a, "name", "")
         and (found := re.search(r'(?:\A|\n)<file name="' + re.escape(a.name) + '" type="', text))
     ]
-    return text[:min(starts)] if starts else text
+    if not starts:
+        return text
+    context = _ATTACHED_CONTEXT.search(text, min(starts))
+    return text[:min(starts)] + (context.group(0) if context else "")
 
 
 # Prompt-based tool calling stores each tool step as a synthetic pair

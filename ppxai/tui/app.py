@@ -1122,7 +1122,7 @@ class PPXAIDEApp(App):
             # Worker will use call_from_thread() to emit events in main thread
             thread = threading.Thread(
                 target=self._stream_response_thread,
-                args=(chat_payload, self._engine_client, attachment_refs or None),
+                args=(chat_payload, self._engine_client, attachment_refs or None, message),
                 daemon=True
             )
             thread.start()
@@ -1133,14 +1133,15 @@ class PPXAIDEApp(App):
 
     # === Streaming (delegated to stream_handler.py) ===
 
-    def _stream_response_thread(self, user_input, engine_client, attachment_refs=None) -> None:
+    def _stream_response_thread(self, user_input, engine_client, attachment_refs=None, typed_text=None) -> None:
         """Worker thread: stream from engine. Delegated to stream_handler.
 
         ADR 0006 Step 3: `attachment_refs` is the producer-pipeline output
         (kind-specific ArtifactRefs from build_multimodal_content); None
         for plain-text turns.
         """
-        stream_handler.stream_response_thread(self, user_input, engine_client, attachment_refs)
+        stream_handler.stream_response_thread(
+            self, user_input, engine_client, attachment_refs, typed_text)
 
     def _handle_stream_event(self, event_type: str, event_data: any) -> None:
         """Handle stream event in main thread. Delegated to stream_handler."""

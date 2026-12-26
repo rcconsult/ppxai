@@ -827,13 +827,17 @@ class ContextInjector:
     def inject_context(
         self,
         message: str,
-        skip_hashes: set[str] | None = None
+        skip_hashes: set[str] | None = None,
+        attached_text: str = "",
     ) -> tuple[str, list[InjectedContext]]:
         """Process message and inject file/git/tree contents if appropriate.
 
         Args:
             message: User message
             skip_hashes: v1.13.10 - Set of content hashes to skip (deduplication)
+            attached_text: Text of files sent with the message. It goes after
+                the typed text and is not searched for references; the injected
+                section stays last, where `/context clear` looks for it.
 
         Returns:
             Tuple of (modified_message, list_of_injected_contexts)
@@ -918,10 +922,10 @@ class ContextInjector:
                 cleaned_message = re.sub(r'@' + re.escape(filepath) + r'\b', name, cleaned_message)
 
         if not injected:
-            return message, []
+            return message + attached_text, []
 
         # Build enhanced message with injected content
-        enhanced = cleaned_message + "\n\n---\n**Attached context:**\n"
+        enhanced = cleaned_message + attached_text + "\n\n---\n**Attached context:**\n"
 
         for ctx in injected:
             truncation_note = " *(truncated)*" if ctx.truncated else ""

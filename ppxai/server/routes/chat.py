@@ -462,7 +462,7 @@ async def chat(
             """Generator that streams events while holding the lock."""
             async for event in sse_event_generator(
                 chat_payload, s.engine, s.id, request=raw_request,
-                attachment_refs=attachment_refs,
+                attachment_refs=attachment_refs, typed_text=request.message,
             ):
                 yield event
             logger.info(f"Chat request completed for session {s.id} - releasing lock")

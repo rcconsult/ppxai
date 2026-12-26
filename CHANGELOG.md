@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The licence notices cover code that Python packages carry inside them:** the Unicode headers in tree-sitter, and vendored code in anthropic, jedi, mdit-py-plugins and setuptools.
 
+- **A new user without an API key is told what to do.** The chat said only "No provider configured". It now names the missing key and the file it goes in.
+
+- **`@file`, `@git` and the other `@` references work in a message with attachments,** in every client. They were ignored there. References inside the attached files themselves are still left alone.
+
 - **No false "no write tool was called" warning for a file a shell command made.** The check counted only ppxai's file tools, so a PowerPoint file created by a Python command was reported as never written. It now also looks for the file on disk; a claim about a missing or untouched file still warns.
 
 - **An Office preview no longer holds up the whole server.** Rendering ran on the server's event loop, so a chat sent meanwhile waited for it. Conversions now run in a thread, one at a time, with a LibreOffice profile of their own: two at once could silently lose one result, and so could having LibreOffice open on the desktop.

@@ -1037,6 +1037,7 @@ class EngineClient:
         stream: bool = True,
         attachment_refs: list[Any] | None = None,
         sources: SourceLedger | None = None,
+        typed_text: str | None = None,
     ) -> AsyncIterator[Event]:
         """Send a chat message, yielding events.
 
@@ -1047,9 +1048,9 @@ class EngineClient:
              {"type": "image_url", "image_url": {"url": "data:image/png;base64,..."}}]
 
         When `message` is a string, `@file` / `@git` / `@tree` context
-        injection runs as before. For list content the caller is responsible
-        for attachment preprocessing (see `/attach`), so auto-injection is
-        skipped — we do not try to rewrite binary content parts.
+        injection runs on it. For list content the caller is responsible for
+        attachment preprocessing (see `/attach`), and injection runs only on
+        `typed_text`, never on the attached files' own text.
 
         Events include:
         - STREAM_START: Chat started
@@ -1076,12 +1077,15 @@ class EngineClient:
                 from. None (every interactive turn) starts a fresh one;
                 the task runner passes one seeded from the run's stored
                 sources, so a resumed run keeps its numbers.
+            typed_text: What the user typed, when `message` is list content.
+                It must be the start of the first text part, as both
+                producers build it. None or no match: nothing is injected.
 
         Yields:
             Event objects
         """
         if not self.provider:
-            yield Event(EventType.ERROR, "No provider configured")
+            yield Event(EventType.ERROR, provider_ops.no_provider_message(self))
             return
 
         if not self.model:
@@ -1100,17 +1104,26 @@ class EngineClient:
         self._interrupted = False
         self.state.update(is_streaming=True, cancel_requested=False)
 
-        # Auto-inject file context if enabled — only applies to plain-text
-        # messages. Multimodal list content carries explicit attachments from
-        # the client; we leave it untouched.
+        # Auto-inject file context if enabled: into a plain-text message, or
+        # into the typed text at the start of a message with attachments.
         injected_contexts = []
+        parts: list[Any] | None = None
+        text, attached_text = message, ""
+        if not isinstance(message, str):
+            parts, text = message, None
+            first = parts[0] if parts else None
+            if typed_text and isinstance(first, dict) and first.get("type") == "text":
+                block_text = first.get("text", "")
+                if block_text.startswith(typed_text):
+                    text, attached_text = typed_text, block_text[len(typed_text):]
 
-        if self.auto_inject_context and isinstance(message, str):
+        if self.auto_inject_context and text is not None:
             # Pass existing hashes to skip duplicate content at injection time
             existing_hashes = {c.get('hash') for c in self._injected_contexts if c.get('hash')}
-            message, injected_contexts = self.context_injector.inject_context(
-                message, skip_hashes=existing_hashes
+            text, injected_contexts = self.context_injector.inject_context(
+                text, skip_hashes=existing_hashes, attached_text=attached_text
             )
+            message = text if parts is None else [{**parts[0], "text": text}, *parts[1:]]
 
             # Emit events for each injected file and track them
             for ctx in injected_contexts:

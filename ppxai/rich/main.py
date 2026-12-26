@@ -607,6 +607,7 @@ def main():
                     async for event in handler.engine_client.chat(
                         chat_payload, stream=True,
                         attachment_refs=attachment_refs or None,
+                        typed_text=user_input,
                     ):
                         should_continue = await event_handler.handle_event(event)
                         if not should_continue:

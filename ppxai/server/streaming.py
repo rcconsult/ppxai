@@ -15,7 +15,7 @@ from ..engine import EngineClient, EventType
 logger = get_logger("server")
 
 
-async def sse_event_generator(prompt, engine: EngineClient, session_id: str = "default", request: Request = None, attachment_refs=None) -> AsyncGenerator[str, None]:
+async def sse_event_generator(prompt, engine: EngineClient, session_id: str = "default", request: Request = None, attachment_refs=None, typed_text: str | None = None) -> AsyncGenerator[str, None]:
     """Generate SSE events from engine chat.
 
     SSE format: data: {json}\n\n
@@ -32,6 +32,8 @@ async def sse_event_generator(prompt, engine: EngineClient, session_id: str = "d
     this prompt's attached files. Threaded into engine.chat() so
     Message.attachments is populated from the producer side without
     re-deriving from in-block keys via extract_attachment_refs.
+    `typed_text` is what the user typed when `prompt` is a content list, so
+    `@file` references in it are read (`EngineClient.chat`).
     """
     if not engine:
         logger.error("SSE event generator called but engine not initialized")
@@ -52,7 +54,8 @@ async def sse_event_generator(prompt, engine: EngineClient, session_id: str = "d
         # v1.16.0: Use racing iterator to poll consent queue while engine is blocked.
         # The engine generator suspends during consent (await Future), so `async for`
         # never advances and the old inline poll never ran — causing a deadlock.
-        engine_iter = engine.chat(prompt, attachment_refs=attachment_refs).__aiter__()
+        engine_iter = engine.chat(
+            prompt, attachment_refs=attachment_refs, typed_text=typed_text).__aiter__()
         engine_done = False
         pending_next = None  # asyncio.Task for the next engine event
         last_event_time = asyncio.get_event_loop().time()
