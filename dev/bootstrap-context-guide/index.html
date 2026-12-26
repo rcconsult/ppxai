@@ -874,6 +874,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#disable-for-one-embedded-engine" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Disable for One Embedded Engine
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1985,6 +1996,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#disable-for-one-embedded-engine" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Disable for One Embedded Engine
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2519,18 +2541,27 @@ fourth name, or to drop one:</p>
 </span><span id="__span-15-5"><a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a><span class="p">}</span>
 </span></code></pre></div>
 <p>An empty list disables bootstrap context (equivalent to <code>enabled: false</code>).</p>
+<h3 id="disable-for-one-embedded-engine">Disable for One Embedded Engine<a class="headerlink" href="#disable-for-one-embedded-engine" title="Permanent link">&para;</a></h3>
+<p>The settings above apply to every program that uses the config. Code that
+embeds ppxai can switch the files off for a single engine instead:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="n">engine</span> <span class="o">=</span> <span class="n">EngineClient</span><span class="p">(</span><span class="n">load_bootstrap_files</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</span></code></pre></div>
+<p>This engine then loads no bootstrap file at construction, in
+<code>set_working_dir()</code> or on a reload, whatever the config says. The provider and
+model hints in those files don't apply to it either. Files that a message names
+with <code>@file</code> are still read.</p>
 <h2 id="include-directive-v1142">Include Directive (v1.14.2+)<a class="headerlink" href="#include-directive-v1142" title="Permanent link">&para;</a></h2>
 <p>Compose your AGENTS.md from multiple files using include directives:</p>
-<div class="language-markdown highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>---
-</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>provider_hints:
-</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>  local:
-</span><span id="__span-16-4"><a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a><span class="gu">    - "Follow project conventions."</span>
-</span><span id="__span-16-5"><a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a><span class="gu">---</span>
-</span><span id="__span-16-6"><a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a>
-</span><span id="__span-16-7"><a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a><span class="gh"># Project Instructions</span>
-</span><span id="__span-16-8"><a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a>
-</span><span id="__span-16-9"><a id="__codelineno-16-9" name="__codelineno-16-9" href="#__codelineno-16-9"></a>&lt;!-- include: ./docs/coding-standards.md --&gt;
-</span><span id="__span-16-10"><a id="__codelineno-16-10" name="__codelineno-16-10" href="#__codelineno-16-10"></a>&lt;!-- include: ./docs/api-conventions.md --&gt;
+<div class="language-markdown highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>---
+</span><span id="__span-17-2"><a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>provider_hints:
+</span><span id="__span-17-3"><a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>  local:
+</span><span id="__span-17-4"><a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a><span class="gu">    - "Follow project conventions."</span>
+</span><span id="__span-17-5"><a id="__codelineno-17-5" name="__codelineno-17-5" href="#__codelineno-17-5"></a><span class="gu">---</span>
+</span><span id="__span-17-6"><a id="__codelineno-17-6" name="__codelineno-17-6" href="#__codelineno-17-6"></a>
+</span><span id="__span-17-7"><a id="__codelineno-17-7" name="__codelineno-17-7" href="#__codelineno-17-7"></a><span class="gh"># Project Instructions</span>
+</span><span id="__span-17-8"><a id="__codelineno-17-8" name="__codelineno-17-8" href="#__codelineno-17-8"></a>
+</span><span id="__span-17-9"><a id="__codelineno-17-9" name="__codelineno-17-9" href="#__codelineno-17-9"></a>&lt;!-- include: ./docs/coding-standards.md --&gt;
+</span><span id="__span-17-10"><a id="__codelineno-17-10" name="__codelineno-17-10" href="#__codelineno-17-10"></a>&lt;!-- include: ./docs/api-conventions.md --&gt;
 </span></code></pre></div>
 <p><strong>Features:</strong>
 - Paths are relative to the AGENTS.md file location
@@ -2543,28 +2574,28 @@ fourth name, or to drop one:</p>
 - Include generated documentation</p>
 <h2 id="hint-templates-v1142">Hint Templates (v1.14.2+)<a class="headerlink" href="#hint-templates-v1142" title="Permanent link">&para;</a></h2>
 <p>Define reusable hint sets in <code>~/.ppxai/hint-templates.yaml</code>:</p>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="nt">templates</span><span class="p">:</span>
-</span><span id="__span-17-2"><a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a><span class="w">  </span><span class="nt">tool-heavy</span><span class="p">:</span>
-</span><span id="__span-17-3"><a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"Use</span><span class="nv"> </span><span class="s">tools</span><span class="nv"> </span><span class="s">proactively</span><span class="nv"> </span><span class="s">without</span><span class="nv"> </span><span class="s">asking."</span>
-</span><span id="__span-17-4"><a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"Execute</span><span class="nv"> </span><span class="s">multiple</span><span class="nv"> </span><span class="s">tool</span><span class="nv"> </span><span class="s">calls</span><span class="nv"> </span><span class="s">in</span><span class="nv"> </span><span class="s">sequence."</span>
-</span><span id="__span-17-5"><a id="__codelineno-17-5" name="__codelineno-17-5" href="#__codelineno-17-5"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"Don't</span><span class="nv"> </span><span class="s">stop</span><span class="nv"> </span><span class="s">on</span><span class="nv"> </span><span class="s">empty</span><span class="nv"> </span><span class="s">responses</span><span class="nv"> </span><span class="s">-</span><span class="nv"> </span><span class="s">continue</span><span class="nv"> </span><span class="s">working."</span>
-</span><span id="__span-17-6"><a id="__codelineno-17-6" name="__codelineno-17-6" href="#__codelineno-17-6"></a>
-</span><span id="__span-17-7"><a id="__codelineno-17-7" name="__codelineno-17-7" href="#__codelineno-17-7"></a><span class="w">  </span><span class="nt">concise</span><span class="p">:</span>
-</span><span id="__span-17-8"><a id="__codelineno-17-8" name="__codelineno-17-8" href="#__codelineno-17-8"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"Keep</span><span class="nv"> </span><span class="s">responses</span><span class="nv"> </span><span class="s">brief</span><span class="nv"> </span><span class="s">and</span><span class="nv"> </span><span class="s">focused."</span>
-</span><span id="__span-17-9"><a id="__codelineno-17-9" name="__codelineno-17-9" href="#__codelineno-17-9"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"Use</span><span class="nv"> </span><span class="s">bullet</span><span class="nv"> </span><span class="s">points</span><span class="nv"> </span><span class="s">for</span><span class="nv"> </span><span class="s">lists."</span>
-</span><span id="__span-17-10"><a id="__codelineno-17-10" name="__codelineno-17-10" href="#__codelineno-17-10"></a>
-</span><span id="__span-17-11"><a id="__codelineno-17-11" name="__codelineno-17-11" href="#__codelineno-17-11"></a><span class="w">  </span><span class="nt">reasoning</span><span class="p">:</span>
-</span><span id="__span-17-12"><a id="__codelineno-17-12" name="__codelineno-17-12" href="#__codelineno-17-12"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"Show</span><span class="nv"> </span><span class="s">your</span><span class="nv"> </span><span class="s">reasoning</span><span class="nv"> </span><span class="s">process</span><span class="nv"> </span><span class="s">before</span><span class="nv"> </span><span class="s">taking</span><span class="nv"> </span><span class="s">actions."</span>
-</span><span id="__span-17-13"><a id="__codelineno-17-13" name="__codelineno-17-13" href="#__codelineno-17-13"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"Explain</span><span class="nv"> </span><span class="s">trade-offs</span><span class="nv"> </span><span class="s">when</span><span class="nv"> </span><span class="s">making</span><span class="nv"> </span><span class="s">decisions."</span>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="nt">templates</span><span class="p">:</span>
+</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a><span class="w">  </span><span class="nt">tool-heavy</span><span class="p">:</span>
+</span><span id="__span-18-3"><a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"Use</span><span class="nv"> </span><span class="s">tools</span><span class="nv"> </span><span class="s">proactively</span><span class="nv"> </span><span class="s">without</span><span class="nv"> </span><span class="s">asking."</span>
+</span><span id="__span-18-4"><a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"Execute</span><span class="nv"> </span><span class="s">multiple</span><span class="nv"> </span><span class="s">tool</span><span class="nv"> </span><span class="s">calls</span><span class="nv"> </span><span class="s">in</span><span class="nv"> </span><span class="s">sequence."</span>
+</span><span id="__span-18-5"><a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"Don't</span><span class="nv"> </span><span class="s">stop</span><span class="nv"> </span><span class="s">on</span><span class="nv"> </span><span class="s">empty</span><span class="nv"> </span><span class="s">responses</span><span class="nv"> </span><span class="s">-</span><span class="nv"> </span><span class="s">continue</span><span class="nv"> </span><span class="s">working."</span>
+</span><span id="__span-18-6"><a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a>
+</span><span id="__span-18-7"><a id="__codelineno-18-7" name="__codelineno-18-7" href="#__codelineno-18-7"></a><span class="w">  </span><span class="nt">concise</span><span class="p">:</span>
+</span><span id="__span-18-8"><a id="__codelineno-18-8" name="__codelineno-18-8" href="#__codelineno-18-8"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"Keep</span><span class="nv"> </span><span class="s">responses</span><span class="nv"> </span><span class="s">brief</span><span class="nv"> </span><span class="s">and</span><span class="nv"> </span><span class="s">focused."</span>
+</span><span id="__span-18-9"><a id="__codelineno-18-9" name="__codelineno-18-9" href="#__codelineno-18-9"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"Use</span><span class="nv"> </span><span class="s">bullet</span><span class="nv"> </span><span class="s">points</span><span class="nv"> </span><span class="s">for</span><span class="nv"> </span><span class="s">lists."</span>
+</span><span id="__span-18-10"><a id="__codelineno-18-10" name="__codelineno-18-10" href="#__codelineno-18-10"></a>
+</span><span id="__span-18-11"><a id="__codelineno-18-11" name="__codelineno-18-11" href="#__codelineno-18-11"></a><span class="w">  </span><span class="nt">reasoning</span><span class="p">:</span>
+</span><span id="__span-18-12"><a id="__codelineno-18-12" name="__codelineno-18-12" href="#__codelineno-18-12"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"Show</span><span class="nv"> </span><span class="s">your</span><span class="nv"> </span><span class="s">reasoning</span><span class="nv"> </span><span class="s">process</span><span class="nv"> </span><span class="s">before</span><span class="nv"> </span><span class="s">taking</span><span class="nv"> </span><span class="s">actions."</span>
+</span><span id="__span-18-13"><a id="__codelineno-18-13" name="__codelineno-18-13" href="#__codelineno-18-13"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"Explain</span><span class="nv"> </span><span class="s">trade-offs</span><span class="nv"> </span><span class="s">when</span><span class="nv"> </span><span class="s">making</span><span class="nv"> </span><span class="s">decisions."</span>
 </span></code></pre></div>
 <p>Reference templates in AGENTS.md:</p>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="nt">provider_hints</span><span class="p">:</span>
-</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a><span class="w">  </span><span class="nt">ollama</span><span class="p">:</span>
-</span><span id="__span-18-3"><a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">template</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tool-heavy</span>
-</span><span id="__span-18-4"><a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">template</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">concise</span>
-</span><span id="__span-18-5"><a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"Custom</span><span class="nv"> </span><span class="s">project-specific</span><span class="nv"> </span><span class="s">hint"</span>
-</span><span id="__span-18-6"><a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a><span class="w">  </span><span class="nt">gemini</span><span class="p">:</span>
-</span><span id="__span-18-7"><a id="__codelineno-18-7" name="__codelineno-18-7" href="#__codelineno-18-7"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">template</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">reasoning</span>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="nt">provider_hints</span><span class="p">:</span>
+</span><span id="__span-19-2"><a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a><span class="w">  </span><span class="nt">ollama</span><span class="p">:</span>
+</span><span id="__span-19-3"><a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">template</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tool-heavy</span>
+</span><span id="__span-19-4"><a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">template</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">concise</span>
+</span><span id="__span-19-5"><a id="__codelineno-19-5" name="__codelineno-19-5" href="#__codelineno-19-5"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"Custom</span><span class="nv"> </span><span class="s">project-specific</span><span class="nv"> </span><span class="s">hint"</span>
+</span><span id="__span-19-6"><a id="__codelineno-19-6" name="__codelineno-19-6" href="#__codelineno-19-6"></a><span class="w">  </span><span class="nt">gemini</span><span class="p">:</span>
+</span><span id="__span-19-7"><a id="__codelineno-19-7" name="__codelineno-19-7" href="#__codelineno-19-7"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">template</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">reasoning</span>
 </span></code></pre></div>
 <p><strong>Benefits:</strong>
 - Consistent hints across projects
@@ -2572,57 +2603,57 @@ fourth name, or to drop one:</p>
 - Mix templates with custom hints</p>
 <h2 id="best-practices">Best Practices<a class="headerlink" href="#best-practices" title="Permanent link">&para;</a></h2>
 <h3 id="for-small-models-3b-parameters">For Small Models (&lt; 3B parameters)<a class="headerlink" href="#for-small-models-3b-parameters" title="Permanent link">&para;</a></h3>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="nt">provider_hints</span><span class="p">:</span>
-</span><span id="__span-19-2"><a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a><span class="w">  </span><span class="nt">local</span><span class="p">:</span>
-</span><span id="__span-19-3"><a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"Keep</span><span class="nv"> </span><span class="s">responses</span><span class="nv"> </span><span class="s">concise</span><span class="nv"> </span><span class="s">and</span><span class="nv"> </span><span class="s">focused."</span>
-</span><span id="__span-19-4"><a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"Complete</span><span class="nv"> </span><span class="s">one</span><span class="nv"> </span><span class="s">task</span><span class="nv"> </span><span class="s">at</span><span class="nv"> </span><span class="s">a</span><span class="nv"> </span><span class="s">time."</span>
-</span><span id="__span-19-5"><a id="__codelineno-19-5" name="__codelineno-19-5" href="#__codelineno-19-5"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"If</span><span class="nv"> </span><span class="s">a</span><span class="nv"> </span><span class="s">tool</span><span class="nv"> </span><span class="s">returns</span><span class="nv"> </span><span class="s">empty,</span><span class="nv"> </span><span class="s">explain</span><span class="nv"> </span><span class="s">what</span><span class="nv"> </span><span class="s">you</span><span class="nv"> </span><span class="s">tried."</span>
-</span><span id="__span-19-6"><a id="__codelineno-19-6" name="__codelineno-19-6" href="#__codelineno-19-6"></a><span class="nt">model_hints</span><span class="p">:</span>
-</span><span id="__span-19-7"><a id="__codelineno-19-7" name="__codelineno-19-7" href="#__codelineno-19-7"></a><span class="w">  </span><span class="s">"qwen2.5-coder:0.5b"</span><span class="p p-Indicator">:</span>
-</span><span id="__span-19-8"><a id="__codelineno-19-8" name="__codelineno-19-8" href="#__codelineno-19-8"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"Focus</span><span class="nv"> </span><span class="s">on</span><span class="nv"> </span><span class="s">simple,</span><span class="nv"> </span><span class="s">direct</span><span class="nv"> </span><span class="s">tool</span><span class="nv"> </span><span class="s">calls."</span>
-</span><span id="__span-19-9"><a id="__codelineno-19-9" name="__codelineno-19-9" href="#__codelineno-19-9"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"Avoid</span><span class="nv"> </span><span class="s">complex</span><span class="nv"> </span><span class="s">multi-step</span><span class="nv"> </span><span class="s">reasoning."</span>
-</span></code></pre></div>
-<h3 id="for-large-models-7b-parameters">For Large Models (7B+ parameters)<a class="headerlink" href="#for-large-models-7b-parameters" title="Permanent link">&para;</a></h3>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="nt">provider_hints</span><span class="p">:</span>
 </span><span id="__span-20-2"><a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a><span class="w">  </span><span class="nt">local</span><span class="p">:</span>
-</span><span id="__span-20-3"><a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"Use</span><span class="nv"> </span><span class="s">tools</span><span class="nv"> </span><span class="s">proactively</span><span class="nv"> </span><span class="s">-</span><span class="nv"> </span><span class="s">don't</span><span class="nv"> </span><span class="s">ask</span><span class="nv"> </span><span class="s">for</span><span class="nv"> </span><span class="s">permission."</span>
-</span><span id="__span-20-4"><a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"Chain</span><span class="nv"> </span><span class="s">multiple</span><span class="nv"> </span><span class="s">tool</span><span class="nv"> </span><span class="s">calls</span><span class="nv"> </span><span class="s">when</span><span class="nv"> </span><span class="s">needed."</span>
-</span><span id="__span-20-5"><a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a><span class="nt">model_hints</span><span class="p">:</span>
-</span><span id="__span-20-6"><a id="__codelineno-20-6" name="__codelineno-20-6" href="#__codelineno-20-6"></a><span class="w">  </span><span class="s">"qwen2.5-coder:7b"</span><span class="p p-Indicator">:</span>
-</span><span id="__span-20-7"><a id="__codelineno-20-7" name="__codelineno-20-7" href="#__codelineno-20-7"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"You</span><span class="nv"> </span><span class="s">can</span><span class="nv"> </span><span class="s">handle</span><span class="nv"> </span><span class="s">complex</span><span class="nv"> </span><span class="s">file</span><span class="nv"> </span><span class="s">refactoring</span><span class="nv"> </span><span class="s">tasks."</span>
+</span><span id="__span-20-3"><a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"Keep</span><span class="nv"> </span><span class="s">responses</span><span class="nv"> </span><span class="s">concise</span><span class="nv"> </span><span class="s">and</span><span class="nv"> </span><span class="s">focused."</span>
+</span><span id="__span-20-4"><a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"Complete</span><span class="nv"> </span><span class="s">one</span><span class="nv"> </span><span class="s">task</span><span class="nv"> </span><span class="s">at</span><span class="nv"> </span><span class="s">a</span><span class="nv"> </span><span class="s">time."</span>
+</span><span id="__span-20-5"><a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"If</span><span class="nv"> </span><span class="s">a</span><span class="nv"> </span><span class="s">tool</span><span class="nv"> </span><span class="s">returns</span><span class="nv"> </span><span class="s">empty,</span><span class="nv"> </span><span class="s">explain</span><span class="nv"> </span><span class="s">what</span><span class="nv"> </span><span class="s">you</span><span class="nv"> </span><span class="s">tried."</span>
+</span><span id="__span-20-6"><a id="__codelineno-20-6" name="__codelineno-20-6" href="#__codelineno-20-6"></a><span class="nt">model_hints</span><span class="p">:</span>
+</span><span id="__span-20-7"><a id="__codelineno-20-7" name="__codelineno-20-7" href="#__codelineno-20-7"></a><span class="w">  </span><span class="s">"qwen2.5-coder:0.5b"</span><span class="p p-Indicator">:</span>
+</span><span id="__span-20-8"><a id="__codelineno-20-8" name="__codelineno-20-8" href="#__codelineno-20-8"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"Focus</span><span class="nv"> </span><span class="s">on</span><span class="nv"> </span><span class="s">simple,</span><span class="nv"> </span><span class="s">direct</span><span class="nv"> </span><span class="s">tool</span><span class="nv"> </span><span class="s">calls."</span>
+</span><span id="__span-20-9"><a id="__codelineno-20-9" name="__codelineno-20-9" href="#__codelineno-20-9"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"Avoid</span><span class="nv"> </span><span class="s">complex</span><span class="nv"> </span><span class="s">multi-step</span><span class="nv"> </span><span class="s">reasoning."</span>
+</span></code></pre></div>
+<h3 id="for-large-models-7b-parameters">For Large Models (7B+ parameters)<a class="headerlink" href="#for-large-models-7b-parameters" title="Permanent link">&para;</a></h3>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="nt">provider_hints</span><span class="p">:</span>
+</span><span id="__span-21-2"><a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a><span class="w">  </span><span class="nt">local</span><span class="p">:</span>
+</span><span id="__span-21-3"><a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"Use</span><span class="nv"> </span><span class="s">tools</span><span class="nv"> </span><span class="s">proactively</span><span class="nv"> </span><span class="s">-</span><span class="nv"> </span><span class="s">don't</span><span class="nv"> </span><span class="s">ask</span><span class="nv"> </span><span class="s">for</span><span class="nv"> </span><span class="s">permission."</span>
+</span><span id="__span-21-4"><a id="__codelineno-21-4" name="__codelineno-21-4" href="#__codelineno-21-4"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"Chain</span><span class="nv"> </span><span class="s">multiple</span><span class="nv"> </span><span class="s">tool</span><span class="nv"> </span><span class="s">calls</span><span class="nv"> </span><span class="s">when</span><span class="nv"> </span><span class="s">needed."</span>
+</span><span id="__span-21-5"><a id="__codelineno-21-5" name="__codelineno-21-5" href="#__codelineno-21-5"></a><span class="nt">model_hints</span><span class="p">:</span>
+</span><span id="__span-21-6"><a id="__codelineno-21-6" name="__codelineno-21-6" href="#__codelineno-21-6"></a><span class="w">  </span><span class="s">"qwen2.5-coder:7b"</span><span class="p p-Indicator">:</span>
+</span><span id="__span-21-7"><a id="__codelineno-21-7" name="__codelineno-21-7" href="#__codelineno-21-7"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"You</span><span class="nv"> </span><span class="s">can</span><span class="nv"> </span><span class="s">handle</span><span class="nv"> </span><span class="s">complex</span><span class="nv"> </span><span class="s">file</span><span class="nv"> </span><span class="s">refactoring</span><span class="nv"> </span><span class="s">tasks."</span>
 </span></code></pre></div>
 <h3 id="for-cloud-providers">For Cloud Providers<a class="headerlink" href="#for-cloud-providers" title="Permanent link">&para;</a></h3>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="nt">provider_hints</span><span class="p">:</span>
-</span><span id="__span-21-2"><a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a><span class="w">  </span><span class="nt">openai</span><span class="p">:</span>
-</span><span id="__span-21-3"><a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"Use</span><span class="nv"> </span><span class="s">the</span><span class="nv"> </span><span class="s">web_search</span><span class="nv"> </span><span class="s">tool</span><span class="nv"> </span><span class="s">for</span><span class="nv"> </span><span class="s">current</span><span class="nv"> </span><span class="s">information."</span>
-</span><span id="__span-21-4"><a id="__codelineno-21-4" name="__codelineno-21-4" href="#__codelineno-21-4"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"Cite</span><span class="nv"> </span><span class="s">sources</span><span class="nv"> </span><span class="s">as</span><span class="nv"> </span><span class="s">markdown</span><span class="nv"> </span><span class="s">links</span><span class="nv"> </span><span class="s">inline."</span>
-</span><span id="__span-21-5"><a id="__codelineno-21-5" name="__codelineno-21-5" href="#__codelineno-21-5"></a><span class="w">  </span><span class="nt">gemini</span><span class="p">:</span>
-</span><span id="__span-21-6"><a id="__codelineno-21-6" name="__codelineno-21-6" href="#__codelineno-21-6"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"Use</span><span class="nv"> </span><span class="s">Google</span><span class="nv"> </span><span class="s">Search</span><span class="nv"> </span><span class="s">grounding</span><span class="nv"> </span><span class="s">when</span><span class="nv"> </span><span class="s">available."</span>
-</span><span id="__span-21-7"><a id="__codelineno-21-7" name="__codelineno-21-7" href="#__codelineno-21-7"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"You</span><span class="nv"> </span><span class="s">have</span><span class="nv"> </span><span class="s">1M</span><span class="nv"> </span><span class="s">token</span><span class="nv"> </span><span class="s">context</span><span class="nv"> </span><span class="s">-</span><span class="nv"> </span><span class="s">include</span><span class="nv"> </span><span class="s">full</span><span class="nv"> </span><span class="s">file</span><span class="nv"> </span><span class="s">contents."</span>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="nt">provider_hints</span><span class="p">:</span>
+</span><span id="__span-22-2"><a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a><span class="w">  </span><span class="nt">openai</span><span class="p">:</span>
+</span><span id="__span-22-3"><a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"Use</span><span class="nv"> </span><span class="s">the</span><span class="nv"> </span><span class="s">web_search</span><span class="nv"> </span><span class="s">tool</span><span class="nv"> </span><span class="s">for</span><span class="nv"> </span><span class="s">current</span><span class="nv"> </span><span class="s">information."</span>
+</span><span id="__span-22-4"><a id="__codelineno-22-4" name="__codelineno-22-4" href="#__codelineno-22-4"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"Cite</span><span class="nv"> </span><span class="s">sources</span><span class="nv"> </span><span class="s">as</span><span class="nv"> </span><span class="s">markdown</span><span class="nv"> </span><span class="s">links</span><span class="nv"> </span><span class="s">inline."</span>
+</span><span id="__span-22-5"><a id="__codelineno-22-5" name="__codelineno-22-5" href="#__codelineno-22-5"></a><span class="w">  </span><span class="nt">gemini</span><span class="p">:</span>
+</span><span id="__span-22-6"><a id="__codelineno-22-6" name="__codelineno-22-6" href="#__codelineno-22-6"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"Use</span><span class="nv"> </span><span class="s">Google</span><span class="nv"> </span><span class="s">Search</span><span class="nv"> </span><span class="s">grounding</span><span class="nv"> </span><span class="s">when</span><span class="nv"> </span><span class="s">available."</span>
+</span><span id="__span-22-7"><a id="__codelineno-22-7" name="__codelineno-22-7" href="#__codelineno-22-7"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"You</span><span class="nv"> </span><span class="s">have</span><span class="nv"> </span><span class="s">1M</span><span class="nv"> </span><span class="s">token</span><span class="nv"> </span><span class="s">context</span><span class="nv"> </span><span class="s">-</span><span class="nv"> </span><span class="s">include</span><span class="nv"> </span><span class="s">full</span><span class="nv"> </span><span class="s">file</span><span class="nv"> </span><span class="s">contents."</span>
 </span></code></pre></div>
 <h3 id="project-specific-instructions">Project-Specific Instructions<a class="headerlink" href="#project-specific-instructions" title="Permanent link">&para;</a></h3>
 <p>Put project context in the markdown body below the YAML:</p>
-<div class="language-markdown highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>---
-</span><span id="__span-22-2"><a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a>provider_hints:
-</span><span id="__span-22-3"><a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a>  local:
-</span><span id="__span-22-4"><a id="__codelineno-22-4" name="__codelineno-22-4" href="#__codelineno-22-4"></a><span class="gu">    - "Follow project conventions."</span>
-</span><span id="__span-22-5"><a id="__codelineno-22-5" name="__codelineno-22-5" href="#__codelineno-22-5"></a><span class="gu">---</span>
-</span><span id="__span-22-6"><a id="__codelineno-22-6" name="__codelineno-22-6" href="#__codelineno-22-6"></a>
-</span><span id="__span-22-7"><a id="__codelineno-22-7" name="__codelineno-22-7" href="#__codelineno-22-7"></a><span class="gh"># Project: My App</span>
-</span><span id="__span-22-8"><a id="__codelineno-22-8" name="__codelineno-22-8" href="#__codelineno-22-8"></a>
-</span><span id="__span-22-9"><a id="__codelineno-22-9" name="__codelineno-22-9" href="#__codelineno-22-9"></a><span class="gu">## Code Style</span>
-</span><span id="__span-22-10"><a id="__codelineno-22-10" name="__codelineno-22-10" href="#__codelineno-22-10"></a><span class="k">-</span><span class="w"> </span>Python 3.11+, type hints required
-</span><span id="__span-22-11"><a id="__codelineno-22-11" name="__codelineno-22-11" href="#__codelineno-22-11"></a><span class="k">-</span><span class="w"> </span>Use dataclasses for data structures
-</span><span id="__span-22-12"><a id="__codelineno-22-12" name="__codelineno-22-12" href="#__codelineno-22-12"></a><span class="k">-</span><span class="w"> </span>pytest for testing, 80% coverage minimum
-</span><span id="__span-22-13"><a id="__codelineno-22-13" name="__codelineno-22-13" href="#__codelineno-22-13"></a>
-</span><span id="__span-22-14"><a id="__codelineno-22-14" name="__codelineno-22-14" href="#__codelineno-22-14"></a><span class="gu">## Architecture</span>
-</span><span id="__span-22-15"><a id="__codelineno-22-15" name="__codelineno-22-15" href="#__codelineno-22-15"></a><span class="k">-</span><span class="w"> </span><span class="sb">`src/`</span> contains source code
-</span><span id="__span-22-16"><a id="__codelineno-22-16" name="__codelineno-22-16" href="#__codelineno-22-16"></a><span class="k">-</span><span class="w"> </span><span class="sb">`tests/`</span> contains test files
-</span><span id="__span-22-17"><a id="__codelineno-22-17" name="__codelineno-22-17" href="#__codelineno-22-17"></a><span class="k">-</span><span class="w"> </span>Use dependency injection for testability
-</span><span id="__span-22-18"><a id="__codelineno-22-18" name="__codelineno-22-18" href="#__codelineno-22-18"></a>
-</span><span id="__span-22-19"><a id="__codelineno-22-19" name="__codelineno-22-19" href="#__codelineno-22-19"></a><span class="gu">## Important Files</span>
-</span><span id="__span-22-20"><a id="__codelineno-22-20" name="__codelineno-22-20" href="#__codelineno-22-20"></a><span class="k">-</span><span class="w"> </span><span class="sb">`src/config.py`</span> - Configuration system
-</span><span id="__span-22-21"><a id="__codelineno-22-21" name="__codelineno-22-21" href="#__codelineno-22-21"></a><span class="k">-</span><span class="w"> </span><span class="sb">`src/main.py`</span> - Entry point
+<div class="language-markdown highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a>---
+</span><span id="__span-23-2"><a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a>provider_hints:
+</span><span id="__span-23-3"><a id="__codelineno-23-3" name="__codelineno-23-3" href="#__codelineno-23-3"></a>  local:
+</span><span id="__span-23-4"><a id="__codelineno-23-4" name="__codelineno-23-4" href="#__codelineno-23-4"></a><span class="gu">    - "Follow project conventions."</span>
+</span><span id="__span-23-5"><a id="__codelineno-23-5" name="__codelineno-23-5" href="#__codelineno-23-5"></a><span class="gu">---</span>
+</span><span id="__span-23-6"><a id="__codelineno-23-6" name="__codelineno-23-6" href="#__codelineno-23-6"></a>
+</span><span id="__span-23-7"><a id="__codelineno-23-7" name="__codelineno-23-7" href="#__codelineno-23-7"></a><span class="gh"># Project: My App</span>
+</span><span id="__span-23-8"><a id="__codelineno-23-8" name="__codelineno-23-8" href="#__codelineno-23-8"></a>
+</span><span id="__span-23-9"><a id="__codelineno-23-9" name="__codelineno-23-9" href="#__codelineno-23-9"></a><span class="gu">## Code Style</span>
+</span><span id="__span-23-10"><a id="__codelineno-23-10" name="__codelineno-23-10" href="#__codelineno-23-10"></a><span class="k">-</span><span class="w"> </span>Python 3.11+, type hints required
+</span><span id="__span-23-11"><a id="__codelineno-23-11" name="__codelineno-23-11" href="#__codelineno-23-11"></a><span class="k">-</span><span class="w"> </span>Use dataclasses for data structures
+</span><span id="__span-23-12"><a id="__codelineno-23-12" name="__codelineno-23-12" href="#__codelineno-23-12"></a><span class="k">-</span><span class="w"> </span>pytest for testing, 80% coverage minimum
+</span><span id="__span-23-13"><a id="__codelineno-23-13" name="__codelineno-23-13" href="#__codelineno-23-13"></a>
+</span><span id="__span-23-14"><a id="__codelineno-23-14" name="__codelineno-23-14" href="#__codelineno-23-14"></a><span class="gu">## Architecture</span>
+</span><span id="__span-23-15"><a id="__codelineno-23-15" name="__codelineno-23-15" href="#__codelineno-23-15"></a><span class="k">-</span><span class="w"> </span><span class="sb">`src/`</span> contains source code
+</span><span id="__span-23-16"><a id="__codelineno-23-16" name="__codelineno-23-16" href="#__codelineno-23-16"></a><span class="k">-</span><span class="w"> </span><span class="sb">`tests/`</span> contains test files
+</span><span id="__span-23-17"><a id="__codelineno-23-17" name="__codelineno-23-17" href="#__codelineno-23-17"></a><span class="k">-</span><span class="w"> </span>Use dependency injection for testability
+</span><span id="__span-23-18"><a id="__codelineno-23-18" name="__codelineno-23-18" href="#__codelineno-23-18"></a>
+</span><span id="__span-23-19"><a id="__codelineno-23-19" name="__codelineno-23-19" href="#__codelineno-23-19"></a><span class="gu">## Important Files</span>
+</span><span id="__span-23-20"><a id="__codelineno-23-20" name="__codelineno-23-20" href="#__codelineno-23-20"></a><span class="k">-</span><span class="w"> </span><span class="sb">`src/config.py`</span> - Configuration system
+</span><span id="__span-23-21"><a id="__codelineno-23-21" name="__codelineno-23-21" href="#__codelineno-23-21"></a><span class="k">-</span><span class="w"> </span><span class="sb">`src/main.py`</span> - Entry point
 </span></code></pre></div>
 <h2 id="interaction-with-system-prompts">Interaction with System Prompts<a class="headerlink" href="#interaction-with-system-prompts" title="Permanent link">&para;</a></h2>
 <p>Bootstrap context works alongside <code>system_prompt</code> in <code>ppxai-config.json</code>:</p>
@@ -2639,9 +2670,9 @@ This is the opposite of what this guide said until 2026-09-20. Reading
 <li>The bootstrap prompt is then prepended to whatever step 1 produced,
    <strong>unconditionally</strong>:</li>
 </ol>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="c1"># Prepend bootstrap prompt if present (always first)</span>
-</span><span id="__span-23-2"><a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a><span class="k">if</span> <span class="n">bootstrap_prompt</span><span class="p">:</span>
-</span><span id="__span-23-3"><a id="__codelineno-23-3" name="__codelineno-23-3" href="#__codelineno-23-3"></a>    <span class="n">final_prompt</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">bootstrap_prompt</span><span class="si">}</span><span class="se">\n\n</span><span class="s2">---</span><span class="se">\n\n</span><span class="si">{</span><span class="n">final_prompt</span><span class="si">}</span><span class="s2">"</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-24-1"><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="c1"># Prepend bootstrap prompt if present (always first)</span>
+</span><span id="__span-24-2"><a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a><span class="k">if</span> <span class="n">bootstrap_prompt</span><span class="p">:</span>
+</span><span id="__span-24-3"><a id="__codelineno-24-3" name="__codelineno-24-3" href="#__codelineno-24-3"></a>    <span class="n">final_prompt</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">bootstrap_prompt</span><span class="si">}</span><span class="se">\n\n</span><span class="s2">---</span><span class="se">\n\n</span><span class="si">{</span><span class="n">final_prompt</span><span class="si">}</span><span class="s2">"</span>
 </span></code></pre></div>
 <p>So <code>replace</code> does <strong>not</strong> remove bootstrap context — it removes the tool
 prompt. If you set <code>replace</code> expecting to suppress project context, you did
@@ -2669,17 +2700,17 @@ config <code>system_prompt</code> only for global preferences.</p>
 3. Remove redundant hints</p>
 <h2 id="api-reference">API Reference<a class="headerlink" href="#api-reference" title="Permanent link">&para;</a></h2>
 <h3 id="engineclient-methods">EngineClient Methods<a class="headerlink" href="#engineclient-methods" title="Permanent link">&para;</a></h3>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-24-1"><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="c1"># Get bootstrap loading status</span>
-</span><span id="__span-24-2"><a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a><span class="n">status</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">get_bootstrap_status</span><span class="p">()</span>
-</span><span id="__span-24-3"><a id="__codelineno-24-3" name="__codelineno-24-3" href="#__codelineno-24-3"></a><span class="c1"># Returns: {"loaded": True, "sources": [...], "char_count": 1234, ...}</span>
-</span><span id="__span-24-4"><a id="__codelineno-24-4" name="__codelineno-24-4" href="#__codelineno-24-4"></a>
-</span><span id="__span-24-5"><a id="__codelineno-24-5" name="__codelineno-24-5" href="#__codelineno-24-5"></a><span class="c1"># Get active hints for current provider/model</span>
-</span><span id="__span-24-6"><a id="__codelineno-24-6" name="__codelineno-24-6" href="#__codelineno-24-6"></a><span class="n">hints</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">get_active_hints</span><span class="p">()</span>
-</span><span id="__span-24-7"><a id="__codelineno-24-7" name="__codelineno-24-7" href="#__codelineno-24-7"></a><span class="c1"># Returns: {"loaded": True, "provider_hints": [...], "model_hints": [...], ...}</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-25-1"><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a><span class="c1"># Get bootstrap loading status</span>
+</span><span id="__span-25-2"><a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a><span class="n">status</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">get_bootstrap_status</span><span class="p">()</span>
+</span><span id="__span-25-3"><a id="__codelineno-25-3" name="__codelineno-25-3" href="#__codelineno-25-3"></a><span class="c1"># Returns: {"loaded": True, "sources": [...], "char_count": 1234, ...}</span>
+</span><span id="__span-25-4"><a id="__codelineno-25-4" name="__codelineno-25-4" href="#__codelineno-25-4"></a>
+</span><span id="__span-25-5"><a id="__codelineno-25-5" name="__codelineno-25-5" href="#__codelineno-25-5"></a><span class="c1"># Get active hints for current provider/model</span>
+</span><span id="__span-25-6"><a id="__codelineno-25-6" name="__codelineno-25-6" href="#__codelineno-25-6"></a><span class="n">hints</span> <span class="o">=</span> <span class="n">engine</span><span class="o">.</span><span class="n">get_active_hints</span><span class="p">()</span>
+</span><span id="__span-25-7"><a id="__codelineno-25-7" name="__codelineno-25-7" href="#__codelineno-25-7"></a><span class="c1"># Returns: {"loaded": True, "provider_hints": [...], "model_hints": [...], ...}</span>
 </span></code></pre></div>
 <h3 id="http-endpoints">HTTP Endpoints<a class="headerlink" href="#http-endpoints" title="Permanent link">&para;</a></h3>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-25-1"><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a>GET /context/hints
-</span><span id="__span-25-2"><a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a>Returns active hints for current session
+<div class="language-text highlight"><pre><span></span><code><span id="__span-26-1"><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a>GET /context/hints
+</span><span id="__span-26-2"><a id="__codelineno-26-2" name="__codelineno-26-2" href="#__codelineno-26-2"></a>Returns active hints for current session
 </span></code></pre></div>
 <h2 id="related-documentation">Related Documentation<a class="headerlink" href="#related-documentation" title="Permanent link">&para;</a></h2>
 <ul>
