@@ -726,7 +726,8 @@ class TestChatAsksForNumbersNotLinks:
     def test_a_tool_free_turn_sends_no_citation_prompt(self, fake_providers):
         # The old prompt was prepended whenever the provider had native
         # search or citations; give it both and look at what the wire gets.
-        engine = EngineClient()
+        # No bootstrap files: this repo's AGENTS.md would be a system message.
+        engine = EngineClient(load_bootstrap_files=False)
         assert engine.set_provider("openai")
         engine.set_model(PROVIDERS["openai"].get("default_model")
                          or next(iter(PROVIDERS["openai"]["models"])))

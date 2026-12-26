@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The licence notices carry the MIT text of three plotters crates** (Rust), which showed only `../LICENSE`. ptyprocess, socksio and matplotlib-inline no longer show an unknown licence.
 
+- **`AGENTS.md` applies with tools off too.** The files were loaded and shown as active, but reached the model only when tools were on. They are now sent with every chat request, also in the answer pass after tools are withdrawn in a turn. Chats without tools therefore use more input tokens in a project with a long `AGENTS.md`.
+
 ## [1.19.8] - 2026-12-26
 
 Maintenance release: Office previews no longer block the server or wait for printers, `@` references work beside attachments, and the licence notices cover the Windows runtime libraries and the web UI.

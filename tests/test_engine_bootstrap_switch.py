@@ -1,5 +1,6 @@
-"""`EngineClient(load_bootstrap_files=False)`: an embedder's prompts must not
-pick up AGENTS.md files from the host. Asked for by ppxai-sre, 2026-12-26."""
+"""AGENTS.md reaches the model in every chat, tools on or off, unless the engine
+was built with `load_bootstrap_files=False`: an embedder's prompts must not pick
+up files from the host (asked for by ppxai-sre, 2026-12-26)."""
 
 from __future__ import annotations
 
@@ -9,6 +10,7 @@ import pytest
 
 from ppxai.config.store import ConfigStore
 from ppxai.engine import EngineClient, bootstrap
+from ppxai.engine.types import Event, EventType
 from tests.fake_provider import FakeChatProvider
 
 GLOBAL, PROJECT = "GLOBAL-RULES", "PROJECT-RULES"
@@ -25,44 +27,68 @@ def host(tmp_path, monkeypatch):
     return tmp_path / "work"
 
 
-def _sent_to_model(engine) -> str:
-    """Everything the provider receives for one chat turn, as text. Tools are
-    on: a chat without tools never carries the bootstrap files."""
+TOOLS = pytest.mark.parametrize("tools", [True, False], ids=["tools-on", "tools-off"])
+
+
+def _requests(engine, tools: bool, tool_steps: int = 0) -> list[str]:
+    """What the provider receives in one chat turn, one text per request. The
+    first `tool_steps` requests are answered with a tool call."""
     sent = []
 
     class Recorder(FakeChatProvider):
         async def chat(self, messages, model, stream=False, tools=None):
-            sent.extend(str(m.content) for m in messages)
+            sent.append("\n".join(str(m.content) for m in messages))
+            if len(sent) <= tool_steps:
+                yield Event(EventType.TOOL_CALL, {
+                    "tool": "no_such_tool", "arguments": {}, "tool_call_id": "c1",
+                })
+                yield Event(EventType.STREAM_END, "")
+                return
             async for event in super().chat(messages, model, stream, tools):
                 yield event
 
     engine.provider = Recorder()
     engine.provider_name, engine.model = "openai", "fake-model"
-    engine.enable_tools()
+    if tools:
+        engine.enable_tools()
+        if tool_steps:
+            engine.tool_manager.max_iterations = tool_steps
 
     async def run():
         return [e async for e in engine.chat("hello")]
 
     asyncio.run(run())
-    assert any("hello" in text for text in sent), "the provider was never called"
-    return "\n".join(sent)
+    assert len(sent) == tool_steps + 1 and all("hello" in text for text in sent)
+    return sent
 
 
-def test_by_default_the_files_reach_the_model(host):
+@TOOLS
+def test_by_default_the_files_reach_the_model(host, tools):
     engine = EngineClient()
     engine.set_working_dir(str(host))
     assert engine.get_bootstrap_status()["loaded"] is True
-    sent = _sent_to_model(engine)
-    assert GLOBAL in sent and PROJECT in sent
+    [sent] = _requests(engine, tools)
+    assert sent.count(GLOBAL) == 1 and sent.count(PROJECT) == 1
+    # Sent with the request, never stored in the conversation.
+    assert [m.role for m in engine.session.messages] == ["user", "assistant"]
 
 
-def test_switched_off_nothing_reaches_the_model(host):
+def test_the_files_reach_the_answer_pass_after_the_last_tool_step(host):
+    engine = EngineClient()
+    engine.set_working_dir(str(host))
+    first, answer_pass = _requests(engine, tools=True, tool_steps=1)
+    for sent in (first, answer_pass):
+        assert sent.count(GLOBAL) == 1 and sent.count(PROJECT) == 1
+
+
+@TOOLS
+def test_switched_off_nothing_reaches_the_model(host, tools):
     engine = EngineClient(load_bootstrap_files=False)
     assert engine.get_bootstrap_status()["loaded"] is False
     engine.set_working_dir(str(host))
     assert engine.reload_bootstrap_context() is False
     assert engine.get_bootstrap_status()["loaded"] is False
-    sent = _sent_to_model(engine)
+    [sent] = _requests(engine, tools)
     assert GLOBAL not in sent and PROJECT not in sent
 
 

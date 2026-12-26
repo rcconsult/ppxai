@@ -507,6 +507,10 @@ prompt. If you set `replace` expecting to suppress project context, you did
 not; use `bootstrap.enabled: false` or an empty `bootstrap.files` list for
 that.
 
+With tools off, the bootstrap prompt is sent on its own: neither
+`system_prompt` nor a tool prompt is added there. Up to and including 1.19.8,
+the bootstrap prompt was missing from those chats too.
+
 For most cases, let bootstrap handle project-specific instructions and use
 config `system_prompt` only for global preferences.
 

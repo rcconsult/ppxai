@@ -320,6 +320,18 @@ async def _cite_native_grounding(ctx: ChatContext, text: str, grounding: dict | 
     )
 
 
+def _with_bootstrap_prompt(ctx: ChatContext, messages: list[Message]) -> list[Message]:
+    """`messages` led by the AGENTS.md text, for a request that offers no tools.
+
+    The requests that do offer tools put the same text at the head of their
+    own system message.
+    """
+    bootstrap_prompt = ctx.get_bootstrap_prompt()
+    if not bootstrap_prompt:
+        return messages
+    return [Message("system", bootstrap_prompt)] + messages
+
+
 async def chat_simple(
     ctx: ChatContext,
     stream: bool
@@ -350,7 +362,7 @@ async def chat_simple(
         # ADR 0019 step 5: no inline-URL citation prompt. A turn's sources
         # are numbered by the engine (`engine/sources.py`), the answer cites
         # `[n]`, and every client lists the sources under it.
-        messages = ctx.session.get_messages()
+        messages = _with_bootstrap_prompt(ctx, ctx.session.get_messages())
 
         full_response = ""
         response_metadata = None
@@ -423,7 +435,7 @@ def _build_prompt_based_messages(ctx: ChatContext) -> list[Message]:
     messages = ctx.session.get_messages()
     tool_prompt = ctx.tool_manager.get_tools_prompt(working_dir=ctx.get_working_dir())
     if not tool_prompt:
-        return messages
+        return _with_bootstrap_prompt(ctx, messages)
 
     # Add provider-specific guidance
     has_native_search = ctx.provider and (
@@ -860,12 +872,13 @@ async def chat_with_tools(
         messages = ctx.session.get_messages()
 
         if force_synthesis:
+            messages = _with_bootstrap_prompt(ctx, messages)
             # Item 80: an ITERATION_CAP withdrawal sends the same answer-only
             # request; its own notice above already said why, so skip this one.
             if withdrawal_reason == ToolGuardReason.TOOLS_WITHDRAWN:
                 # v1.19.3: tools are withdrawn for the rest of the turn (see
-                # budget_refusals). Send the transcript as-is — no tool
-                # descriptions in the system prompt, no `tools=` below — so the
+                # budget_refusals). Send the transcript without tool
+                # descriptions and without `tools=` below, so the
                 # model has nothing left to call and answers from what it has.
                 withdrawal_metadata = {
                     "reason": ToolGuardReason.TOOLS_WITHDRAWN.value,
