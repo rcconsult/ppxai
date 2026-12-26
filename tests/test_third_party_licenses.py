@@ -271,6 +271,23 @@ def test_rust_crate_texts_are_complete_and_match_the_lockfile():
         assert set(info["texts"]) <= set(table["texts"])
 
 
+def test_no_rust_licence_text_is_only_a_link_to_a_file():
+    # plotters is published with "../LICENSE" as the whole licence file.
+    table = tpl.rust_table()
+    short = {key: text for key, text in table["texts"].items() if len(text) < 100}
+    assert short == {}
+    for text_id in table["crates"]["plotters 0.3.7"]["texts"]:
+        assert "Permission is hereby granted" in table["texts"][text_id]
+
+
+@pytest.mark.parametrize("name, label", [
+    ("socksio", "MIT License"),  # its License field says UNKNOWN
+    ("matplotlib-inline", "see the licence text below"),  # it declares nothing
+])
+def test_a_licence_label_says_what_is_known(name, label):
+    assert tpl._declared_licence(metadata.distribution(name)) == label
+
+
 def test_the_notice_carries_the_rust_crates_of_a_package():
     text = tpl.render([metadata.distribution("rpds-py")], binary="t")
     assert "  - Rust crates used by rpds-py" in text

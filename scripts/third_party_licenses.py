@@ -368,12 +368,18 @@ def _licence_files(dist: metadata.Distribution) -> list[tuple[str, str]]:
     return out
 
 
+def _licence_field(dist: metadata.Distribution) -> str:
+    """The free-text License field; some build tools write UNKNOWN for none."""
+    lic = (dist.metadata.get("License") or "").strip()
+    return "" if lic == "UNKNOWN" else lic
+
+
 def _declared_licence(dist: metadata.Distribution) -> str:
     md = dist.metadata
     expr = md.get("License-Expression")
     if expr:
         return expr
-    lic = (md.get("License") or "").strip()
+    lic = _licence_field(dist)
     if lic and "\n" not in lic and len(lic) < 200:
         return lic
     classifiers = [
@@ -383,7 +389,7 @@ def _declared_licence(dist: metadata.Distribution) -> str:
     ]
     if classifiers:
         return ", ".join(classifiers)
-    return "see the licence text below" if lic else "not declared"
+    return "see the licence text below" if lic or _licence_files(dist) else "not declared"
 
 
 def cpython_licence_path() -> str:
@@ -478,7 +484,7 @@ def render(
                     parts += [f"--- {rel} ---", ""]
                 parts += [text, ""]
         else:
-            lic = (dist.metadata.get("License") or "").strip()
+            lic = _licence_field(dist)
             if lic and lic != _declared_licence(dist):
                 parts.append(lic)
             else:

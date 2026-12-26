@@ -33,6 +33,19 @@ RUST_PACKAGES = ("cryptography", "jiter", "pydantic-core", "rpds-py", "watchfile
 _LICENCE_FILE = re.compile(r"(?i)(licen[cs]e|copying|notice|copyright|unlicense)[^/]*$")
 _APACHE = "LICENSE.openssl-3.txt"  # the plain Apache-2.0 text
 
+# Published with a link to the repository's licence instead of its text. The
+# three plotters crates share one repository and one MIT licence.
+_LINK = re.compile(r"[./\\\w-]+")
+_PLOTTERS = (
+    "https://raw.githubusercontent.com/plotters-rs/plotters/v0.3.7/LICENSE",
+    "cab8ff38785be68c4c914b6a01f871711b7c983e98c8f5c5f7057e31c46fe05c",
+)
+_LINKED_TEXTS = {
+    "plotters 0.3.7": _PLOTTERS,
+    "plotters-backend 0.3.7": _PLOTTERS,
+    "plotters-svg 0.3.7": _PLOTTERS,
+}
+
 
 def _fetch(url: str, sha256: str) -> bytes:
     request = urllib.request.Request(url, headers={"User-Agent": "licence-collector"})
@@ -63,8 +76,13 @@ def _crate(key: tuple[str, str, str]) -> tuple[str, list[str]]:
                 manifest = tomllib.loads(archive.extractfile(member).read().decode())
                 licence = manifest["package"].get("license", licence)
             elif member.isfile() and "/" not in rel and _LICENCE_FILE.match(rel):
-                text = archive.extractfile(member).read().decode("utf-8", "replace")
-                texts.append(text.replace("\r\n", "\n").strip())
+                text = archive.extractfile(member).read().decode("utf-8", "replace").strip()
+                if _LINK.fullmatch(text):
+                    label = f"{name} {version}"
+                    if label not in _LINKED_TEXTS:
+                        raise SystemExit(f"{label}: {rel} only says {text!r}; add its text to _LINKED_TEXTS")
+                    text = _fetch(*_LINKED_TEXTS[label]).decode("utf-8").strip()
+                texts.append(text.replace("\r\n", "\n"))
     return licence, texts
 
 
