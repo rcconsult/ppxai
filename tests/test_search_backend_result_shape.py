@@ -10,9 +10,12 @@ one call site, with its raw function stubbed, and checks the result.
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import pytest
 
-from ppxai.engine.search import BACKEND_IDS, SearchResult, get_backend
+from ppxai.engine.search import BACKEND_IDS, SearchResult, external_ddgs, get_backend
 from ppxai.engine.search import duckduckgo as ddg_backend
 from ppxai.engine.search import gemini as gemini_backend
 from ppxai.engine.search import perplexity as pplx_backend
@@ -31,11 +34,20 @@ def _ddg(query, num_results=5):
     return "d"
 
 
+async def _ddgs_program(arguments, cwd):
+    # Unstubbed, this starts a real uvx, whose searches the no-network guard can't see.
+    target = next(a.split("=", 1)[1] for a in arguments if a.startswith("--output="))
+    row = {"title": "T", "href": "https://r/1", "body": "b"}
+    Path(target).write_text(json.dumps([row]), encoding="utf-8")
+    return ""
+
+
 @pytest.fixture
 def stubbed(monkeypatch):
     monkeypatch.setattr(gemini_backend, "search_gemini", _gemini)
     monkeypatch.setattr(pplx_backend, "search_perplexity", _perplexity)
     monkeypatch.setattr(ddg_backend.web, "web_search", _ddg)
+    monkeypatch.setattr(external_ddgs, "_run", _ddgs_program)
 
 
 @pytest.mark.asyncio
