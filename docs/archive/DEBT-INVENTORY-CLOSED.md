@@ -2732,3 +2732,31 @@ fails every OpenAI call and every default sub-agent). Effort: 1 ~20 min;
 
 
 **Closed 2026-11-11:** OpenAI sent a correction the same day: the body of the first email listed the wrong models; the subject was right. The six models are gpt-5, gpt-5-mini, gpt-5-nano, gpt-5-pro, o3, o3-pro, exactly the deprecations page's 2026-12-11 entry. Step 1 above was done (6 bare alias rows); steps 2 and 3 are moot.
+
+---
+
+## Closed on `fix/office-previews` (archived 2026-12-26)
+
+### Item 90 — rendering an office preview blocks the whole server [server / performance]  ✅ RESOLVED
+
+> **Resolution (2026-12-26):** both preview routes render in a thread.
+> Conversions run one at a time in a private LibreOffice profile
+> (`run_conversion` in `ppxai/common/libreoffice.py`), because two at once
+> lost one output with exit code 0. On a live server `/health` answered in
+> 2–6 ms during a 3.3 s render. A text file named `.pptx` or `.docx` is
+> refused with 400. Tests: `tests/test_office_previews.py`.
+
+**Found:** 2026-12-26 by the tai session, on v1.19.7; the render code is the
+same in v1.19.6. `preview_file_by_path` (`ppxai/server/routes/files.py`) is
+`async def` but runs LibreOffice synchronously, so every other request
+waits. In its test a chat sent during a render started 10.8 s later.
+
+**Likely fix:** run the render in a thread, and check that two renders at
+once do not disturb each other.
+
+**Also seen:** a text file renamed to `.pptx` is previewed as a page of its
+text instead of being refused, because LibreOffice opens it. Minor.
+
+**Planned:** a release after v1.19.7.
+**Trigger to revisit:** a report of the server hanging during a preview.
+**Effort:** ~1–2 h with tests.

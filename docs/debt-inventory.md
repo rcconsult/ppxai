@@ -74,8 +74,9 @@ quoting them** — this table is a map, not a source.
 | **83** | the SERIAL test suite is ~2x slower per test than in July, cause unfound | owner decision 2026-09-27: record, not fix; the parallel default (~3 min) hides it |
 | **84** | the web terminal has no Windows backend, and the shell tool runs cmd.exe while the prompts ask for PowerShell | owner decision 2026-09-28: record as debt, don't build it now |
 | **86** | Gemini 4 Argon (`gemini-4-argon`) is out; ppxai has no row for it | **trigger met 2026-11-20** — all four Gemini 4 models (Carbon, Argon, Neon, Hydrogen) answer and call tools on our key; `thought_signature` mandatory; adopt (seed rows, prices, config, benchmark), then Item 54 points at it — Carbon vs Argon as the target is open; **owner 2026-11-20: record only, no Gemini work yet**; promo ends 2026-11-30 |
-| **90** | rendering an office preview blocks the whole server | older than v1.19.7; reported by macos-tai 2026-12-26; not fixed |
-| **89** | a file made by a shell command triggers a false `claim_without_action` warning | found by the owner on v1.19.7, 2026-12-26; false warning fixed on `fix/false-file-claim-warning`, not released; the tool group's red ✗ is still open |
+| **92** | OpenDocument, RTF, speaker notes and other Office content ppxai does not handle | filed 2026-12-26 from macos-tai's question; nothing planned |
+| **91** | no undo for file edits in an ordinary chat | needs an owner decision on the design: a git checkpoint commits everything |
+| **89** | a file made by a shell command triggers a false `claim_without_action` warning | found by the owner on v1.19.7, 2026-12-26; false warning fixed on master (`73207f0a`), not released; the tool group's red ✗ is still open |
 | **88** | google-genai uses `typing._UnionGenericAlias`, deprecated on Python 3.15 and removed in 3.17 | watch; nothing breaks before 3.17; reported by vm-win32-ppxai 2026-11-22 |
 
 ---
@@ -150,22 +151,39 @@ release that would put it in front of users.
 
 ---
 
-### Item 90 — rendering an office preview blocks the whole server [server / performance]
+### Item 92 — Office formats and content ppxai does not handle [previews / tools]
 
-**Found:** 2026-12-26 by the tai session, on v1.19.7; the render code is the
-same in v1.19.6. `preview_file_by_path` (`ppxai/server/routes/files.py`) is
-`async def` but runs LibreOffice synchronously, so every other request
-waits. In its test a chat sent during a render started 10.8 s later.
+**Found:** 2026-12-26, answering macos-tai's question about preview gaps.
 
-**Likely fix:** run the render in a thread, and check that two renders at
-once do not disturb each other.
+- OpenDocument (`.odt`, `.ods`, `.odp`) and `.rtf` can't be previewed or
+  attached. LibreOffice reads all four, so `modern_office_file`
+  (`ppxai/common/libreoffice.py`) and the extension lists are the place to
+  add them.
+- Speaker notes are neither shown nor read, and the model is not told that
+  a deck has any.
+- The web spreadsheet preview shows no charts, images or merged cells. A
+  formula without a stored result is blank, for the model too.
+- `read_docx` drops tables' structure, headers, footers, footnotes and
+  comments.
+- ppxaide and the Rich TUI have no Office preview.
 
-**Also seen:** a text file renamed to `.pptx` is previewed as a page of its
-text instead of being refused, because LibreOffice opens it. Minor.
+**Planned:** nothing yet.
+**Trigger to revisit:** a user asks for one of these.
+**Effort:** ~2 h for OpenDocument and RTF, ~1 h for notes; the rest unsized.
 
-**Planned:** a release after v1.19.7.
-**Trigger to revisit:** a report of the server hanging during a preview.
-**Effort:** ~1–2 h with tests.
+### Item 91 — no undo for file edits in an ordinary chat [checkpoint / UX]
+
+**Found:** 2026-12-26, asked by macos-tai. `create_checkpoint`
+(`ppxai/engine/checkpoint_ops.py`) returns None outside agent mode, so only
+`/auto` can be undone.
+
+**Needs an owner decision:** in a git folder a checkpoint is `git add -A` plus
+a commit. Doing that for every chat edit would fill the user's history and
+commit unrelated work, so chat edits probably want per-file snapshots.
+
+**Planned:** nothing yet.
+**Trigger to revisit:** the owner's decision, or a user who lost an edit.
+**Effort:** unsized until the design is chosen.
 
 ### Item 89 — false "no write tool was called" warning for files made by shell commands [engine / validator / web]
 
@@ -177,7 +195,7 @@ opened it. The chat still warned "Model claims to have modified
 **Cause:** `ResponseValidator._check_file_claims_without_tools` counted only
 the file tools (`write_file`, `apply_patch`, ...).
 
-**Fix (on `fix/false-file-claim-warning`):** when a shell command ran this
+**Fix (on master, `73207f0a`):** when a shell command ran this
 turn and the named file changed on disk since the turn began, there is no
 warning. A missing or untouched file still gets one.
 
@@ -2826,6 +2844,7 @@ older per-version detail in the v1.18.2/v1.18.3 snapshots. **Exception:**
 Items 56-60 were never archived — their bodies were deleted on close and
 the one-liner below is all that remains of each.
 
+- **Item 90** — an office preview blocked the whole server — closed 2026-12-26 on `fix/office-previews` (`497a0467`): conversions run in a thread, one at a time, in a private LibreOffice profile.
 - **Item 46** — `/task` tools consent-free AND path-unconfined by default — closed 2026-10-11, both halves (owner decisions). Posture (`1bcd6180`): `execution.task.sandbox.enforcement` defaults to `"in_process"` and the seal confines a run TO its requested workdir (else the session folder, else a per-run scratch folder); `BUILTIN_DENY` (credentials) applies sealed or not, `read_paths.deny` applies with the seal off, `workdir_ignored` is always False. Upgrade regression (`d0b5b26e`): `config.initialize()` raises `RetiredSecurityKeyError` while `tools.agent.sandbox` is present, and every entry point exits with the message. Fenced by `tests/test_retired_security_key_refusal.py`, `tests/test_task_session_workdir.py`, `tests/test_filesystem_policy.py::TestBuiltinDenyAndSealOff`. Full body archived in [docs/archive/DEBT-INVENTORY-CLOSED.md](archive/DEBT-INVENTORY-CLOSED.md).
 - **Item 87** — OpenAI's 2026-12-11 shutdown email — closed 2026-11-11. OpenAI's corrected notice (2026-11-11) names gpt-5, gpt-5-mini, gpt-5-nano, gpt-5-pro, o3, o3-pro, matching the deprecations page; the first email's gpt-5.5 / gpt-5.5-pro / gpt-5.4-mini / gpt-5.4-nano were its error (gpt-5.4-nano stays 2027-04-01). The six bare aliases now have rows in `engine/model_deprecations.py`. Full body archived in [docs/archive/DEBT-INVENTORY-CLOSED.md](archive/DEBT-INVENTORY-CLOSED.md).
 - **Item 85** — ~296 relative links inside `docs/archive/` didn't resolve — fixed 2026-10-11 (`60e60dda`): 357 links repaired, and `TestDocLinksResolve` now covers `docs/archive/` with a 5-entry `ARCHIVE_LINK_EXEMPT` set. Full body archived in [docs/archive/DEBT-INVENTORY-CLOSED.md](archive/DEBT-INVENTORY-CLOSED.md).
