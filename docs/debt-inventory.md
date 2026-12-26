@@ -200,12 +200,13 @@ client, while the command knows only the Rich app's four (`THEMES`), so most
 offered names are refused. `/theme emoji on|off` is reported but not applied
 either.
 
-**What to do:** apply the side effect in both terminal apps, each with its own
-list of names, and hide the command in VSCode, whose colours follow the editor.
+**What to do:** hide the command in VSCode, whose colours follow the editor.
+The terminal apps are frozen and go in v1.20.0
+([ADR 0021](decisions/0021-retire-the-terminal-apps.md)), so they are not fixed.
 
-**Planned:** next bug-fix branch.
+**Planned:** next bug-fix branch (VSCode part).
 **Trigger to revisit:** a user reports it, or work on themes.
-**Effort:** ~2 h.
+**Effort:** ~30 min.
 
 ### Item 89 — false "no write tool was called" warning for files made by shell commands [engine / validator / web]
 

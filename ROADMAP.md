@@ -1112,6 +1112,15 @@ and [docs/release-notes-v1.19.4.md](docs/release-notes-v1.19.4.md).
 
 ---
 
+### v1.20.0 - Retire the terminal apps (planned)
+
+`ppxai` (Rich) and `ppxaide` (Textual) are removed, and frozen until then. The
+server, web app, desktop launcher and VS Code extension stay; tai is the
+terminal client. Steps and open questions:
+[ADR 0021](docs/decisions/0021-retire-the-terminal-apps.md).
+
+---
+
 ### v1.20.x - MCP integration Day-0 (planned)
 
 Wire MCP (Model Context Protocol) stdio servers into the engine. MCP
