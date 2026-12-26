@@ -528,10 +528,37 @@ Expect `200 image/png` and a real PNG. If you instead get a JSON
 extras", the build is missing `[data]` (rebuild after
 `uv sync --all-extras`) OR LibreOffice isn't installed/discoverable.
 
+Don't read the fallback's `"libreoffice_available": false` as "LibreOffice
+not found": every `text_fallback` body sets it to `false`
+(`ppxai/server/routes/files.py::_text_fallback`). It only says that no slide
+came back.
+
 Note the `/files/preview` path guard: the PPTX must live under the
 server's working dir or the home tree, or the request 403s
 ("path outside allowed directories") — that's the guard working, not a
-build defect. Drop the test file under `~/.ppxai/` and clean up after.
+build defect. Put the test deck in a **non-hidden** folder under your
+home, e.g. `~/ppxai-preview-check/`, and remove it afterwards.
+
+**Linux with the snap LibreOffice** (`/snap/bin/libreoffice`): the snap
+can't read hidden folders under home (`~/.ppxai/`, …) and has its own
+private `/tmp`. So it needs both:
+- the deck outside any hidden folder;
+- the server started with `TMPDIR` pointing to a non-hidden folder under
+  home, because `render_pptx_slides` hands LibreOffice a
+  `tempfile.TemporaryDirectory()` for its output.
+
+If either is missing, LibreOffice exits 0 but ppxai finds no output, and you
+get the `text_fallback` even though the build and LibreOffice are fine. Run
+the server like this:
+```bash
+mkdir -p ~/ppxai-preview-check
+TMPDIR=~/ppxai-preview-check ~/.local/bin/ppxai-server --port 54399 &
+```
+Then use port 54399 in the curl lines above. Verified 2026-12-26 on Linux:
+with the deck under `~/.ppxai/` → fallback; deck in a non-hidden folder but
+`TMPDIR` unset → fallback; both in place → `200 image/png`. An
+apt-installed `/usr/bin/libreoffice` (what the coder image ships) has neither
+limit.
 
 **Before running this block, confirm port 54320 is free**
 (`pkill -f ppxai-server` if unsure). ppxai-server binds a fixed port; a
