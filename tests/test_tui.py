@@ -13,6 +13,8 @@ Phase 1 tests validate core visual components work reliably:
 
 import asyncio
 
+from ppxai.tui.clipboard import copy_to_clipboard, paste_from_clipboard
+
 
 class TestThemes:
     """Tests for theme system."""
@@ -63,6 +65,14 @@ class TestClipboard:
         # Just verify it returns a boolean
         result = is_clipboard_available()
         assert isinstance(result, bool)
+
+    def test_the_suite_does_not_touch_the_real_clipboard(self, monkeypatch):
+        """pyperclip starts pbcopy, xclip, ...; conftest replaces it."""
+        started = []
+        monkeypatch.setattr("subprocess.Popen", lambda *a, **k: started.append(a))
+        assert copy_to_clipboard("from a test")
+        assert paste_from_clipboard() == "from a test"
+        assert started == []
 
 
 class TestTreeViewer:

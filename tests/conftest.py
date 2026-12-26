@@ -596,6 +596,16 @@ def _no_network(request):
 
 
 @pytest.fixture(autouse=True)
+def _own_clipboard(monkeypatch):
+    """`/copy` and the TUI call pyperclip, which on a desktop replaces what the
+    developer had copied. Each test gets its own in-memory clipboard instead.
+    """
+    held = [""]
+    monkeypatch.setattr("pyperclip.copy", lambda text: held.__setitem__(0, text))
+    monkeypatch.setattr("pyperclip.paste", lambda: held[0])
+
+
+@pytest.fixture(autouse=True)
 def _no_ssrf_dns(monkeypatch):
     """The egress policy's SSRF guard resolves every allowlisted host
     (`network_policy._host_resolves_to_blocked_ip`), so any test that drives
