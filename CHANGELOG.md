@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.19.8] - unreleased
+
+Maintenance release: Office previews no longer block the server or wait for printers, `@` references work beside attachments, and the licence notices cover the Windows runtime libraries and the web UI.
+
 ### Fixed
 
 - **Windows: the licence notices name the runtime libraries too, and a build fails on one it cannot account for,** as on macOS and Linux. Missing until now were the libraries that come with Python (OpenSSL, SQLite, libffi, bzip2, liblzma, mpdecimal, Expat, zlib, Zstandard) and Microsoft's C runtime. Windows binaries must now be built with uv's own Python, not python.org's: `uv sync --frozen --all-extras --no-build --managed-python --python 3.15.3`.
