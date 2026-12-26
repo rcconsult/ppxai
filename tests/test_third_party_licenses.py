@@ -10,6 +10,7 @@ how the CPython licence lookup is exercised on each CI platform's Python.
 
 from __future__ import annotations
 
+import fnmatch
 import importlib.util
 import json
 import os
@@ -315,3 +316,49 @@ def test_a_build_that_collects_lxml_fails(monkeypatch, tmp_path):
     monkeypatch.setattr(tpl, "interpreter_extensions", lambda: {})
     with pytest.raises(tpl.UnaccountedLibraryError, match="must not contain lxml"):
         tpl.bundle(Analysis, "t", workdir=str(tmp_path / "w"), distdir=str(tmp_path / "d"))
+
+
+def test_the_web_notice_names_every_library_file_and_carries_each_text():
+    lib = ROOT / "ppxai" / "web" / "lib"
+    text = (lib / tpl.FILE_NAME).read_text(encoding="utf-8")
+    patterns = [
+        pattern.strip()
+        for line in re.findall(r"^In: (.+)$", text, re.MULTILINE)
+        for pattern in line.split(",")
+    ]
+    ours = {tpl.FILE_NAME, "hcl2-browser.js"}  # our own shim
+    files = {p.relative_to(lib).as_posix() for p in lib.rglob("*") if p.is_file()} - ours
+    unnamed = {f for f in files if not any(fnmatch.fnmatch(f, p) for p in patterns)}
+    assert not unnamed, f"add to COMPONENTS in scripts/update_web_licenses.py: {unnamed}"
+    unused = {p for p in patterns if not any(fnmatch.fnmatch(f, p) for f in files)}
+    assert not unused, f"no such file any more: {unused}"
+    # The versions the files themselves state.
+    for name, banner in (("dompurify.min.js", r"DOMPurify (\S+)"),
+                         ("js-yaml.min.js", r"js-yaml (\S+)"),
+                         ("marked.min.js", r"marked v(\S+)")):
+        found = re.search(banner, (lib / name).read_text(encoding="utf-8")[:300])
+        assert found and f"{found[0].replace(' v', ' ')}\n" in text
+    for phrase in ("Mozilla Public License, version 2.0", "Marijn Haverbeke", "The Go Authors",
+                   "Cure53", "Squirrel Chat", "Ivan Sagalaev", "The xterm.js authors"):
+        assert phrase in text
+
+
+def test_only_a_binary_with_the_web_ui_carries_the_web_notice():
+    assert "SheetJS" not in tpl.render([], binary="t")
+    text = tpl.render([], binary="t", web=True)
+    assert "SheetJS" in text and "Mozilla Public License, version 2.0" in text
+
+
+def test_the_extension_notice_names_the_highlight_js_it_ships():
+    media = ROOT / "vscode-extension" / "media" / "highlight.min.js"
+    version = re.search(r'"(11\.\d+\.\d+)"', media.read_text(encoding="utf-8"))[1]
+    notice = (ROOT / "vscode-extension" / "THIRD_PARTY_LICENSES.md").read_text(encoding="utf-8")
+    assert f"**Version:** {version}" in notice
+
+
+def test_licences_of_vendored_code_and_tree_sitters_unicode_headers_are_carried():
+    pytest.importorskip("anthropic")
+    text = tpl.render([metadata.distribution(n) for n in ("anthropic", "tree-sitter")], binary="t")
+    assert "Karen Petrosyan" in text  # anthropic/_vendor/httpx_aiohttp
+    assert "  - ICU (Unicode headers)  [ICU]  in: tree-sitter" in text
+    assert "Unicode, Inc. All rights reserved" in text

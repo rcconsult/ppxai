@@ -35,7 +35,7 @@ THE SOFTWARE.
 
 ## highlight.js
 
-**Version:** 11.9.0
+**Version:** 11.11.1
 **License:** BSD 3-Clause
 **Source:** https://github.com/highlightjs/highlight.js
 

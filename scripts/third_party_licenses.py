@@ -56,6 +56,12 @@ _LICENCE_STEMS = ("LICENSE", "LICENCE", "COPYING", "NOTICE", "AUTHORS")
 
 _RULE = "=" * 78
 
+# The web UI's own notice (scripts/update_web_licenses.py writes it).
+WEB_NOTICE = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "ppxai", "web", "lib", FILE_NAME,
+)
+
 NATIVE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "native_licenses")
 
 # Library key -> (name in the notice, licence, text files in NATIVE_DIR).
@@ -67,6 +73,7 @@ LIBRARIES = {
         "GPL-3.0-or-later WITH GCC-exception-3.1",
         ["LICENSE.gcc-runtime-exception.txt", "LICENSE.gpl-3.0.txt"],
     ),
+    "icu": ("ICU (Unicode headers)", "ICU", ["LICENSE.icu.txt"]),
     "libaom": ("libaom", "BSD-2-Clause", ["LICENSE.libaom.txt"]),
     "libedit": ("libedit", "BSD-3-Clause", ["LICENSE.libedit.txt"]),
     "libffi": ("libffi", "MIT", ["LICENSE.libffi.txt"]),
@@ -96,6 +103,7 @@ WHEEL_LIBRARIES = {
     # zlib's licence, but not zlib-ng's own notice.
     "pillow": ["libaom", "raqm"] if sys.platform == "win32" else ["zlib"],
     "pyyaml": ["libyaml"],
+    "tree-sitter": ["icu"],
     "uvloop": ["libuv"],
 }
 
@@ -330,16 +338,21 @@ def _native_text(file_name: str) -> str:
 
 
 def _licence_files(dist: metadata.Distribution) -> list[tuple[str, str]]:
-    """(relative path, text) of every licence-ish file the distribution ships."""
+    """(relative path, text) of every licence-ish file the distribution ships.
+
+    Outside the metadata folder these cover code the package vendored, so they
+    are added when their text is not there already.
+    """
     out: list[tuple[str, str]] = []
+    vendored: list[tuple[str, str]] = []
     seen: set[str] = set()
     for f in dist.files or ():
         rel = str(f).replace("\\", "/")
         base = rel.rsplit("/", 1)[-1].upper()
         in_meta = ".dist-info/" in rel or ".egg-info/" in rel
-        if not in_meta:
+        if not in_meta and not base.endswith(("LICENSE", "LICENCE", "COPYING", "NOTICE", ".TXT", ".MD")):
             continue
-        if "/licenses/" not in rel and not base.startswith(_LICENCE_STEMS):
+        if not (in_meta and "/licenses/" in rel) and not base.startswith(_LICENCE_STEMS):
             continue
         path = str(dist.locate_file(f))
         key = _norm(path)
@@ -347,7 +360,11 @@ def _licence_files(dist: metadata.Distribution) -> list[tuple[str, str]]:
             continue
         seen.add(key)
         with open(path, encoding="utf-8", errors="replace") as fh:
-            out.append((rel.split(".dist-info/", 1)[-1], fh.read().strip()))
+            text = fh.read().strip()
+        (out if in_meta else vendored).append((rel.split(".dist-info/", 1)[-1], text))
+    for rel, text in vendored:
+        if text not in [known for _, known in out]:
+            out.append((rel, text))
     return out
 
 
@@ -392,11 +409,12 @@ def render(
     dists: list[metadata.Distribution],
     binary: str = "ppxai",
     native: dict[str, set[str]] | None = None,
+    web: bool = False,
 ) -> str:
     """The full notice text for one binary.
 
     ``native`` maps library keys to where they come from; the libraries inside
-    ``dists`` are added here.
+    ``dists`` are added here. ``web`` says that the binary carries the web UI.
     """
     libraries = {lib: set(where) for lib, where in (native or {}).items()}
     rust = rust_table()
@@ -421,6 +439,8 @@ def render(
         parts.append(f"  - {title}  [{licence}]  in: {', '.join(sorted(libraries[lib]))}")
 
     parts += [f"  - Rust crates used by {name}" for name in rust_names]
+    if web:
+        parts.append("  - JavaScript and CSS libraries of the web UI")
 
     with open(cpython_licence_path(), encoding="utf-8", errors="replace") as fh:
         cpython = fh.read().strip()
@@ -472,6 +492,9 @@ def render(
         for file_name in files:
             parts += [_native_text(file_name), ""]
     parts += _render_rust(rust_names, rust)
+    if web:
+        with open(WEB_NOTICE, encoding="utf-8") as fh:
+            parts += ["", _RULE, "Web UI libraries", _RULE, "", fh.read().strip()]
     return "\n".join(parts).rstrip() + "\n"
 
 
@@ -501,7 +524,8 @@ def bundle(analysis, name: str, workdir: str | None = None, distdir: str | None 
         reason = FORBIDDEN.get(_dist_name(dist).lower())
         if reason:
             raise UnaccountedLibraryError(f"{name} must not contain {_dist_name(dist)}: {reason}")
-    text = render(dists, binary=name, native=native)
+    web = any("web/lib/" in entry[0].replace("\\", "/") for entry in analysis.datas)
+    text = render(dists, binary=name, native=native, web=web)
 
     workdir = workdir or os.path.join("build", "third-party", name)
     os.makedirs(workdir, exist_ok=True)
