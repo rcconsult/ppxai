@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.19.8] - unreleased
+## [1.19.8] - 2026-12-26
 
 Maintenance release: Office previews no longer block the server or wait for printers, `@` references work beside attachments, and the licence notices cover the Windows runtime libraries and the web UI.
 
