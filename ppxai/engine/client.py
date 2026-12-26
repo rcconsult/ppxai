@@ -92,7 +92,9 @@ class EngineClient:
         self,
         config: dict[str, Any] | None = None,
         consent_callback: Callable | None = None,
-        shell_consent_callback: Callable | None = None
+        shell_consent_callback: Callable | None = None,
+        *,
+        load_bootstrap_files: bool = True,
     ):
         """Initialize the engine client.
 
@@ -106,6 +108,12 @@ class EngineClient:
                              Signature: async (command: str, working_dir: str, risk_level: str) -> tuple[bool, str]
                              Returns: (approved: bool, response: str)
                              response can be: "y", "n", "always", "never"
+            load_bootstrap_files: False keeps AGENTS.md/CLAUDE.md and the other
+                             bootstrap files out of this engine for its whole
+                             life: at construction, in set_working_dir() and on
+                             reload. For embedders whose prompts must not pick
+                             up files from the host. True follows the
+                             `bootstrap` block of the config.
         """
         # Load .env and the config file if no entry point has yet, so an
         # embedder's EngineClient() sees its providers instead of an empty
@@ -170,6 +178,7 @@ class EngineClient:
         self._injected_contexts: list[dict[str, Any]] = []
 
         # Bootstrap context from AGENTS.md/CLAUDE.md (v1.14.0, v1.14.2 scopes)
+        self._load_bootstrap_files = load_bootstrap_files
         self._bootstrap_context: BootstrapContext | None = None
         self._bootstrap_sources: list[ScopedBootstrapSource] = []
 

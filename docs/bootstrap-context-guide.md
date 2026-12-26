@@ -332,6 +332,20 @@ Files are checked in order; first match wins.
 
 An empty list disables bootstrap context (equivalent to `enabled: false`).
 
+### Disable for One Embedded Engine
+
+The settings above apply to every program that uses the config. Code that
+embeds ppxai can switch the files off for a single engine instead:
+
+```python
+engine = EngineClient(load_bootstrap_files=False)
+```
+
+This engine then loads no bootstrap file at construction, in
+`set_working_dir()` or on a reload, whatever the config says. The provider and
+model hints in those files don't apply to it either. Files that a message names
+with `@file` are still read.
+
 ## Include Directive (v1.14.2+)
 
 Compose your AGENTS.md from multiple files using include directives:

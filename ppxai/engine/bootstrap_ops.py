@@ -17,9 +17,13 @@ def load_bootstrap_context(engine) -> bool:
     3. {cwd}/AGENTS.md (subdirectory overrides)
 
     Returns:
-        True if bootstrap context was loaded, False if no file found
+        True if bootstrap context was loaded, False if no file found or the
+        engine was built with load_bootstrap_files=False
     """
-    ctx, sources = engine.context_injector.load_bootstrap_context_merged()
+    if engine._load_bootstrap_files:
+        ctx, sources = engine.context_injector.load_bootstrap_context_merged()
+    else:
+        ctx, sources = None, []
     if ctx:
         engine._bootstrap_context = ctx
         engine._bootstrap_sources = sources

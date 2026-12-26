@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **An embedder can keep `AGENTS.md` files out of an engine:** `EngineClient(load_bootstrap_files=False)`. It holds for that engine only, also after `set_working_dir()` and a reload. Until now the only switch was `bootstrap.enabled` in the config, which applies to everything using that config.
+
 ## [1.19.8] - 2026-12-26
 
 Maintenance release: Office previews no longer block the server or wait for printers, `@` references work beside attachments, and the licence notices cover the Windows runtime libraries and the web UI.
