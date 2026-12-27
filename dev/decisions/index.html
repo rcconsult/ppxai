@@ -1299,10 +1299,15 @@
 <td>Terminals by alias; a command is typed, never run</td>
 <td>✅ Implemented 2026-11-23 (accepted the same day), target v1.19.5 — <code>/terminal [alias] [-- command]</code>; optional <code>name</code> on <code>open_terminal</code> and <code>run_shell</code> (a number from 1, or an RFC 1123 label with a letter; the client keeps the alias map, ppxai stores none); every client types a command and leaves Enter to the user (VS Code <code>sendText(cmd, false)</code>, also for the consent dialog's "Run in Terminal"; web <code>TerminalView.typeText</code>); HTTP clients get a notification instead of the TUI help. From tai's ADR 0013</td>
 </tr>
+<tr>
+<td><a href="0021-retire-the-terminal-apps/">0021</a></td>
+<td>Retire the terminal apps (<code>ppxai</code>, <code>ppxaide</code>)</td>
+<td>✅ Accepted 2026-12-27, not implemented — both removed in v1.20.0 and frozen until then; server, web app, desktop launcher, VS Code extension, <code>/v1</code> and <code>EngineClient</code> stay; chat without a desktop is given up</td>
+</tr>
 </tbody>
 </table>
-<p>Records 0001–0018 and 0020 are accepted and implemented (0013 shipped in v1.19.4; 0016, 0017, 0018 and 0020 are implemented on <code>feature/v1.19.5</code>, unreleased); 0019 is accepted, implementation in progress.
-Numbering is sequential — the next record is <code>0021</code>.</p>
+<p>Records 0001–0018 and 0020 are accepted and implemented (0013 shipped in v1.19.4; 0016, 0017, 0018 and 0020 are implemented on <code>feature/v1.19.5</code>, unreleased); 0019 is accepted, implementation in progress; 0021 is accepted, not started.
+Numbering is sequential — the next record is <code>0022</code>.</p>
 <h2 id="about-these-records">About these records<a class="headerlink" href="#about-these-records" title="Permanent link">&para;</a></h2>
 <p>Short, dated records of architecture decisions where the chosen
 option is non-obvious or where we deliberately deferred a "proper"

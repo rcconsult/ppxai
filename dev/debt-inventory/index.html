@@ -1952,11 +1952,12 @@ handler. In ppxaide, Ctrl+T and Ctrl+P do change the theme.</p>
 client, while the command knows only the Rich app's four (<code>THEMES</code>), so most
 offered names are refused. <code>/theme emoji on|off</code> is reported but not applied
 either.</p>
-<p><strong>What to do:</strong> apply the side effect in both terminal apps, each with its own
-list of names, and hide the command in VSCode, whose colours follow the editor.</p>
-<p><strong>Planned:</strong> next bug-fix branch.
+<p><strong>What to do:</strong> hide the command in VSCode, whose colours follow the editor.
+The terminal apps are frozen and go in v1.20.0
+(<a href="../decisions/0021-retire-the-terminal-apps/">ADR 0021</a>), so they are not fixed.</p>
+<p><strong>Planned:</strong> next bug-fix branch (VSCode part).
 <strong>Trigger to revisit:</strong> a user reports it, or work on themes.
-<strong>Effort:</strong> ~2 h.</p>
+<strong>Effort:</strong> ~30 min.</p>
 <h3 id="item-89-false-no-write-tool-was-called-warning-for-files-made-by-shell-commands-engine-validator-web">Item 89 — false "no write tool was called" warning for files made by shell commands [engine / validator / web]<a class="headerlink" href="#item-89-false-no-write-tool-was-called-warning-for-files-made-by-shell-commands-engine-validator-web" title="Permanent link">&para;</a></h3>
 <p><strong>Found:</strong> 2026-12-26, owner, web UI on v1.19.7 (the code is older). Asked
 for a PowerPoint file, the model created it with <code>uv run ... python</code> and
