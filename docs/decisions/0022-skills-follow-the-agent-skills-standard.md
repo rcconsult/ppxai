@@ -2,13 +2,17 @@
 
 - **Status:** Proposed 2026-12-28. The owner decided all six Phase 0
   questions the same day, each as proposed in the plan. Accepted after the
-  Phase 4 owner trial.
+  Phase 4 owner trial. **Revised 2026-12-28:** points 2 and 4 follow
+  [ADR 0023](0023-task-tools-pre-approve-not-restrict.md), so ppxai reads
+  `allowed-tools` as Claude does (pre-approval) instead of ignoring it, and
+  an imported skill is no longer limited to read-only tools.
 - **Deciders:** owner
 - **Target:** not set. Phases 1–3 only add things, so they can ship in any
   release.
 - **Plan:** [`../plan-skill-interop.md`](../plan-skill-interop.md)
 - **Background:** [`../research/2026-12-28-claude-skills-vs-ppxai-skills.md`](../research/2026-12-28-claude-skills-vs-ppxai-skills.md)
-- **Related:** ADR 0003 (agent platform; T9 container tier deferred),
+- **Related:** ADR 0023 (`/task` tools are pre-approved, not restricted),
+  ADR 0003 (agent platform; T9 container tier deferred),
   ADR 0007 (commands are declared once in `CommandSpec`), ADR 0011 (the
   `/task` family), ADR 0021 (the terminal apps are retired in v1.20.0),
   `docs/plan-task-command-sequencing.md` T3 (spec files) and T4 (skills).
@@ -74,8 +78,11 @@ Claude, or a ppxai skill shared with Claude users.
    - **Today's top-level fields keep working.** A field set both at top
      level and in `metadata` with different values **refuses the skill**
      (400 naming the field); the same value in both is fine.
-   - `allowed-tools` is **never** a ppxai grant, because it means the
-     opposite: pre-approval, not restriction.
+   - `allowed-tools` and `disallowed-tools` mean what they mean in Claude:
+     tools that run without asking, and tools that are never available
+     (ADR 0023). They may name ppxai tools or Claude Code tools (mapped,
+     `Read` → `read_file` and so on). `ppxai-tools` stays the exclusive
+     list.
    - Warnings, not errors:
      - a `name` that differs from the folder name;
      - ignored Claude Code-only keys;
@@ -96,10 +103,11 @@ Claude, or a ppxai skill shared with Claude users.
    - The surface is a **`/skill` command** with `ls`, `check`, `import` and
      `export`, declared once in `CommandSpec`. There is no separate script.
 
-4. **Importing never widens anything.**
-   - An imported skill gets the read-only grant
-     `read_file list_directory search_files`, unless its `allowed-tools`
-     maps to more. Write tools taken that way are flagged for review.
+4. **Importing never widens anything on its own.**
+   - An imported skill keeps its `allowed-tools`, so it pre-approves in
+     ppxai exactly what it pre-approves in Claude, and any other tool asks
+     before its first use (ADR 0023). No exclusive `ppxai-tools` list is
+     written unless `--restrict` is given.
    - A shell is never granted; `Bash` entries are reported as blocked.
    - Hosts found in a skill are suggestions, written only with
      `--accept-network`.
@@ -122,7 +130,8 @@ Claude, or a ppxai skill shared with Claude users.
 - No new trust is added:
   - The grant, egress list and budget are still enforced by `/task` under
     the operator's ceiling.
-  - An imported skill starts read-only.
+  - An imported skill pre-approves only what its `allowed-tools` lists;
+    anything else waits for a human (ADR 0023).
   - `skills_dir` stays the operator's.
 - **Costs:**
   - Lists and budgets are encoded as strings, because `metadata` takes
@@ -163,7 +172,8 @@ See the [plan](../plan-skill-interop.md):
   standard allows string values only.
 - **Using `allowed-tools` as the ppxai grant.** It reads the field backwards:
   Claude pre-approves the listed tools and still allows others with
-  permission, while ppxai allows only the listed ones.
+  permission, while a ppxai `tools` list allows only the listed ones.
+  ADR 0023 instead gives ppxai Claude's meaning.
 - **Import only.** It is simpler, but it leaves ppxai skills unusable by
   Claude users.
 - **Copying Claude's model-chosen skills into chat now.** That is a larger
