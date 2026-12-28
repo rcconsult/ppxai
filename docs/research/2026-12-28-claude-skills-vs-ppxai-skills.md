@@ -2,7 +2,8 @@
 
 **Date:** 2026-12-28
 **Status:** Reference (session research; nothing built, no ADR)
-**Related:** [../plan-task-command-sequencing.md](../plan-task-command-sequencing.md) (§T4 skills, §T9 container tier),
+**Related:** [../plan-skill-interop.md](../plan-skill-interop.md) (the plan for one portable format and the two converters),
+[../plan-task-command-sequencing.md](../plan-task-command-sequencing.md) (§T4 skills, §T9 container tier),
 [../agent-task-command-design.html](../agent-task-command-design.html)
 
 Both formats are a folder with a `SKILL.md` in it, and that is most of what
