@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **After Stop, the model can be switched at once.** Stopping a reply in the web app could leave the server thinking it was still running, so switching models was refused with "A response is still in progress" for up to half a minute. A reply now stops completely when its client goes away, also when that happens while a part of the answer is being sent.
 
+- **Web: `/preview` shows the page when the file is already open as code.** If the model had shown an HTML file with `display_file`, `/preview` brought that code view to the front and never loaded the page. A preview is now a pane of its own. Running `/preview` again on an open preview reloads it, closing a preview no longer closes whatever pane is in front, and restoring panes no longer reopens a preview as a code view.
+
 - **`AGENTS.md` applies with tools off too.** The files were loaded and shown as active, but reached the model only when tools were on. They are now sent with every chat request, also in the answer pass after tools are withdrawn in a turn. Chats without tools therefore use more input tokens in a project with a long `AGENTS.md`.
 
 ## [1.19.8] - 2026-12-26

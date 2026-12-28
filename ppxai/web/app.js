@@ -35,6 +35,26 @@
 // `this.state.updateFromPython(pythonPayload)` — no keyMaps here.
 
 /**
+ * Stack path of an HTML preview pane: `preview://<mode>/<file>`.
+ *
+ * It must differ from the file's own path. RightPanelFrame keeps one view
+ * per path, so a preview pushed under the plain path re-focused a code view
+ * of the same file instead (coder 2026-12-28: the model opened weather.html
+ * with display_file, and /preview then showed its code, never the page).
+ * The mode is part of it so a static preview and a --serve one of the same
+ * file stay apart.
+ */
+const HTML_PREVIEW_PATH_PREFIX = 'preview://';
+function htmlPreviewPath(filepath, mode) {
+    return `${HTML_PREVIEW_PATH_PREFIX}${mode}/${String(filepath).replace(/\\/g, '/').replace(/^\/+/, '')}`;
+}
+
+/** Views that are not files (preview://, agent://, ssh://, attachment:). */
+function isSyntheticViewPath(path) {
+    return /^[a-z][a-z0-9+.-]+:/i.test(String(path));
+}
+
+/**
  * Inline attachment view extending BaseView. Module-level so each
  * renderer (image / pdf / spreadsheet / presentation / word / generic)
  * builds the same shape — RightPanelFrame's promote / dedup / stack-info
@@ -3707,11 +3727,13 @@ class PpxaiApp {
         if (this.rightPanelFrame) {
             const app = this;
             const served = !!externalUrl;
+            const viewPath = htmlPreviewPath(filepath, proxied ? 'proxy' : served ? 'serve' : 'static');
             const iframeView = Object.assign(Object.create(BaseView.prototype), {
                 getTitle()   { return filepath.split('/').pop() + (served ? ' ⚡' : ''); },
-                getPath()    { return filepath; },
+                getPath()    { return viewPath; },
                 getIcon()    { return served ? '⚡' : '🌐'; },
                 mount(container) {
+                    this._container = container;
                     let src;
                     if (externalUrl) {
                         src = externalUrl;
@@ -3782,6 +3804,12 @@ class PpxaiApp {
                     }
                     if (this._container) { this._container.innerHTML = ''; this._container = null; }
                 },
+                // Running /preview again on an open preview re-focuses it
+                // (one view per path) and calls this: show the file as it is now.
+                async reload() {
+                    const frame = this._container?.querySelector('iframe.rpf-html-iframe');
+                    if (frame) frame.src = frame.src;
+                },
                 focus()     {},
                 onKeyDown() { return false; },
             });
@@ -3831,7 +3859,10 @@ class PpxaiApp {
     }
 
     closeHtmlPreview() {
-        if (this.rightPanelFrame && this.state.htmlPreviewActive) {
+        // Pop only a preview: the user may have moved to another view since.
+        const top = this.rightPanelFrame?.activeView;
+        if (this.state.htmlPreviewActive && top
+            && String(top.getPath()).startsWith(HTML_PREVIEW_PATH_PREFIX)) {
             this.rightPanelFrame.pop();
         }
         if (this.state.htmlPreviewProxied) {
@@ -4078,7 +4109,8 @@ class PpxaiApp {
         const entries = [];
         for (const view of this.rightPanelFrame._stack) {
             const path = view.getPath();
-            if (!path) continue;      // non-file views (HTML iframe) not persisted
+            if (!path) continue;
+            if (isSyntheticViewPath(path)) continue;  // previews, runs, attachments: not files
             if (view instanceof SshLauncherView) continue;  // not a file; reopened by its button
             if (view.isDirty()) continue;  // skip views with unsaved changes
             let viewType = 'code';
