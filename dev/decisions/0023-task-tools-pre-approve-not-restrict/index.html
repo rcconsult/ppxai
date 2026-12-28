@@ -1201,10 +1201,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#open-for-the-owner" class="md-nav__link">
+  <a href="#decided-by-the-owner-2026-12-28" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Open for the owner
+        Decided by the owner (2026-12-28)
       
     </span>
   </a>
@@ -1244,9 +1244,9 @@
 
 <h1 id="adr-0023-task-tools-are-pre-approved-not-restricted">ADR 0023: <code>/task</code> tools are pre-approved, not restricted<a class="headerlink" href="#adr-0023-task-tools-are-pre-approved-not-restricted" title="Permanent link">&para;</a></h1>
 <ul>
-<li><strong>Status:</strong> Proposed 2026-12-28 (owner asked for it the same day). Not
-  implemented. The questions under "Open for the owner" are answered before
-  Accepted.</li>
+<li><strong>Status:</strong> Accepted 2026-12-28 (owner). Not implemented. Proposed and
+  accepted the same day, after the owner answered O1–O5, all as proposed
+  (see "Decided by the owner").</li>
 <li><strong>Deciders:</strong> owner</li>
 <li><strong>Target:</strong> not set.</li>
 <li><strong>Amends:</strong> ADR 0022 (Proposed): its points 2 and 4 about <code>allowed-tools</code>
@@ -1486,40 +1486,40 @@ impractical, and wants ppxai to read <code>allowed-tools</code> the way Claude d
   pattern-match, and three lists cover the tools ppxai has. Revisit if
   argument-level rules are ever needed.</li>
 </ul>
-<h2 id="open-for-the-owner">Open for the owner<a class="headerlink" href="#open-for-the-owner" title="Permanent link">&para;</a></h2>
+<h2 id="decided-by-the-owner-2026-12-28">Decided by the owner (2026-12-28)<a class="headerlink" href="#decided-by-the-owner-2026-12-28" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
 <th>#</th>
 <th>Question</th>
-<th>Proposal</th>
+<th>Answer (all as proposed)</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>O1</td>
 <td>Which tools never ask</td>
-<td><code>read_file</code>, <code>list_directory</code>, <code>search_files</code>, <code>get_datetime</code>, <code>calculator</code></td>
+<td>✅ <code>read_file</code>, <code>list_directory</code>, <code>search_files</code>, <code>get_datetime</code>, <code>calculator</code></td>
 </tr>
 <tr>
 <td>O2</td>
 <td>How long an approval lasts</td>
-<td>The rest of the run, for that tool</td>
+<td>✅ The rest of the run, for that tool</td>
 </tr>
 <tr>
 <td>O3</td>
 <td>Where a sub-agent's ask is answered</td>
-<td>On the child's own run id; the parent waits</td>
+<td>✅ On the child's own run id; the parent waits</td>
 </tr>
 <tr>
 <td>O4</td>
 <td><code>/task</code> flag names</td>
-<td><code>--allow</code> and <code>--disallow</code>, next to <code>--tools</code></td>
+<td>✅ <code>--allow</code> and <code>--disallow</code>, next to <code>--tools</code></td>
 </tr>
 <tr>
 <td>O5</td>
 <td>Default <code>execution.task.tool_ceiling</code></td>
-<td>Every registered non-shell tool</td>
+<td>✅ Every registered non-shell tool</td>
 </tr>
 </tbody>
 </table>
