@@ -1438,8 +1438,7 @@ one.</p>
 <h3 id="the-unifying-idea-a-usage-sink-keyed-by-provider-model-tier-owner">The unifying idea: a usage sink, keyed by (provider, model, tier, owner)<a class="headerlink" href="#the-unifying-idea-a-usage-sink-keyed-by-provider-model-tier-owner" title="Permanent link">&para;</a></h3>
 <p>Introduce <strong>one usage-recording seam</strong> that every token-spending path reports
 to — an append-only event, not a mutable counter — carrying:
-<code>{provider, model, tier ∈ {chat, oneshot, task}, owner/run_id, prompt_tokens,
-completion_tokens, estimated_cost, ts}</code>. <code>usage.json</code> / <code>/cost</code> become a
+<code>{provider, model, tier ∈ {chat, oneshot, task}, owner/run_id, prompt_tokens, completion_tokens, estimated_cost, ts}</code>. <code>usage.json</code> / <code>/cost</code> become a
 <strong>query</strong> over that log, filterable by tier and provider, instead of a field
 mutated only on the interactive path.</p>
 <p>This keeps the tiers' runtime isolation (no shared <code>EngineClient</code>) while giving

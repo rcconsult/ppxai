@@ -1348,8 +1348,7 @@ field is trustworthy. <code>tests/test_vscode_schema_guard_behavior.py</code>
 drives the real compiled module under Node.</p>
 <p><strong>Note:</strong> <code>chatPanel.ts::_reanchorFromServer</code> updates the
 extension-host <code>AppState</code> but (since 2026-09-21) also forwards the
-mapped changes to the webview via <code>postMessage({type: 'stateSync',
-changes})</code> — without that forward, the webview's own field mirror
+mapped changes to the webview via <code>postMessage({type: 'stateSync', changes})</code> — without that forward, the webview's own field mirror
 (e.g. <code>activeModelSupportsVision</code> in <code>media/webview/main.js</code>) never
 learns about a re-anchor and stays stale until the next SSE push. A
 public <code>reanchorState()</code> wraps this for callers outside the class

@@ -1983,8 +1983,7 @@ Gemini provider falls back to the OpenAI-compatible endpoint (ADR 0016's
 <code>_registered_class</code>), which carries tool-call thought signatures only since
 2026-11-22.</p>
 <p><strong>What to do:</strong> nothing until 3.17 betas. Then check the installed
-google-genai on 3.17 (<code>python -W error::DeprecationWarning -c "import
-google.genai"</code>), and bump the ceiling-pinned range (KI-001 benchmark gate,
+google-genai on 3.17 (<code>python -W error::DeprecationWarning -c "import google.genai"</code>), and bump the ceiling-pinned range (KI-001 benchmark gate,
 <code>docs/known-issues.md</code>) to a release that no longer uses it. <strong>Check
 before quoting:</strong> re-run the warning check on the current lock first; the
 warning text is from one host.</p>
@@ -2035,9 +2034,9 @@ launcher then splits that string and starts it directly, with no shell
 involved (<code>preview_backend.py:363</code>). On Windows <code>npm</code> is not an executable —
 it is <code>npm.cmd</code>, or a PowerShell script under a version manager — and the
 direct path cannot launch either:</p>
-<div class="language-text highlight"><pre><span></span><code>14:28:49 | ERROR | CLIENT[web]: Failed to start backend:
-          Command not found: [WinError 2] The system cannot find the file specified
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>14:28:49 | ERROR | CLIENT[web]: Failed to start backend:
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>          Command not found: [WinError 2] The system cannot find the file specified
+</span></code></pre></div>
 <p>Reproduced outside ppxai on the same host, to rule out our own resolution:
 <code>Get-Command npm</code> returns <code>C:\nvm4w\nodejs\npm.ps1</code>, and starting <code>npm</code>
 through the same OS call fails with the same WinError 2, while <code>node</code> (a real
@@ -2053,8 +2052,8 @@ executable there), the detector never runs on Windows in CI, and
 <strong>nothing</strong> — <code>detect_command</code> has no test at all, on any platform.</p>
 <p><strong>Workaround (verified working the same session):</strong> name a real executable and
 skip the detector —</p>
-<div class="language-text highlight"><pre><span></span><code>/preview frontend/index.html --serve "node server.js"
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>/preview frontend/index.html --serve "node server.js"
+</span></code></pre></div>
 <p>Argument order matters: the command must FOLLOW <code>--serve</code>, and <code>--serve</code> only
 treats the next token as a command when it looks shell-like
 (<code>ppxai/commands/display.py:578-596</code>). Putting the filepath after <code>--serve</code>
@@ -2090,17 +2089,17 @@ on HEAD as well, and passes inside the full suite only because an earlier
 module has already imported <code>ppxai.tui.app</code>.</p>
 <p><strong>What's wrong:</strong> a three-hop cycle that Python resolves or not depending on
 which end is imported first:</p>
-<div class="language-text highlight"><pre><span></span><code>ppxai/rendering/textual_renderer.py:51   from ..tui.widgets.dialog import ConsentDialog, PromptDialog
-ppxai/tui/__init__.py:22                 (package init imports .app)
-ppxai/tui/app.py:47                      from ppxai.rendering.textual_renderer import TextualRenderer
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>ppxai/rendering/textual_renderer.py:51   from ..tui.widgets.dialog import ConsentDialog, PromptDialog
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>ppxai/tui/__init__.py:22                 (package init imports .app)
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>ppxai/tui/app.py:47                      from ppxai.rendering.textual_renderer import TextualRenderer
+</span></code></pre></div>
 <p>Importing the renderer first triggers the <code>ppxai.tui</code> package init, which
 imports the app, which imports the renderer back while it is still
 partially initialised:</p>
-<div class="language-text highlight"><pre><span></span><code>$ python -c "import ppxai.rendering.textual_renderer"
-ImportError: cannot import name 'TextualRenderer' from partially initialized
-module 'ppxai.rendering.textual_renderer' (most likely due to a circular import)
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>$ python -c "import ppxai.rendering.textual_renderer"
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>ImportError: cannot import name 'TextualRenderer' from partially initialized
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>module 'ppxai.rendering.textual_renderer' (most likely due to a circular import)
+</span></code></pre></div>
 <p>Importing <code>ppxai.tui.app</code> first works, so every consumer today happens to
 take that path. <code>TestEveryPackageImportsStandalone</code> in
 <code>tests/test_no_new_lazy_imports.py</code> did not catch it because it imports
@@ -2296,8 +2295,7 @@ extract at that point).</p>
 <code>ppxai/server/routes/completion.py</code>.</p>
 <blockquote>
 <p><strong>THE INVERSION IS CLOSED — 2026-09-21, ADR 0007 step 4, on
-<code>bugfix/v1.19.3</code> (unreleased).</strong> <code>from ..commands.factory import
-CommandFactory</code> is deleted;
+<code>bugfix/v1.19.3</code> (unreleased).</strong> <code>from ..commands.factory import CommandFactory</code> is deleted;
 <code>grep -rnE "from \.\.commands|from ppxai\.commands|import ppxai\.commands" ppxai/engine/</code>
 returns nothing, function-level imports included. <code>complete()</code> now takes
 a REQUIRED <code>roster=</code> argument and each of the three callers passes
@@ -2688,8 +2686,8 @@ or returns <code>tool_calls</code>. That single probe is what overturned Item 43
 <code>scripts/probe-perplexity-capabilities.py</code> runs the probe against the
 shipped roster and exits non-zero on drift, so the next refresh does not
 have to re-derive the method. Run it as part of the sweep:</p>
-<div class="language-text highlight"><pre><span></span><code>python3 scripts/probe-perplexity-capabilities.py --check-models-endpoint
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>python3 scripts/probe-perplexity-capabilities.py --check-models-endpoint
+</span></code></pre></div>
 <p>Result 2026-08-24 — <strong>no drift</strong>: <code>sonar</code> REJECTS, <code>sonar-pro</code> NATIVE
 (emitted a real tool call), <code>sonar-reasoning-pro</code> NATIVE; all three match
 the shipped table. <code>/models</code> still 404, so enumeration remains impossible
@@ -2758,8 +2756,7 @@ parent→child spawn (e.g. <code>run_f07d4f8c3209</code> → <code>run_055a6b79d
 <code>subagent_spawned</code>/<code>subagent_finished</code> lines with no tree and no way to watch
 the child's own tool activity.</p>
 <p><strong>Feasibility (not a rewrite).</strong> The extension already has the needed
-infrastructure: <code>previewPanel.ts</code> uses <code>vscode.window.createWebviewPanel(…,
-vscode.ViewColumn.Beside)</code> — the idiomatic VSCode analog of the web split-pane.
+infrastructure: <code>previewPanel.ts</code> uses <code>vscode.window.createWebviewPanel(…, vscode.ViewColumn.Beside)</code> — the idiomatic VSCode analog of the web split-pane.
 A "Task Run" Beside-panel webview reusing the events <code>runWatch</code> already tails,
 mirroring <code>TaskRunView</code>'s meta+events+result regions (and rendering the
 sub-agent tree), is a bounded feature. The consent QuickPick idiom stays.</p>
@@ -3209,8 +3206,7 @@ relying on the old default.</p>
 checkable. It does not: that test compares <code>facts_from_profile(profile)</code>
 against the <em>profile</em>, so it fences the flattener and never reads
 <code>SHIPPED_MODEL_FACTS</code>. Measured during step 1 — mutating <code>tool_mode</code> in a
-literal row left all 135 tests green, and <code>grep -c SHIPPED_MODEL_FACTS
-tests/</code> returned <strong>0</strong> across the whole suite. The shipped table every
+literal row left all 135 tests green, and <code>grep -c SHIPPED_MODEL_FACTS tests/</code> returned <strong>0</strong> across the whole suite. The shipped table every
 provider resolves had no test in front of it at all.</p>
 <p>The real fence was built as part of step 1 and rewritten in step 2 (row
 count, a parser-sees-every-row check so a drifted regex cannot make the
@@ -3340,8 +3336,7 @@ shape matters more than the digits and the shape is stable:</p>
 in a test file, a shadowed definition is a test that no longer runs under a
 name someone believes is covered — the species behind Item 66,
 <code>test_the_parser_sees_every_row</code>, and the harness regression in Item 65.</p>
-<p>⚠️ <strong>Two counting traps, both met while writing this entry.</strong> <code>ruff check .
---select &lt;RULE&gt;</code> reports a <em>different</em> count than a full run, because
+<p>⚠️ <strong>Two counting traps, both met while writing this entry.</strong> <code>ruff check . --select &lt;RULE&gt;</code> reports a <em>different</em> count than a full run, because
 selecting a rule changes which files are examined (per-file ignores stop
 applying) — use <code>--statistics</code> for per-rule figures. And a rule's total is
 not its unfixable count: <code>F841</code> is ~112 overall of which only 3 are <em>safely</em>
@@ -3545,10 +3540,10 @@ tracking entry. Not on the 2026-09-27 deadline path — sequenced after W3.</p>
 <code>overall_score</code>, <code>category_scores</code>, <code>test_results</code> — the <strong>measurements</strong>.
 It has no field for what they <em>mean</em>, so behavioural conclusions reach the
 code by a human retyping them:</p>
-<div class="language-text highlight"><pre><span></span><code>#   o4-mini: 10.9% native → 62.5% prompt-based (native returns empty responses)
-#   gpt-4.1-mini: 60.9% native → 71.9% prompt-based (hybrid tool_json_in_content)
-PROMPT_BASED_MODEL_PREFIXES = ("o4-mini", "gpt-4.1-mini")
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>#   o4-mini: 10.9% native → 62.5% prompt-based (native returns empty responses)
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>#   gpt-4.1-mini: 60.9% native → 71.9% prompt-based (hybrid tool_json_in_content)
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>PROMPT_BASED_MODEL_PREFIXES = ("o4-mini", "gpt-4.1-mini")
+</span></code></pre></div>
 <p>(<code>openai_native.py:53-55</code>.) A measured conclusion as a comment above a
 hardcoded tuple: nothing links it to the run, nothing rechecks it, nothing
 fails when it rots. <strong>Same shape as Item 61</strong>, which is the defect ADR 0012
@@ -4021,8 +4016,7 @@ genuine open set. (Lettered q–t; upstream owns p = external review round.)</st
 <p>Full analysis:
   <a href="../research/2026-07-05-http-server-attack-surface-and-transport-options/">docs/research/2026-07-05-http-server-attack-surface-and-transport-options.md</a>
   §"Point 1". <strong>The bug (verified <code>6add04f6</code>):</strong> <code>server/http.py:194-201</code> sets
-  <code>CORSMiddleware(allow_origins=["*"], allow_credentials=True, allow_methods=["*"],
-  allow_headers=["*"])</code>. Starlette's CORS, given <code>*</code> + credentials, <strong>reflects the
+  <code>CORSMiddleware(allow_origins=["*"], allow_credentials=True, allow_methods=["*"], allow_headers=["*"])</code>. Starlette's CORS, given <code>*</code> + credentials, <strong>reflects the
   request Origin</strong> back with <code>Allow-Credentials:true</code> (it can't legally send literal
   <code>*</code> with credentials) — so it behaves as "trust EVERY specific origin, with
   credentials." Combined with <strong>default-OFF auth</strong> (<code>auth.py:4-8</code>,
@@ -4045,8 +4039,7 @@ genuine open set. (Lettered q–t; upstream owns p = external review round.)</st
      <code>TrustedHost → CORS → auth → activity → routes</code>.</p>
 <p><strong>⚠️ DO NOT ship a hardcoded loopback-only <code>allowed_hosts</code> — it breaks the k8s
   coder/gateway deployment.</strong> VERIFIED: <code>deploy/images/session-manager/main.py:428</code>
-  spawns per-user server pods with <code>python -m ppxai.server.http --host 0.0.0.0
-  --port 54320</code> (bound WIDE, not loopback), fronted by ingress-nginx with a signed
+  spawns per-user server pods with <code>python -m ppxai.server.http --host 0.0.0.0 --port 54320</code> (bound WIDE, not loopback), fronted by ingress-nginx with a signed
   <strong>cookie</strong> session (<code>coder_session</code>, LDAP <code>auth_request</code> — NOT the
   <code>PPXAI_API_TOKEN</code> bearer; <code>COOKIE_NAME</code>/<code>AUTH_MODE</code> in the same file). A
   loopback-only Host check would 400 every ingress-forwarded request (Host =
@@ -4095,15 +4088,13 @@ genuine open set. (Lettered q–t; upstream owns p = external review round.)</st
     (<code>deploy/images/session-manager/main.py:428</code>).
   - App-layer auth is OFF on those pods; the ONLY gate is the north-south ingress
     path (ingress-nginx <code>auth_request</code> → LDAP → signed <code>coder_session</code> cookie).
-  - <code>deploy/helm/ppxai/templates/networkpolicy.yaml</code> declares <code>policyTypes:
-    [Egress]</code> ONLY (H2 egress hardening — stops a COMPROMISED pod calling out) and
+  - <code>deploy/helm/ppxai/templates/networkpolicy.yaml</code> declares <code>policyTypes: [Egress]</code> ONLY (H2 egress hardening — stops a COMPROMISED pod calling out) and
     is <strong><code>networkPolicy.enabled: false</code> by default</strong> (<code>values.yaml:92</code>) + needs a
     policy-enforcing CNI (Calico/Cilium). <strong>There is NO ingress NetworkPolicy
     anywhere in the chart.</strong></p>
 <p><strong>The gap:</strong> nothing at the network layer restricts WHO may open a TCP connection
   to <code>:54320</code> on a per-user pod. So any pod in the namespace (a neighbor user's
-  pod, a benchmark job, a compromised sidecar) — or anyone with <code>kubectl
-  port-forward</code> — can hit <code>http://&lt;other-user-pod-ip&gt;:54320</code> directly and drive
+  pod, a benchmark job, a compromised sidecar) — or anyone with <code>kubectl port-forward</code> — can hit <code>http://&lt;other-user-pod-ip&gt;:54320</code> directly and drive
   that user's engine, <strong>bypassing the ingress, LDAP, and the cookie entirely.</strong>
   Cross-tenant, unauthenticated, east-west. The ingress-cookie model protects
   north-south only.</p>
@@ -4113,8 +4104,7 @@ genuine open set. (Lettered q–t; upstream owns p = external review round.)</st
   attacker sending <code>Host: &lt;ingress-host&gt;</code> + the right path still reaches an
   unauthenticated engine after (u) lands.</p>
 <p><strong>Fix (any of, best = both):</strong>
-  1. <strong>Ingress NetworkPolicy (the missing half of H2).</strong> Add <code>policyTypes:
-     [Ingress]</code> on the per-user pods: <code>ingress.from</code> = only the ingress-nginx
+  1. <strong>Ingress NetworkPolicy (the missing half of H2).</strong> Add <code>policyTypes: [Ingress]</code> on the per-user pods: <code>ingress.from</code> = only the ingress-nginx
      pod/namespace (+ probe source). Correct layer for tenant isolation; pods
      physically can't reach each other. Same CNI dependency + default-off caveat as
      the egress sibling.

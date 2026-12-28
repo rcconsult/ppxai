@@ -1374,8 +1374,7 @@ field keeps its shape. Four additive or error-path changes:
 </blockquote>
 <h2 id="branch">Branch<a class="headerlink" href="#branch" title="Permanent link">&para;</a></h2>
 <p><code>bugfix/v1.19.3</code> (from master @ v1.19.2), <strong>42 commits ahead of master</strong>
-at the time of writing — re-derive with <code>git rev-list --count
-master..HEAD</code>; uncommitted work in the tree lands as further commits
+at the time of writing — re-derive with <code>git rev-list --count master..HEAD</code>; uncommitted work in the tree lands as further commits
 before tagging, so this count is a floor, not a final tally. Nine fixes
 and a web/VSCode transcript feature carried the branch through
 2026-09-16 (see Verification below for that tree's test state); ADR
@@ -1642,8 +1641,7 @@ See <a href="../decisions/0007-completion-first-class-service/">docs/decisions/0
   dropped. (<code>30459847</code>)</p>
 <ul>
 <li><strong><code>/model info</code> no longer reports a floor value as built-in
-  knowledge.</strong> The label came from <code>is_unmeasured(model_id,
-  provider_table)</code>, which answers <em>"did a row match"</em> — so any matched
+  knowledge.</strong> The label came from <code>is_unmeasured(model_id, provider_table)</code>, which answers <em>"did a row match"</em> — so any matched
   provider row made all twelve fields print <code>(built-in)</code>.
   <code>PerplexityProvider</code> seeds its gateway rows from
   <code>shipped_facts_for_model("openai/")</code> (and <code>anthropic/</code>, <code>google/</code>,
@@ -1689,10 +1687,7 @@ See <a href="../decisions/0007-completion-first-class-service/">docs/decisions/0
   calls is gone.</strong> A live call against <code>perplexity/sonar</code> that actually
   triggers a search printed
   <code>PydanticSerializationUnexpectedValue(Expected \</code>ResponseCustomToolCall`
-  ...)<code>to stderr on every call. Root cause: Perplexity's</code>search_results<code>output item is a type the openai SDK's</code>Response.output<code>union doesn't
-  know, and</code>_responses_answer_and_citations<code>used to call</code>response.model_dump()<code>to read the response as a plain dict — which
-  makes pydantic re-validate that mismatch and warn. The function now
-  reads</code>response.output` directly via attribute access (duck-typed
+  ...)<code>to stderr on every call. Root cause: Perplexity's</code>search_results<code>output item is a type the openai SDK's</code>Response.output<code>union doesn't know, and</code>_responses_answer_and_citations<code>used to call</code>response.model_dump()<code>to read the response as a plain dict — which makes pydantic re-validate that mismatch and warn. The function now reads</code>response.output` directly via attribute access (duck-typed
   against both real SDK objects and dict-shaped test doubles) and never
   serializes the typed union. Verified live before/after: the warning
   fired on the unpatched code against a real search query and is silent
@@ -1852,8 +1847,7 @@ See <a href="../decisions/0007-completion-first-class-service/">docs/decisions/0
   rather than left undocumented.</p>
 <p>Config lands on the existing <code>tools.agent.*</code> axis, not a new one.
   <code>GET /tools/status</code> and <code>GET /agent/config</code> both gain a
-  <code>tool_call_budgets</code> key in their response body, additively; <code>POST
-  /v1/oneshot</code> is untouched. (<code>2514ba55</code>)</p>
+  <code>tool_call_budgets</code> key in their response body, additively; <code>POST /v1/oneshot</code> is untouched. (<code>2514ba55</code>)</p>
 <ul>
 <li>
 <p><strong>A <code>/task</code> run's <code>events.jsonl</code> now records degraded turns.</strong> A
@@ -2027,8 +2021,7 @@ guesses. Tests pin both.</p>
     (<code>metadata.removed_chat_providers</code>).</li>
 <li>A session recorded on Perplexity keeps its history, continues on the
     current provider, and says so once: in the restore result
-    (<code>notice</code>) and as an INFO event (<code>metadata.notice =
-    "provider_removed"</code>) leading the next chat turn.</li>
+    (<code>notice</code>) and as an INFO event (<code>metadata.notice = "provider_removed"</code>) leading the next chat turn.</li>
 <li>Defaults: <code>default_provider</code> is <code>gemini</code> in both shipped configs, the
     installers' generated configs, and VSCode's built-in config and
     <code>ppxai.defaultProvider</code> setting. The fallback when nothing valid is
@@ -2215,8 +2208,7 @@ from Gemini's in-call Google Search to the resolved backend. Set
   run from the ppxai repo root audits <strong>ppxai's own project config</strong> and
   gives a clean bill of health on a file it never opened. Measured both
   directions on the same tree, same code, only <code>cwd</code> differing:
-  <code>cwd=&lt;repo root&gt;</code> → <code>ppxai-config.json</code>, <code>incomplete_blocks_in_config()
-  = {}</code>; <code>cwd=/tmp</code> with <code>PPXAI_CONFIG_FILE</code> pointed at the home config →
+  <code>cwd=&lt;repo root&gt;</code> → <code>ppxai-config.json</code>, <code>incomplete_blocks_in_config() = {}</code>; <code>cwd=/tmp</code> with <code>PPXAI_CONFIG_FILE</code> pointed at the home config →
   one partial record, eleven fields named. The ADR 0012 Q0d enforcement
   path therefore returns a <strong>false negative</strong> for anyone running
   <code>/doctor</code> from a checkout. The next person to touch <code>/doctor</code>'s file

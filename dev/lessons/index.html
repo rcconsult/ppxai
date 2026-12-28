@@ -1414,8 +1414,7 @@ discoverable later.</p>
   — verification tooling fails SILENT far more often than loud, and every
   silent failure is shaped like success. <code>pytest | grep</code> returns exit 0 with
   six tests failing (reproduced: direct 1, piped 0); a zero-output helper
-  exits non-zero and kills an <code>&amp;&amp;</code> chain before the real work; <code>ruff --select
-  &lt;RULE&gt;</code> reports a different count than a full run; a sweep missing one
+  exits non-zero and kills an <code>&amp;&amp;</code> chain before the real work; <code>ruff --select &lt;RULE&gt;</code> reports a different count than a full run; a sweep missing one
   patching idiom declared a batch safe that then shipped 15 failures. Read
   the COUNTS, never the exit code — "5,684 passed" cannot be forged by a
   pipe. A false "fine" ships; a false "broken" only costs time (2026-09-01).</li>
@@ -1449,8 +1448,7 @@ discoverable later.</p>
 <li><a href="measure-against-a-clean-export-not-a-dirty-tree/">measure-against-a-clean-export-not-a-dirty-tree.md</a>
   — a measurement taken against a tree with uncommitted changes describes
   code no commit contains; stamp a sha next to it and it becomes a
-  confident wrong number about that sha. <code>git status --short
-  --ignored=matching</code> before trusting any "measured on this tree" claim —
+  confident wrong number about that sha. <code>git status --short --ignored=matching</code> before trusting any "measured on this tree" claim —
   plain <code>--short</code> hides ignored-but-present entries (<code>.env</code>,
   <code>__pycache__</code>, ...); to pin a number to a commit,
   export it clean first (<code>git archive &lt;sha&gt; | tar -x</code>) and measure there.</li>

@@ -1576,8 +1576,7 @@ edits a few <code>app.js</code> methods in place; no decomposition required.</p>
 </ul>
 <h3 id="phase-2-item-26-unify-filespreview-landed">Phase 2 — Item 26: unify <code>/files/preview</code> ✅ landed<a class="headerlink" href="#phase-2-item-26-unify-filespreview-landed" title="Permanent link">&para;</a></h3>
 <ul>
-<li>Extracted <code>files.py::render_office_preview(file_path, name, ext, cache_dir, *,
-  slide, total)</code> — the single renderer both routes delegate to. The two route
+<li>Extracted <code>files.py::render_office_preview(file_path, name, ext, cache_dir, *, slide, total)</code> — the single renderer both routes delegate to. The two route
   wrappers just resolve their <em>source</em> (<code>_resolve_safe_path</code> for the path
   route; <code>file_store.get_metadata</code> for the id route) then call it. <code>file_serve.py</code>
   imports the helper from <code>.files</code> (one-directional, no cycle).</li>
@@ -1613,8 +1612,7 @@ edits a few <code>app.js</code> methods in place; no decomposition required.</p>
 <li><strong>Item-26 follow-through (necessary, found here):</strong> item 26 made the id route
   return a 200 <code>text_fallback</code> (was 503) when LibreOffice is missing, but the
   attachment renderers called <code>renderSlideNavInto</code>/<code>renderDocxPdfInto</code> blindly —
-  they'd render JSON as a slide image / PDF. Added a <code>libreoffice_available ===
-  false || type === 'text_fallback'</code> branch (PPTX) and a content-type branch
+  they'd render JSON as a slide image / PDF. Added a <code>libreoffice_available === false || type === 'text_fallback'</code> branch (PPTX) and a content-type branch
   (Word) that degrade to extracted text via a new shared
   <code>OfficeFileView.renderTextFallbackInto()</code> static — so chat-bubble attachments
   degrade identically to the file-tree path.</li>

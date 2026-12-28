@@ -1383,8 +1383,7 @@ with the next step:</p>
   <code>tools/builtin/web.py</code>. None of them call a chat provider. Since
   <code>a6500041</code> the web_search tool no longer imports the Perplexity provider
   class either; its wire fact comes from <code>providers/perplexity_facts.py</code>.</li>
-<li><strong>One resolver picks the backend.</strong> <code>tools/search_backends.py::
-  resolve_web_search_backend()</code> (ADR 0009 step 4) applies
+<li><strong>One resolver picks the backend.</strong> <code>tools/search_backends.py:: resolve_web_search_backend()</code> (ADR 0009 step 4) applies
   <code>tools.web_search.order</code>, per-provider <code>preferred</code>/<code>strict</code>, backend
   usability (keys), and the egress predicate. Its <code>BACKEND_HOSTS</code> feeds
   egress enumeration. <code>web_search_premium()</code> walks the resolved candidates.</li>
@@ -1394,8 +1393,7 @@ with the next step:</p>
 <li><strong>Grounding belongs to the chat provider.</strong> <code>execution.run.grounding</code>
   (ADR 0011 Q5) resolves to the <code>native</code> path in
   <code>facts_resolver.get_effective_oneshot_path</code>: <em>grounding on AND the
-  provider's <code>capabilities.web_search</code></em>. <code>oneshot.py::
-  _apply_oneshot_grounding</code> then flips the provider's own search:
+  provider's <code>capabilities.web_search</code></em>. <code>oneshot.py:: _apply_oneshot_grounding</code> then flips the provider's own search:
   <code>enable_grounding = True</code> for Gemini, and nothing for Perplexity, because
   Sonar always searches. <strong>For Perplexity, grounding IS the chat
   provider.</strong> Removing the chat provider (ADR 0015) would remove Perplexity
@@ -1486,8 +1484,7 @@ the following:</p>
 <h3 id="4-egress-and-data-flow-rules-for-retrieval">4. Egress and data-flow rules for retrieval<a class="headerlink" href="#4-egress-and-data-flow-rules-for-retrieval" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Default OFF, unchanged.</strong> No grounding config means no search.</li>
-<li><strong>The backend host must pass the egress ceiling.</strong> <code>execution.
-  egress_ceiling</code> and the per-request egress predicate apply to the
+<li><strong>The backend host must pass the egress ceiling.</strong> <code>execution. egress_ceiling</code> and the per-request egress predicate apply to the
   backend's <code>hosts</code>, exactly as they do for the web_search tool. A
   resolution with no allowed backend grounds nothing and says so. It never
   falls back to an unchecked host.</li>

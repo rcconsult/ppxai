@@ -1200,9 +1200,7 @@
 
 <h1 id="the-recurring-tools-chat-400-is-orphan-assistanttool_calls-not-provider-alternation">The recurring tools-chat 400 is orphan <code>assistant.tool_calls</code>, not provider alternation<a class="headerlink" href="#the-recurring-tools-chat-400-is-orphan-assistanttool_calls-not-provider-alternation" title="Permanent link">&para;</a></h1>
 <p><strong>TL;DR:</strong> The 400 that keeps coming back on tools-enabled chats is the
-<strong>provider-agnostic</strong> orphan <code>assistant.tool_calls</code> error (<code>"An assistant
-message with 'tool_calls' must be followed by tool messages ...
-tool_call_ids did not have response"</code>), which fires on OpenAI and any
+<strong>provider-agnostic</strong> orphan <code>assistant.tool_calls</code> error (<code>"An assistant message with 'tool_calls' must be followed by tool messages ... tool_call_ids did not have response"</code>), which fires on OpenAI and any
 OpenAI-compatible endpoint whenever an assistant message carrying
 <code>tool_calls</code> reaches the wire without its matching <code>tool</code> replies. Do not
 pattern-match it to a provider-specific alternation rule — see the dated

@@ -1349,8 +1349,7 @@ version is on PATH (node 24 on this dev machine). CI uses node 20.
 Any test that shells out to <code>node</code> is at risk of the same drift.
 Two options:</p>
 <ul>
-<li>(a) <strong>Pin node version in dev shell</strong> — add a <code>.nvmrc</code> or a <code>tools.
-  node = "20.x"</code> config so <code>npm</code>/<code>npx</code>/<code>node</code> invocations match CI.</li>
+<li>(a) <strong>Pin node version in dev shell</strong> — add a <code>.nvmrc</code> or a <code>tools. node = "20.x"</code> config so <code>npm</code>/<code>npx</code>/<code>node</code> invocations match CI.</li>
 <li>(b) <strong>Run cross-language tests under multiple node versions in CI</strong>
   — extends the test matrix slightly, catches drift in either
   direction.</li>

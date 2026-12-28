@@ -2531,9 +2531,7 @@ reliably.</p>
 <p><strong>Severity:</strong> 🔴 High (false negatives in hallucination detection)
 <strong>File:</strong> <code>ppxai/engine/tools/validator.py:272-281</code>
 <strong>Effort:</strong> ~30 min</p>
-<p>Pattern <code>[^\s\</code>\"']+.\w{1,5}<code>fails on:
-- Multi-dot filenames:</code>config.backup.json<code>→ captures only</code>json<code>- Dot-only names:</code>.env<code>,</code>.gitignore<code>(no name part before the dot)
-- Long-ish extensions:</code>.backup<code>,</code>.min.js`</p>
+<p>Pattern <code>[^\s\</code>\"']+.\w{1,5}<code>fails on: - Multi-dot filenames:</code>config.backup.json<code>→ captures only</code>json<code>- Dot-only names:</code>.env<code>,</code>.gitignore<code>(no name part before the dot) - Long-ish extensions:</code>.backup<code>,</code>.min.js`</p>
 <p>These are all common in real tool results, so false negatives are frequent.</p>
 <p><strong>Fix:</strong> Replace with two-pass extraction:
 1. Extract quoted/backtick-delimited filenames first (highest confidence)

@@ -1402,8 +1402,7 @@ having no proper source to read from, and it disappears as a side effect of
 fixing that.</p>
 <h3 id="how-far-the-system-is-from-the-goal-measured-2026-09-20">How far the system is from the goal (measured 2026-09-20)<a class="headerlink" href="#how-far-the-system-is-from-the-goal-measured-2026-09-20" title="Permanent link">&para;</a></h3>
 <p>A command's metadata lives in <strong>five places</strong>, none complete (<strong>six</strong>, in
-fact — see the correction under the table: <code>vscode-extension/src/shared/
-commands.ts</code> is an independent copy, not a shared file):</p>
+fact — see the correction under the table: <code>vscode-extension/src/shared/ commands.ts</code> is an independent copy, not a shared file):</p>
 <table>
 <thead>
 <tr>
@@ -1536,8 +1535,7 @@ reachable only from completion.</p>
 <li>✅ <strong>Private-registry access is gone.</strong> <code>engine/completion.py</code> reads the
   public <code>iter_completion_specs()</code> snapshot and <code>CommandFactory.get()</code> for
   alias resolution. No <code>_registry</code> / <code>_aliases</code> poking remains.</li>
-<li>⚠️ <strong>The layer inversion itself is unchanged</strong>: <code>from ..commands.factory
-  import CommandFactory</code> at <code>ppxai/engine/completion.py:48</code>. It is the
+<li>⚠️ <strong>The layer inversion itself is unchanged</strong>: <code>from ..commands.factory import CommandFactory</code> at <code>ppxai/engine/completion.py:48</code>. It is the
   <strong>only</strong> <code>engine → commands</code> import in the entire engine package — the
   extraction stays a one-edge job.</li>
 </ul>
@@ -1622,8 +1620,7 @@ that file, the fence is the only thing that can see this rule.
 </table>
 <p>A note on the observer's filter, because the first re-run got it wrong:
   matching the bare substring <code>completion</code> produces 56 false hits from
-  <code>openai.types.completion</code> and from ppxai's own <strong><code>engine.providers.wire.
-  chat_completions</code></strong> — the ADR 0012 wire handler, an unrelated name that
+  <code>openai.types.completion</code> and from ppxai's own <strong><code>engine.providers.wire. chat_completions</code></strong> — the ADR 0012 wire handler, an unrelated name that
   did not exist when this was first measured. The filter must be
   <code>ppxai.commands*</code> or <code>ppxai.*</code> ending in <code>completion</code>. With that filter
   every span reports zero hits and zero stack frames.</p>
@@ -1647,14 +1644,12 @@ that file, the fence is the only thing that can see this rule.
 - 🔁 <strong>New in the 2026-09-20 pass: the edge closes a <em>package</em>-level
   cycle, which the earlier measurements never stated.</strong> Importing
   <code>ppxai.commands.factory</code> pulls <strong>52 <code>ppxai.engine</code> modules</strong>. So the
-  direction of travel is <code>engine.completion → commands.factory →
-  engine.*</code>: the <code>engine</code> package depends on the <code>commands</code> package, which
+  direction of travel is <code>engine.completion → commands.factory → engine.*</code>: the <code>engine</code> package depends on the <code>commands</code> package, which
   depends back on <code>engine</code>.</p>
 <p>The <strong>module</strong> graph stays acyclic, and this is why nothing breaks:
   <code>commands.factory</code> does <em>not</em> pull <code>engine.completion</code> (verified), and no
   module inside <code>engine</code> imports <code>engine.completion</code> either — it is a leaf
-  that only the three client glue layers reach. <code>import
-  ppxai.engine.completion</code> therefore succeeds standalone, and the
+  that only the three client glue layers reach. <code>import ppxai.engine.completion</code> therefore succeeds standalone, and the
   <code>tests/test_no_new_lazy_imports.py</code> sweep added in Item 73 passes it
   without an exemption row.</p>
 <p>That is a meaningful distinction, not a technicality: it means the
@@ -1777,8 +1772,7 @@ roster <em>through AppState</em>, pushed over <code>state_sync</code>. That is r
   subcommand tables and <code>/help</code> are <em>derived</em> from the spec.
   (<strong>Done for BOTH JS clients, steps 3a and 3b, 2026-09-21</strong> — and
   neither became a loader: the fetch+cache landed in a new
-  <code>web/shared/command-roster.js</code> and <code>vscode-extension/src/
-  commandRoster.ts</code>, and both catalogs were deleted outright. Each
+  <code>web/shared/command-roster.js</code> and <code>vscode-extension/src/ commandRoster.ts</code>, and both catalogs were deleted outright. Each
   client additionally <strong>fails closed</strong> with no roster rather than
   forwarding what it cannot classify; see the plan's steps 3a/3b for why
   that replaces the old hardcoded-branch-order guarantee for
@@ -1837,8 +1831,7 @@ was originally filed for disappears without being targeted.</p>
   fullest form of "define it once". <strong>Rejected, for four reasons:</strong></li>
 <li><em>It is fine for web and dangerous for VSCode.</em> The web client already
      loads all its JS from <code>ppxai-server</code>, so that is no new trust boundary.
-     But the VSCode webview CSP is <code>default-src 'none'; script-src
-     'nonce-…' ${webview.cspSource}</code> — no <code>unsafe-eval</code>, no remote origin —
+     But the VSCode webview CSP is <code>default-src 'none'; script-src 'nonce-…' ${webview.cspSource}</code> — no <code>unsafe-eval</code>, no remote origin —
      and <code>/token</code> is handled in the <strong>extension host</strong> (<code>chatPanel.ts</code>), a
      Node process with the user's full privileges. Executing server-supplied
      code there is remote code execution by design; with remote deployments
@@ -1951,8 +1944,7 @@ seed. Incremental path:</p>
    fenced <code>engine.completion</code>'s leaf status. Mutating an import in proved
    the package cycle empirically — a module-scope import of it from
    <code>engine/client.py</code> took the whole pytest run down at collection with
-   <code>ImportError: cannot import name 'EngineClient' from partially
-   initialized module 'ppxai.engine'</code>, via
+   <code>ImportError: cannot import name 'EngineClient' from partially initialized module 'ppxai.engine'</code>, via
    <code>completion -&gt; commands.factory -&gt; commands.handler -&gt; engine</code>.
    <strong>Retired by step 4</strong> and replaced with the permanent rule,
    <code>TestEngineImportsNoCommands</code>: no module under <code>ppxai/engine/</code> imports
@@ -2040,8 +2032,7 @@ describes and that were not read when this section was written:</p>
   refuses to construct without it. This is strictly better than a fetch:
   same source, no round-trip, and no version skew is possible because
   the page and the schema come from the same process.</li>
-<li><strong>VSCode — derived at BUILD time.</strong> <code>vscode-extension/scripts/
-  sync-schema.js</code> copies the Python file to
+<li><strong>VSCode — derived at BUILD time.</strong> <code>vscode-extension/scripts/ sync-schema.js</code> copies the Python file to
   <code>resources/app-state-schema.json</code> on <code>precompile</code>/<code>prepackage</code>/
   <code>prewatch</code>; <code>src/appState.ts::_loadSchema</code> reads it. The copy is
   tracked, and <code>tests/test_app_state.py</code> pins it identical to the source
@@ -2095,8 +2086,7 @@ needed no runtime fetch, and wrong to conclude from that alone that
 there was "nothing to build." The owner overrode the recommendation
 and had both halves built the same day (commit <code>1953c29c</code>):</p>
 <ul>
-<li><strong>Build-time (closes the TYPE gap).</strong> <code>vscode-extension/scripts/
-  sync-schema.js</code> now also emits <code>src/appState.generated.ts</code>; the
+<li><strong>Build-time (closes the TYPE gap).</strong> <code>vscode-extension/scripts/ sync-schema.js</code> now also emits <code>src/appState.generated.ts</code>; the
   hand-written interface is deleted. The schema stays language-neutral
   (<code>array</code>/<code>object</code> stay wide types), so a <code>TYPE_REFINEMENTS</code> map in
   the generator narrows the three container fields and refuses to
@@ -2134,8 +2124,7 @@ buys, and it is why the recommendation changed.</p>
 <p><strong><code>version</code> is still not the signal.</strong> The schema's <code>"version"</code> key
 has read <code>"1.0"</code> since the file was created (<code>86adf127</code>) and none of
 the five field-changing commits since bumped it (verified:
-<code>git log -p --follow ppxai/engine/app_state_schema.json | grep
-'"version"'</code> returns one hit, the original add). <code>schemaGuard.ts</code>
+<code>git log -p --follow ppxai/engine/app_state_schema.json | grep '"version"'</code> returns one hit, the original add). <code>schemaGuard.ts</code>
 compares FIELDS; <code>version</code> is reported in the message only as context
 for whoever has to fix a real mismatch, never as the verdict.</p>
 <p><strong>Update (2026-09-21, later the same day again).</strong> A THIRD premise
@@ -2158,8 +2147,7 @@ its web counterpart both still decide on FIELDS, <code>version</code> stays
 context only.</p>
 </blockquote>
 <p><code>GET /schema/app-state</code> <strong>already exists</strong> (<code>ppxai/server/routes/schema.py:32</code>)
-and <strong>neither JS client calls it</strong> — <code>grep -rn "schema/app-state" ppxai/web/
-vscode-extension/src/</code> returns nothing (2026-09-20). The server offers the
+and <strong>neither JS client calls it</strong> — <code>grep -rn "schema/app-state" ppxai/web/ vscode-extension/src/</code> returns nothing (2026-09-20). The server offers the
 schema while both clients keep maintaining it by hand, pinned in lockstep by
 cross-language sentinel tests. It is the command-roster problem exactly, one
 stage further along: the endpoint is built and only the consuming half is

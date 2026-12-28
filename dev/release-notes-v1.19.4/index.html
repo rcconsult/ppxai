@@ -1452,8 +1452,7 @@ stay on a remote host where ppxai is installed.</p>
 <p><strong>The hub needs its own token.</strong> Loopback alone is not enough: any local
   program, and any other OS user, is a loopback peer. The hub keeps a token
   in <code>~/.ppxai/run/hub-token</code> (readable only by you) and requires it on
-  every hub request. <code>ppxai-server</code> prints <code>SSH hub: open
-  http://127.0.0.1:&lt;port&gt;/hub/auth?token=…</code> at startup; opening it sets a
+  every hub request. <code>ppxai-server</code> prints <code>SSH hub: open http://127.0.0.1:&lt;port&gt;/hub/auth?token=…</code> at startup; opening it sets a
   browser cookie (HttpOnly, SameSite=Strict). <code>ppxai-desktop</code> opens that
   URL for you. A script sends the token as <code>X-Ppxai-Hub-Token</code>. Without
   it, the launcher shows "The SSH hub is locked".</p>

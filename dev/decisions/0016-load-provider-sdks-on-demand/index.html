@@ -1558,8 +1558,7 @@ and <code>openai_native</code> use. <code>BaseProvider</code> keeps everything w
 <h3 id="5-clients-see-the-load">5. Clients see the load<a class="headerlink" href="#5-clients-see-the-load" title="Permanent link">&para;</a></h3>
 <p><code>create_provider()</code> emits <code>EventType.STATUS</code> with
 <code>{"kind": "provider_loading", "provider": name}</code> before importing a module
-not yet loaded, and <code>{"kind": "provider_loaded", "provider": name,
-"seconds": …}</code> after. No new event type: all four clients already render
+not yet loaded, and <code>{"kind": "provider_loaded", "provider": name, "seconds": …}</code> after. No new event type: all four clients already render
 STATUS in a chat stream. A switch outside a stream (<code>/provider</code>, the
 model picker) reaches web and VSCode through the command envelope's
 <code>events</code> list; step 4 checks that each client renders it there, and that

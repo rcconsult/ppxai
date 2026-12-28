@@ -1777,8 +1777,7 @@ run continues without the action.</p>
 spawn capability, not to filesystem or other granted tools. A run granted
 <code>--tools read_file</code> reads <strong>silently</strong> — the <code>--tools</code> allowlist <em>is</em> the
 consent. Where those reads may go is a separate question, governed by the
-sandbox seal (§9), which ships <strong>off by default</strong>. So a <code>/task … --tools
-read_file</code> on an unsealed host can read any file the process can reach with
+sandbox seal (§9), which ships <strong>off by default</strong>. So a <code>/task … --tools read_file</code> on an unsealed host can read any file the process can reach with
 no prompt. See <strong>Item 46</strong> in <a href="../debt-inventory/">debt-inventory.md</a>.</p>
 </blockquote>
 <p><strong>Held results (T6) + <code>execution.collect</code> (U4, v1.19.1).</strong> Under the

@@ -1296,8 +1296,7 @@ cycle?</em>:</p>
 <p>Two further categories are <strong>not</strong> part of this work and must not be
 touched:</p>
 <ul>
-<li><strong>28</strong> optional-dependency guards — a <code>try: import yaml / except
-  ImportError</code>. These are correct and deliberate.</li>
+<li><strong>28</strong> optional-dependency guards — a <code>try: import yaml / except ImportError</code>. These are correct and deliberate.</li>
 <li><strong>31</strong> stdlib/third-party imports inside functions (<code>subprocess</code> et
   al.). Deferring a heavy stdlib import is a legitimate startup-cost
   choice, not a cycle evasion.</li>

@@ -1840,8 +1840,7 @@ it to. Kept here because the failure shape — a <em>model</em> blamed for a
 - ✅ Works with ppxai without modification</p>
 <blockquote>
 <p>ℹ️ <strong>Resolved — Item 45, closed 2026-07-22 (<code>edb74500</code>).</strong> Gemini 3.x tool
-round-trips used to fail with <code>400 INVALID_ARGUMENT — Function call is
-missing a thought_signature in functionCall parts</code>: Gemini 3.x requires
+round-trips used to fail with <code>400 INVALID_ARGUMENT — Function call is missing a thought_signature in functionCall parts</code>: Gemini 3.x requires
 each returned <code>functionCall</code> part to carry an opaque <code>thought_signature</code>
 that the client echoes back on the tool-response turn, and ppxai's Gemini
 provider did not preserve it. It does now. Native-tool <code>/task</code> runs on

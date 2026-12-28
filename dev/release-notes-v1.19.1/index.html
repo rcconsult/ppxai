@@ -1729,8 +1729,7 @@ example config, <code>install.sh</code>, <code>scripts/install.ps1</code> and th
 A fresh install lands entirely on the surviving wire.</p>
 <p>Measured 2026-08-31, twice: the Responses wire serves <strong>only</strong>
 <code>perplexity/sonar</code>. Both <code>sonar-pro</code> (the previous default) and
-<code>sonar-reasoning-pro</code> answer <code>400 validation failed: model "..." is not
-supported</code> there, in bare <strong>and</strong> namespaced form. They keep working on the
+<code>sonar-reasoning-pro</code> answer <code>400 validation failed: model "..." is not supported</code> there, in bare <strong>and</strong> namespaced form. They keep working on the
 chat wire until 2026-09-27 and then have nowhere to go.</p>
 <p><code>/doctor</code> carries deprecation rows for all three bare ids, all pointing at
 <code>perplexity/sonar</code> — the lighter model, and the only honest target. Naming a
@@ -2142,8 +2141,7 @@ prompt caching, and structured refusals.</p>
 <h2 id="fixed-auto-returned-500-over-post-commandauto">Fixed — <code>/auto</code> returned 500 over <code>POST /command/auto</code><a class="headerlink" href="#fixed-auto-returned-500-over-post-commandauto" title="Permanent link">&para;</a></h2>
 <p><code>/auto</code> ran its agent loop with a bare <code>asyncio.run()</code>. The server's command
 route is an <code>async def</code> that calls the handler directly from the running
-event loop, so the call raised <code>RuntimeError: asyncio.run() cannot be called
-from a running event loop</code> — web and VSCode got a <strong>500</strong>, not degraded
+event loop, so the call raised <code>RuntimeError: asyncio.run() cannot be called from a running event loop</code> — web and VSCode got a <strong>500</strong>, not degraded
 output. The Rich TUI was unaffected (no loop running), which is why it
 survived this long.</p>
 <p><code>/auto</code> also now reports <strong>"running without checkpoints"</strong> in its result

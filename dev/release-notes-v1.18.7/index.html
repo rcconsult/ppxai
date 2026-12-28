@@ -1633,8 +1633,7 @@ its own readable unit instead of being buried inside a 347-line
 <code>else if</code> ladder.</p>
 <p><strong>Behavior risks pinned in the commit message:</strong></p>
 <ul>
-<li>PDF and Word renderers preserve their <code>view.unmount = () =&gt; {
-  URL.revokeObjectURL(blobUrl); origUnmount(); }</code> override exactly —
+<li>PDF and Word renderers preserve their <code>view.unmount = () =&gt; { URL.revokeObjectURL(blobUrl); origUnmount(); }</code> override exactly —
   the Blob URL cleanup pattern was the single riskiest piece.</li>
 <li>Renderers that use <code>this.state.contextAttachments</code> /
   <code>this.apiClient.getHeaders()</code> (PPTX, Word) are instance methods,
@@ -1803,9 +1802,7 @@ point.</p>
 </li>
 <li>
 <p><strong>LibreOffice-missing graceful fallback.</strong> When LibreOffice isn't
-  on PATH, the route returns JSON <code>{"type": "text_fallback",
-  "kind": "presentation"|"word", "content": "&lt;markdown&gt;", "name",
-  "total", "libreoffice_available": false}</code> so the web client can
+  on PATH, the route returns JSON <code>{"type": "text_fallback", "kind": "presentation"|"word", "content": "&lt;markdown&gt;", "name", "total", "libreoffice_available": false}</code> so the web client can
   render extracted text inline with an install-LibreOffice note.
   PPTX uses the new public helper <code>extract_pptx_slide_text</code> (pulled
   out of <code>ReadPptxSlideTextTool.execute()</code> into a pure path-based
@@ -1830,8 +1827,7 @@ point.</p>
 </li>
 <li>
 <p><strong><code>/files/read</code> xlsx/xls/csv branch.</strong> Office spreadsheets now
-  return <code>{type: "office_spreadsheet", content (base64), mime_type,
-  size}</code> — same shape as the image/pdf branch — so the web client
+  return <code>{type: "office_spreadsheet", content (base64), mime_type, size}</code> — same shape as the image/pdf branch — so the web client
   decodes base64 and feeds it to SheetJS client-side. No server-side
   LibreOffice needed for spreadsheets. PPTX/DOCX 400 message now
   points clients at <code>/files/preview?path=</code> for the conversion path.</p>
@@ -1862,8 +1858,7 @@ point.</p>
     tabs + <code>DataTableViewer</code> per sheet (sortable, filterable,
     paginated).</li>
 <li>presentation (pptx/ppt): server-side PNG slide raster via
-    <code>/files/preview?path=…&amp;slide=N</code>. Slide nav (<code>◀ Slide N / total
-    ▶</code>) + keyboard support (arrows, PageUp/Down, Space). Falls back
+    <code>/files/preview?path=…&amp;slide=N</code>. Slide nav (<code>◀ Slide N / total ▶</code>) + keyboard support (arrows, PageUp/Down, Space). Falls back
     to per-slide text JSON when LibreOffice is missing.</li>
 <li>
 <p>word (docx/doc): server-side PDF blob embedded in <code>&lt;iframe&gt;</code>.
@@ -1871,8 +1866,7 @@ point.</p>
 </li>
 <li>
 <p><strong><code>BaseView._renderToolbar</code> + <code>_wireDownloadButton</code> helpers.</strong>
-  Pre-v1.18.7 every view subclass wrote <code>&lt;div class="rpf-view-toolbar"&gt;
-  …&lt;/div&gt;</code> literally inline, so adding a shared button needed
+  Pre-v1.18.7 every view subclass wrote <code>&lt;div class="rpf-view-toolbar"&gt; …&lt;/div&gt;</code> literally inline, so adding a shared button needed
   surgery in every view. The helper centralises the shape;
   subclasses pass info text + extras, base assembles the toolbar
   with the download button when <code>getPath()</code> is non-null.</p>
@@ -2022,8 +2016,7 @@ record:</p>
 </ul>
 <h2 id="what-did-not-change-in-v1187">What did NOT change in v1.18.7<a class="headerlink" href="#what-did-not-change-in-v1187" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Version strings bumped, but not released.</strong> <code>chore(version):
-  bump to v1.18.7</code> moved <code>pyproject.toml</code>, <code>ppxai/version.py</code>,
+<li><strong>Version strings bumped, but not released.</strong> <code>chore(version): bump to v1.18.7</code> moved <code>pyproject.toml</code>, <code>ppxai/version.py</code>,
   <code>vscode-extension/package.json</code> + lock, <code>README.md</code>, and
   <code>docs/index.md</code> to <code>1.18.7</code> so the SoT files agree. The release
   itself (tag, CI assets, <code>gh release</code>) has <strong>not</strong> run — this

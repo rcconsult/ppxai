@@ -1740,8 +1740,7 @@ the whole chain (<code>ppxai/server/auth.py::_provider_enforces_auth</code>):</p
 <p>When auth is enforced:</p>
 <ul>
 <li>Every request needs a valid <code>Authorization: Bearer &lt;token&gt;</code> header,
-  or it gets <code>401 Unauthorized</code> with <code>WWW-Authenticate: Bearer
-  realm="ppxai"</code>. <strong>A presented bearer is always validated</strong> — even on
+  or it gets <code>401 Unauthorized</code> with <code>WWW-Authenticate: Bearer realm="ppxai"</code>. <strong>A presented bearer is always validated</strong> — even on
   a route that would otherwise be loopback-exempt (see below) — so an
   invalid or expired token on an exempt route still 401s instead of
   being silently ignored.</li>
@@ -1882,8 +1881,7 @@ NetworkPolicy — not a replacement for it.</p>
 <h3 id="what-auth-doesnt-replace">What auth doesn't replace<a class="headerlink" href="#what-auth-doesnt-replace" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>NetworkPolicy / mTLS / firewall rules</strong> are still your floor.
-  Tokens can leak (<code>exec</code> into a pod, <code>cat</code> a mounted secret, <code>env |
-  grep PPXAI</code>). Network controls don't.</li>
+  Tokens can leak (<code>exec</code> into a pod, <code>cat</code> a mounted secret, <code>env | grep PPXAI</code>). Network controls don't.</li>
 <li><strong>Provider-side auth</strong> is unaffected. Your NIM / OpenAI / Perplexity
   API keys are still spent through ppxai; the bearer token only gates
   who's allowed to invoke the proxy.</li>
@@ -1907,18 +1905,15 @@ minimal. It does NOT give you:</p>
 <p>Everything except OAuth/OIDC and per-token rate-limiting is available
 today by adding a <code>file</code> provider to the chain — see below.</p>
 <h3 id="the-token-registry-file-provider-v1tokens-shipped-v1190">The token registry (<code>file</code> provider, <code>/v1/tokens</code>) — shipped v1.19.0<a class="headerlink" href="#the-token-registry-file-provider-v1tokens-shipped-v1190" title="Permanent link">&para;</a></h3>
-<p>Configuring a <code>file</code> provider (<code>{"type": "file", "path":
-"~/.ppxai/tokens.json"}</code>) under <code>server.secrets.providers</code> turns on a
+<p>Configuring a <code>file</code> provider (<code>{"type": "file", "path": "~/.ppxai/tokens.json"}</code>) under <code>server.secrets.providers</code> turns on a
 multi-token registry, managed via three gateway endpoints
 (<code>ppxai/server/routes/tokens_v1.py</code>). <strong>Shipped ≠ sealed:</strong> these
 endpoints work as documented here, but their request/response shapes
 remain under the <code>/v1/agent/*</code> in-development exemption above — don't
 build against them as a frozen contract until that notice is removed.</p>
 <ul>
-<li><code>POST /v1/tokens</code> — mint a token. Body: <code>{"owner": "&lt;principal&gt;",
-  "roles": ["..."], "ttl_s": &lt;optional seconds&gt;}</code>. Returns
-  <code>{"token": "&lt;raw material&gt;", "meta": {token_id, owner, roles,
-  expires_at, revoked, source}}</code>. <strong>The raw <code>token</code> value is returned
+<li><code>POST /v1/tokens</code> — mint a token. Body: <code>{"owner": "&lt;principal&gt;", "roles": ["..."], "ttl_s": &lt;optional seconds&gt;}</code>. Returns
+  <code>{"token": "&lt;raw material&gt;", "meta": {token_id, owner, roles, expires_at, revoked, source}}</code>. <strong>The raw <code>token</code> value is returned
   exactly once</strong> (GitHub-PAT style) — it is never persisted and never
   logged; only a salted SHA-256 hash (<code>sha256:&lt;salt&gt;:&lt;digest&gt;</code>) is
   written to <code>~/.ppxai/tokens.json</code>, one random salt per token, so a
@@ -1985,8 +1980,7 @@ axis.</p>
   VSCode clients (v1.19.0) attach the stored bearer <strong>only to <code>/v1/*</code>
   paths</strong>, never globally: a stale or wrong token would otherwise 401
   the whole desktop UI instead of just the <code>/v1/agent</code> and <code>/v1/tokens</code>
-  calls. Both clients expose the same in-chat <code>/token
-  status|set|mint|clear</code> family (mint uses the loopback bootstrap
+  calls. Both clients expose the same in-chat <code>/token status|set|mint|clear</code> family (mint uses the loopback bootstrap
   exemption above; a 401 from <code>/task</code> points at it). Storage differs
   per client: web keeps the token in <code>localStorage</code> (mint owner
   <code>web-local</code>); VSCode keeps it in <code>SecretStorage</code> (mint owner

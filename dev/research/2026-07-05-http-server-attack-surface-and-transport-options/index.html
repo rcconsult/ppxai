@@ -1474,15 +1474,13 @@ Options A+C already close. Recorded only to close it explicitly.</p>
 </ol>
 <p><strong>Dated note (2026-09-28):</strong> this fix used HTTP middleware, which never sees a
    websocket scope. <code>/ws/terminal</code> — a shell — stayed open to any origin, with or
-   without a token, until v1.19.4's <code>5129540a</code> (<code>fix(server): websocket handshakes
-   get the Host, Origin and auth checks HTTP gets</code>) added a pure-ASGI
+   without a token, until v1.19.4's <code>5129540a</code> (<code>fix(server): websocket handshakes get the Host, Origin and auth checks HTTP gets</code>) added a pure-ASGI
    <code>_WebSocketGuard</code> in <code>ppxai/server/http.py</code> that applies the same checks to the
    websocket handshake.
 2. <strong>Near term (A.2–A.4):</strong> random port + <code>0600</code> port file + per-launch loopback
    token, so the desktop default becomes auth-<em>on</em> and un-discoverable. Consider
    UDS/named-pipe to remove the TCP surface on macOS/Linux.</p>
-<p><strong>Dated note (2026-09-28):</strong> partly built by ADR 0013 — <code>ppxai-server --uds
-   [PATH] --announce</code> (<code>ppxai/server/http.py</code>) binds a Unix domain socket <code>0600</code>
+<p><strong>Dated note (2026-09-28):</strong> partly built by ADR 0013 — <code>ppxai-server --uds [PATH] --announce</code> (<code>ppxai/server/http.py</code>) binds a Unix domain socket <code>0600</code>
    before the first accept and generates a per-launch token, removing the TCP
    surface and the un-authed default on POSIX hosts.
 3. <strong>Structural (Option C):</strong> land the embeddable-runner API (debt <strong>(t)</strong>) so

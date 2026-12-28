@@ -1428,8 +1428,7 @@ list_runs writing <code>~/.ppxai/runs/&lt;run_id&gt;/agent-0/{meta.json}</code>)
 <strong>synchronously</strong> for now, writes meta, returns <code>{run_id, status}</code>),
 <code>GET /v1/agent/runs</code>, <code>GET /v1/agent/runs/&lt;id&gt;</code>. Mirror <code>oneshot.py</code>.
 <strong>Trial:</strong> <code>curl -XPOST …/v1/agent/run -d '{"task":"say hi","tools":[]}'</code>
-→ <code>{run_id}</code>; <code>curl …/v1/agent/runs</code> lists it; <code>cat
-~/.ppxai/runs/&lt;id&gt;/agent-0/meta.json</code>.
+→ <code>{run_id}</code>; <code>curl …/v1/agent/runs</code> lists it; <code>cat ~/.ppxai/runs/&lt;id&gt;/agent-0/meta.json</code>.
 <strong>Tests:</strong> registry round-trip; route 200 + run appears in list.
 <strong>Deliberately NOT yet:</strong> background exec, events, sandbox, budgets.
 (Synchronous means the POST blocks till done — fine for trial; Inc 2
@@ -1518,8 +1517,7 @@ chokepoint as AC-1</strong> — grant check first, then (for a network-capable t
   a tool's real egress host is often chosen at CALL time and unpredictable
   before the call. <code>web_search</code> dispatches to a premium backend with a
   Perplexity→Gemini→DuckDuckGo fallback, so its egress set is
-  <code>{duckduckgo.com, html.duckduckgo.com, api.perplexity.ai,
-  generativelanguage.googleapis.com}</code>; <code>get_weather</code> falls back https→http.
+  <code>{duckduckgo.com, html.duckduckgo.com, api.perplexity.ai, generativelanguage.googleapis.com}</code>; <code>get_weather</code> falls back https→http.
   <code>authorize</code> therefore allows a tool only if <strong>EVERY</strong> URL it could reach
   passes <code>check()</code>. Consequence: allowlisting only DuckDuckGo does NOT permit
   <code>web_search</code> (it could reach Perplexity) — it's denied before the call; and
@@ -1554,8 +1552,7 @@ non-failure terminal state that a future resume could pick up.
   to <code>cancelling</code>; the runner observes it next boundary and stops. 404
   unknown / 409 already-terminal.
 - New terminal statuses: <code>cancelled</code> (owner cancel, resumable) and
-  <code>interrupted</code> (budget hit, resumable), distinct from <code>failed</code>. <code>RunMeta.
-  resumable</code> flag set accordingly (the conditional-resume seam per ADR #5;
+  <code>interrupted</code> (budget hit, resumable), distinct from <code>failed</code>. <code>RunMeta. resumable</code> flag set accordingly (the conditional-resume seam per ADR #5;
   resume <em>logic</em> is the additive follow-up — the flag + checkpoint land here).
 - Budget check is "allow N, stop at N+1": <code>check()</code> runs BEFORE counting the
   iteration, so a budget of N permits exactly N iterations.

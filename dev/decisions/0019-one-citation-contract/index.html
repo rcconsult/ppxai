@@ -1361,8 +1361,7 @@ record, and the engine's own paths (chat, the task runner) never had one.</p>
 </li>
 <li>
 <p><strong>Sources are stored with the message in the transcript.</strong> The final
-   assistant message of a turn carries <code>Message.sources: list[Source] |
-   None</code>. Like <code>Message.attachments</code> (ADR 0006), it is engine-internal
+   assistant message of a turn carries <code>Message.sources: list[Source] | None</code>. Like <code>Message.attachments</code> (ADR 0006), it is engine-internal
    bookkeeping: providers serialize <code>content</code> only, so it is <strong>not sent to
    the model</strong> on later turns. It is written to the session JSON as an
    additive key (older sessions load as <code>None</code>), survives <code>/session load</code>
@@ -1539,9 +1538,7 @@ checking against the byte-identity promise before it ships.</p>
    turn's ledger reaches a tool through a ContextVar
    (<code>install_ledger</code>/<code>current_ledger</code>), installed by
    <code>chat.py::_execute_single_tool</code> before each tool task, the same way
-   search usage is captured. The premium output is <code>Sources (cite as
-   [n]):</code> then <code>[n] title url</code>; DuckDuckGo's is <code>[n] title / URL: ... /
-   snippet</code>. Both number from the ledger (from 1 outside a turn). The task
+   search usage is captured. The premium output is <code>Sources (cite as [n]):</code> then <code>[n] title url</code>; DuckDuckGo's is <code>[n] title / URL: ... / snippet</code>. Both number from the ledger (from 1 outside a turn). The task
    runner passes <code>EngineClient.chat(..., sources=)</code> a ledger seeded from
    the run's stored sources, so a resumed run keeps its numbers, and
    records them on each <code>TOOL_RESULT</code> and <code>STREAM_END</code>.</li>
@@ -1600,8 +1597,7 @@ checking against the byte-identity promise before it ships.</p>
    byte-identity promise. It can run in parallel with steps 2 to 4.
    <strong>Done 2026-11-22, except <code>/v1/oneshot</code>:</strong></p>
 </li>
-<li><code>GeminiProvider._parse_grounding</code> returns <code>{"chunks": [{url, title}],
-     "supports": [{end, chunks}], "queries": [...]}</code> (<code>{}</code> when none), and
+<li><code>GeminiProvider._parse_grounding</code> returns <code>{"chunks": [{url, title}], "supports": [{end, chunks}], "queries": [...]}</code> (<code>{}</code> when none), and
      <code>chat()</code> puts it in <code>STREAM_END</code> metadata as <code>grounding</code> (streaming:
      the last non-empty one, which arrives on the final chunk). The
      appended <code>**Sources:**</code> block, <code>_inject_citations</code> and both

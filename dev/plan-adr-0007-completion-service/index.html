@@ -1477,8 +1477,7 @@ server-mediated clients fetch it from an endpoint at startup.</p>
 catalog at <code>web/app.js:199</code>; six <code>_*_SUBCOMMANDS</code> tables in
 <code>engine/completion.py</code>; and <code>_BUILTIN_SPECIAL_COMMANDS</code> in the same file.</p>
 <blockquote>
-<p><strong>Correction (2026-09-21): it was SIX.</strong> <code>vscode-extension/src/shared/
-commands.ts</code> is a second, independent hand-written roster (31 entries),
+<p><strong>Correction (2026-09-21): it was SIX.</strong> <code>vscode-extension/src/shared/ commands.ts</code> is a second, independent hand-written roster (31 entries),
 not a shared file — see step 3. <strong>ALL SIX ARE NOW GONE:</strong>
 <code>_BUILTIN_SPECIAL_COMMANDS</code> + <code>_CLIENT_GATES</code> (step 1b),
 <code>web/shared/commands.js</code> and the <code>app.js</code> fallback catalog (step 3a),
@@ -1496,16 +1495,16 @@ the count was taken). Five further static tables were NOT
 canonical-only produces false "JS-only" hits (the first draft of this plan
 made exactly that mistake and reported <code>cat</code>, <code>sh</code>, <code>term</code> as JS-only; they
 are registered aliases):</p>
-<div class="language-text highlight"><pre><span></span><code>uv run python - &lt;&lt;'PY'
-import re
-from ppxai.commands.factory import CommandFactory
-infos = list(CommandFactory.iter_completion_specs())
-names = {i.name for i in infos}                      # canonical + aliases
-js = set(re.findall(r"^    '/([a-z-]+)':", open("ppxai/web/shared/commands.js").read(), re.M))
-print("JS-only:", sorted(js - names))
-print("Python-only:", sorted({i.canonical for i in infos if not i.hidden} - js))
-PY
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uv run python - &lt;&lt;'PY'
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>import re
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>from ppxai.commands.factory import CommandFactory
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>infos = list(CommandFactory.iter_completion_specs())
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>names = {i.name for i in infos}                      # canonical + aliases
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>js = set(re.findall(r"^    '/([a-z-]+)':", open("ppxai/web/shared/commands.js").read(), re.M))
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>print("JS-only:", sorted(js - names))
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>print("Python-only:", sorted({i.canonical for i in infos if not i.hidden} - js))
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>PY
+</span></code></pre></div>
 <ul>
 <li>JS-only: <strong><code>token</code></strong> (one command).</li>
 <li>Python-only: <code>attach autoroute copy debug-log doctor keys preview-log reload undo</code></li>
@@ -1615,9 +1614,9 @@ streaming, client-native UX) DO carry a <code>client_action</code>, scoped per c
 — see §Hybrid commands. Legacy intercepts do not.</p>
 <p><strong>Decided 2026-09-20 (owner): an action plus a client set</strong>, not a
 <code>{client: action}</code> mapping:</p>
-<div class="language-text highlight"><pre><span></span><code>client_action="task.controller",
-client_action_clients={"web", "vscode"},
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>client_action="task.controller",
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>client_action_clients={"web", "vscode"},
+</span></code></pre></div>
 <p>It matches how <code>clients</code> gating already works in <code>completion.py</code>, and it is
 the more compact form. What it commits to: every client that takes the
 action takes the SAME named action — web's <code>RunController</code> and VSCode's
@@ -1666,8 +1665,7 @@ surfaced a pre-existing bug rather than introducing one:</p>
 <ul>
 <li>The route logged <code>args_preview</code> from the request BEFORE looking the
   command up, so <code>POST /command/token {"args":"set &lt;bearer&gt;"}</code> wrote the
-  secret to the server debug log — and a typo'd <code>POST /command/tokn
-  {"args":"set &lt;secret&gt;"}</code> leaked the same way via the 404 branch, since
+  secret to the server debug log — and a typo'd <code>POST /command/tokn {"args":"set &lt;secret&gt;"}</code> leaked the same way via the 404 branch, since
   that branch logged the raw args too. Fixed in
   <code>ppxai/server/routes/commands.py::execute_command</code>: both the
   unknown-command and the client-handled branches now log only a fixed,
@@ -1884,8 +1882,7 @@ calls out): <code>server/routes/commands.py::execute_command</code> keys on
 <code>ppxai/commands/handler.py</code> (Rich's dispatch path) both key on the same
 condition. None keyed on <code>client_action</code> presence — no bug found, no fix
 needed.</p>
-<p><code>tests/test_command_roster_endpoint.py::TestClientGating::
-test_hybrid_family_still_dispatches_server_side</code> (written in step 2 to
+<p><code>tests/test_command_roster_endpoint.py::TestClientGating:: test_hybrid_family_still_dispatches_server_side</code> (written in step 2 to
 fail the day this landed) was replaced with tests for the table above.</p>
 <h3 id="3-js-clients-fetch-at-startup-split-into-3a-web-and-3b-vscode-both-done-2026-09-21">3. JS clients fetch at startup — split into 3a (web) and 3b (VSCode) — ✅ BOTH DONE (2026-09-21)<a class="headerlink" href="#3-js-clients-fetch-at-startup-split-into-3a-web-and-3b-vscode-both-done-2026-09-21" title="Permanent link">&para;</a></h3>
 <p><strong>Finding that forced the split (2026-09-21).</strong> The two JS clients do NOT
@@ -1911,13 +1908,13 @@ canonical names AND aliases, and refetches on the
 <p><code>CommandDispatcher.dispatch()</code> became data-driven: resolve the typed
 name through the roster, and if the entry's <code>dispatch === "client"</code> call
 the bundled implementation registered for its <code>client_action</code> —</p>
-<div class="language-text highlight"><pre><span></span><code>CommandDispatcher.CLIENT_ACTIONS = {
-    'token.manage'   -&gt; _handleTokenCommand
-    'task.controller'-&gt; this.tasks.handle   (via _viaController)
-    'run.controller' -&gt; this.runs.handle    (via _viaController)
-    'auto.loop'      -&gt; _dispatchAgent
-}
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>CommandDispatcher.CLIENT_ACTIONS = {
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>    'token.manage'   -&gt; _handleTokenCommand
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>    'task.controller'-&gt; this.tasks.handle   (via _viaController)
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>    'run.controller' -&gt; this.runs.handle    (via _viaController)
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    'auto.loop'      -&gt; _dispatchAgent
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>}
+</span></code></pre></div>
 <p>— else POST to the factory. An action the roster names that web does not
 implement produces a clear error and is <strong>never</strong> forwarded. The
 VSCode-only actions (<code>coding.stream</code>, <code>coding.convert</code>, <code>preview.panel</code>,
@@ -2022,8 +2019,7 @@ silently. <strong>Closed by 3a-sec below</strong> — the pinned set is now empt
 <p>The leak the step-3a finding above recorded, closed with the machinery
 step 3a built. <strong>Pre-existing</strong>, not introduced by 3a: someone had
 mitigated it (prompt form, rotate warning) without closing it.</p>
-<p><strong>The declaration.</strong> <code>CommandSpec.sensitive_subcommands:
-frozenset[str]</code> (default empty), validated at registration — every name
+<p><strong>The declaration.</strong> <code>CommandSpec.sensitive_subcommands: frozenset[str]</code> (default empty), validated at registration — every name
 must be a declared subcommand, or <code>register()</code> raises a <code>ValueError</code>
 naming the command, like the other <code>_validate_spec</code> rules. ADDITIVE:
 <code>subcommands</code> keeps its <code>list[tuple[str, str]]</code> shape. <code>/token</code> declares
@@ -2195,17 +2191,17 @@ it under Node. <code>POST /command/{name}</code> bodies now carry
 <code>client: "vscode"</code>.</p>
 <p><code>chatPanel.ts::handleSlashCommand</code> is three lines (route, catch). The
 twelve-branch intercept chain and the <code>CHAT_SHAPED_TASKS</code> map are gone:</p>
-<div class="language-text highlight"><pre><span></span><code>CLIENT_ACTIONS = {
-    'token.manage'   -&gt; handleTokenCommand
-    'task.controller'-&gt; getTaskController().handle
-    'run.controller' -&gt; getRunController().handle
-    'auto.loop'      -&gt; handleAgentCommand
-    'coding.stream'  -&gt; handleCodingTaskCommand(ctx.name, ctx.args)
-    'coding.convert' -&gt; handleConvertCommand
-    'preview.panel'  -&gt; handlePreviewCommand
-    'help.augment'   -&gt; showHelp
-}
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>CLIENT_ACTIONS = {
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>    'token.manage'   -&gt; handleTokenCommand
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    'task.controller'-&gt; getTaskController().handle
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>    'run.controller' -&gt; getRunController().handle
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>    'auto.loop'      -&gt; handleAgentCommand
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>    'coding.stream'  -&gt; handleCodingTaskCommand(ctx.name, ctx.args)
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>    'coding.convert' -&gt; handleConvertCommand
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>    'preview.panel'  -&gt; handlePreviewCommand
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>    'help.augment'   -&gt; showHelp
+</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>}
+</span></code></pre></div>
 <p><code>coding.stream</code> is ONE action shared by six commands: the implementation
 receives the CANONICAL name the roster resolved and passes it straight
 through as the <code>task_type</code>. <strong><code>CHAT_SHAPED_TASKS</code>' mapping half turned
@@ -2223,8 +2219,7 @@ the backend down; it is now <code>POST /command/help</code> behind the fail-clos
 gate, like every other slash command. Plain chat is unaffected, and the
 refusal names the likely cause.</p>
 <p><strong>The five acknowledged-legacy intercepts stay, as an explicit named
-baseline.</strong> <code>LEGACY_INTERCEPTS = ['tools', 'checkpoint', 'context',
-'ls', 'tree']</code> in <code>commandRouter.ts</code>, consulted AFTER the fail-closed
+baseline.</strong> <code>LEGACY_INTERCEPTS = ['tools', 'checkpoint', 'context', 'ls', 'tree']</code> in <code>commandRouter.ts</code>, consulted AFTER the fail-closed
 gate (so they are not an escape hatch), with a <code>DO NOT ADD TO THIS LIST</code>
 comment. Per the owner's "do not bless debt" they get no
 <code>client_action</code>. <code>tests/test_client_handled_commands_contract.py</code>
@@ -2682,9 +2677,9 @@ already returns PLAIN DATA: one entry per canonical command with
 There is no collaborator left to abstract; a Protocol would only describe
 "an object that can hand me a list of dicts", which is a list of dicts.</p>
 <p>So <code>complete()</code> gained one keyword argument and lost one:</p>
-<div class="language-text highlight"><pre><span></span><code>def complete(buffer, cursor=-1, *, roster, working_dir=None,
-             current_provider=None, tool_names=None, agent_runs=None)
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>def complete(buffer, cursor=-1, *, roster, working_dir=None,
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>             current_provider=None, tool_names=None, agent_runs=None)
+</span></code></pre></div>
 <ul>
 <li><code>roster</code> is <strong>required and keyword-only</strong>, typed
   <code>list[dict[str, Any]] | None</code>: whatever
@@ -2806,9 +2801,7 @@ module under <code>ppxai/engine/</code> imports <code>ppxai.commands</code></str
 function level, held at ZERO, guards-first.</p>
 <p><strong>Mutation-verified, and the result is worth recording</strong> because it
 differs from the other two fences: restoring the deleted module-scope
-import in <code>engine/completion.py</code> <strong>does nothing visible</strong> — <code>pytest
---collect-only</code> still collects all 6,285 tests, <code>import
-ppxai.engine.completion</code> still succeeds in a fresh interpreter, and the
+import in <code>engine/completion.py</code> <strong>does nothing visible</strong> — <code>pytest --collect-only</code> still collects all 6,285 tests, <code>import ppxai.engine.completion</code> still succeeds in a fresh interpreter, and the
 completion suites stay green. Only the new fence fails. (For
 <code>TestConfigDoesNotImportEngine</code> and for the retired leaf guard, the
 module-scope mutation was LOUD: a collection-time <code>ImportError</code>.) A
@@ -2909,8 +2902,7 @@ against the real file: "0 actions found" is an error, never parity.</p>
 <p><strong>Where the real compiled module can be read, it is.</strong> <code>commandRouter.ts</code>
 imports no <code>vscode</code>, so the fence bundles it with the extension's own
 esbuild and reads <code>Object.keys(CLIENT_ACTIONS)</code> and <code>LEGACY_INTERCEPTS</code>
-under Node, then asserts the regex agrees (<code>TestRegexAgreesWithThe
-CompiledModule</code>). Web's modules are plain CommonJS, so they are simply
+under Node, then asserts the regex agrees (<code>TestRegexAgreesWithThe CompiledModule</code>). Web's modules are plain CommonJS, so they are simply
 <code>require</code>d (<code>TestWebRegexAgreesWithTheRealModule</code>). Both cross-checks
 skip without Node; the regex path always runs, so the fence has no
 environment hole. <strong>If the two ever disagree, trust the compiled module
@@ -2939,9 +2931,7 @@ and fix the regex.</strong></p>
   reason, not for symmetry.</strong> <code>ppxai/rich/ui.py</code> CANNOT import
   <code>ppxai.commands</code>: <code>ppxai/commands/__init__.py</code> imports <code>.handler</code>,
   which imports <code>..rich.ui</code>, so a module-scope import there is a
-  genuine circular-import failure (verified: <code>ImportError: cannot
-  import name 'console' from partially initialized module
-  'ppxai.rich.ui'</code>), and the project bans lazy imports and
+  genuine circular-import failure (verified: <code>ImportError: cannot import name 'console' from partially initialized module 'ppxai.rich.ui'</code>), and the project bans lazy imports and
   <code>TYPE_CHECKING</code>. <code>rich/main.py</code> already held <code>CommandFactory</code> and
   already called <code>roster("rich")</code> for completion, so the caller pays
   nothing. No default: a forgotten roster is a <code>TypeError</code> naming the
@@ -2954,8 +2944,7 @@ and fix the regex.</strong></p>
   <strong>Deleted.</strong></p>
 </li>
 <li>
-<p><strong><code>"q"</code>.</strong> <code>ppxai/tui/app.py</code> intercepted <code>cmd in ("quit", "q",
-  "exit")</code> and <code>ppxai/commands/handler.py</code> the literal pair
+<p><strong><code>"q"</code>.</strong> <code>ppxai/tui/app.py</code> intercepted <code>cmd in ("quit", "q", "exit")</code> and <code>ppxai/commands/handler.py</code> the literal pair
   <code>["/quit", "/exit"]</code>. Both literals are now DERIVED:
   <code>CommandFactory.names_for_client_action("app.quit")</code> (new classmethod
   — it asks for the ACTION, which is what the client implements, and
@@ -2984,8 +2973,7 @@ sides.</p>
 <p>Three tuning decisions, each forced by a measurement and each with a
 regression test:</p>
 <ul>
-<li><strong>Value position only.</strong> Without it an entire <code>class
-  ChatViewProvider { … }</code> body read as one literal naming 23 commands,
+<li><strong>Value position only.</strong> Without it an entire <code>class ChatViewProvider { … }</code> body read as one literal naming 23 commands,
   which would have pushed N into uselessness. A <code>{</code>/<code>[</code> counts only when
   it follows one of <code>=(,:[{|&amp;?</code>, so class bodies, function bodies and
   <code>if (…) {</code> are excluded.</li>
@@ -3235,12 +3223,10 @@ move so the migration is verified rather than assumed:</p>
    client-side shims. <code>showHelp</code> now renders
    <code>POST /command/help</code> with <code>client:"vscode"</code> and appends only the
    keyboard-shortcut section. Pinned by
-   <code>tests/test_vscode_step5b2_dispatcher.py::TestHandleSlashCommandShape::
-   test_help_now_actually_calls_the_factory</code>. The finding as it stood:</p>
+   <code>tests/test_vscode_step5b2_dispatcher.py::TestHandleSlashCommandShape:: test_help_now_actually_calls_the_factory</code>. The finding as it stood:</p>
 <p><strong>Known-until-step-3 (confirmed by source reading, 2026-09-20, once
    step 1b made <code>/token</code> a registered spec):</strong> web <code>/help</code> now lists
-   <code>/token</code> <strong>twice</strong> — once from the server catalog (<code>_dispatchToFactory
-   ('help', '')</code>, which includes it since <code>clients={"web","vscode"}</code>) and
+   <code>/token</code> <strong>twice</strong> — once from the server catalog (<code>_dispatchToFactory ('help', '')</code>, which includes it since <code>clients={"web","vscode"}</code>) and
    once from <code>_appendExperimentalHelp()</code> (<code>command-dispatcher.js</code>), which
    still reads it from the JS-side <code>commands.js</code> catalog unconditionally.
    And <code>commands.js</code>'s <code>/token</code> description ("Manage the bearer token
@@ -3289,8 +3275,7 @@ move so the migration is verified rather than assumed:</p>
 <p><strong>Deletions that prove the migration is complete</strong> — if any survives, a
 second roster still exists. <strong>All of them are done as of 2026-09-21</strong>;
 <code>CommandSpec</code> is the only declaration left. <strong>Step 5 fences EVERY row
-below as permanently absent</strong> (<code>tests/test_command_parity_fence.py::
-TestNoSurvivingHandWrittenRoster</code>), so this table is now executable
+below as permanently absent</strong> (<code>tests/test_command_parity_fence.py:: TestNoSurvivingHandWrittenRoster</code>), so this table is now executable
 rather than aspirational — including a GENERIC detector for the roster
 nobody thought to name:</p>
 <table>
@@ -3374,8 +3359,7 @@ declared alias of <code>/quit</code> (<code>aliases=["exit", "q"]</code>,
 <code>ppxai/commands/client_handled.py</code>), so it shows up in Rich's
 completion too. <code>TEXTUAL_LEGACY_QUIT_NAMES</code> was deleted from
 <code>ppxai/tui/app.py</code>; <code>TEXTUAL_LEGACY_QUIT_BASELINE</code> is empty and
-<code>tests/test_command_parity_fence.py::
-TestNoUndeclaredIntercepts::test_the_textual_quit_legacy_extra_is_gone</code>
+<code>tests/test_command_parity_fence.py:: TestNoUndeclaredIntercepts::test_the_textual_quit_legacy_extra_is_gone</code>
 pins it staying that way. Web/VSCode still do not accept <code>/q</code>.</p>
 </blockquote>
 </li>
@@ -3479,10 +3463,8 @@ Cancel first, the destructive row second — and re-dispatches as
 <code>clear --no</code> or <code>clear --yes</code>; dismissing deletes nothing.
 <code>ppxai/commands/agent.py::_checkpoint_clear</code>. Both TUIs now read
 <code>CommandResult.side_effects</code> for the first time (Rich: numbered
-list in <code>ppxai/rendering/rich_renderer.py::
-consume_prompt_side_effects</code>; Textual: <code>QuickPickDialog</code> in
-<code>ppxai/tui/widgets/dialog.py</code> + <code>PPXAIDEApp::
-_consume_prompt_side_effects</code>), which incidentally also unblocked
+list in <code>ppxai/rendering/rich_renderer.py:: consume_prompt_side_effects</code>; Textual: <code>QuickPickDialog</code> in
+<code>ppxai/tui/widgets/dialog.py</code> + <code>PPXAIDEApp:: _consume_prompt_side_effects</code>), which incidentally also unblocked
 <code>/show @x</code> multi-match and <code>/edit &lt;missing&gt;</code>-create, which had been
 dead-ending in both TUIs for the same underlying reason. VSCode's
 <code>/checkpoint</code> now routes through the factory and the legacy
@@ -3596,8 +3578,7 @@ visibility-change pair can't double-fire the notice. Tests:
 11. ~~<strong>Start maintaining schema <code>"version"</code>, or delete the key.</strong>~~ The
     canonical schema's <code>"version"</code> has read <code>"1.0"</code> since the file was
     created (<code>86adf127</code>) and none of the five field-changing commits
-    since bumped it (verified: <code>git log -p --follow
-    ppxai/engine/app_state_schema.json | grep '"version"'</code> returns one
+    since bumped it (verified: <code>git log -p --follow ppxai/engine/app_state_schema.json | grep '"version"'</code> returns one
     hit). <code>schemaGuard.ts</code> deliberately does not treat it as the
     verdict, for exactly this reason — but a field nobody maintains and
     nothing enforces is either dead weight worth removing, or a
@@ -3626,17 +3607,17 @@ visibility-change pair can't double-fire the notice. Tests:
     &gt; context only, because a version check ahead of the field diff would
     &gt; have hidden exactly the failure mode this decision exists to fix
     &gt; (a field change landing with no bump).</p>
-<div class="language-text highlight"><pre><span></span><code>&gt; **Superseded 2026-09-22 (owner):** the mismatch was not left as-is.
-&gt; A dedicated `"ppxai"` channel now lives in
-&gt; `vscode-extension/src/outputChannel.ts`, created once and registered
-&gt; in `context.subscriptions` at activation; SchemaGuard's host `log`
-&gt; routes there and `HttpClient.logToOutputChannel` — added the day
-&gt; before for this one caller — is deleted. The `ppxai HTTP` channel
-&gt; keeps its own tracing. Fenced by
-&gt; `tests/test_vscode_schema_guard_output_channel.py` (name, wiring,
-&gt; disposal, and that the dead method stays gone), each fence
-&gt; mutation-verified.
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>&gt; **Superseded 2026-09-22 (owner):** the mismatch was not left as-is.
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>&gt; A dedicated `"ppxai"` channel now lives in
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>&gt; `vscode-extension/src/outputChannel.ts`, created once and registered
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>&gt; in `context.subscriptions` at activation; SchemaGuard's host `log`
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>&gt; routes there and `HttpClient.logToOutputChannel` — added the day
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>&gt; before for this one caller — is deleted. The `ppxai HTTP` channel
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>&gt; keeps its own tracing. Fenced by
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>&gt; `tests/test_vscode_schema_guard_output_channel.py` (name, wiring,
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>&gt; disposal, and that the dead method stays gone), each fence
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>&gt; mutation-verified.
+</span></code></pre></div>
 </blockquote>
 <h2 id="step-5-follow-ups-2026-09-21-owner-decisions">Step 5 follow-ups (2026-09-21, owner decisions)<a class="headerlink" href="#step-5-follow-ups-2026-09-21-owner-decisions" title="Permanent link">&para;</a></h2>
 <p>Landed on <code>bugfix/v1.19.3</code>, uncommitted at the time of writing. Seven
@@ -3714,8 +3695,7 @@ is gone; both TUIs consume <code>side_effects</code> now (the fact above that
   only checked the DATA path; VSCode's TYPE path
   (<code>interface AppStateFields</code>) was a real hand-written mirror and had
   drifted (22 schema fields vs 20 typed — <code>lastMessageRole</code>,
-  <code>modelSupportsVision</code> missing). <code>vscode-extension/scripts/
-  sync-schema.js</code> now also emits <code>src/appState.generated.ts</code>
+  <code>modelSupportsVision</code> missing). <code>vscode-extension/scripts/ sync-schema.js</code> now also emits <code>src/appState.generated.ts</code>
   (tracked, byte-stable, <code>tests/test_app_state_generated_types.py</code>);
   the hand-written interface is deleted. Separately,
   <code>vscode-extension/src/schemaGuard.ts</code> fetches <code>GET /schema/app-state</code>
@@ -3756,9 +3736,9 @@ no <code>command === '…'</code> left, and the five acknowledged-legacy interce
 live in the named <code>LEGACY_INTERCEPTS</code> table in
 <code>vscode-extension/src/commandRouter.ts</code>).</p>
 </blockquote>
-<div class="language-text highlight"><pre><span></span><code>grep -nE "if \(cmd === '/[a-z-]+'" ppxai/web/shared/command-dispatcher.js
-grep -nE "(^|[^a-zA-Z])command === '[a-z-]+'" vscode-extension/src/chatPanel.ts | grep -v subcommand
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>grep -nE "if \(cmd === '/[a-z-]+'" ppxai/web/shared/command-dispatcher.js
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>grep -nE "(^|[^a-zA-Z])command === '[a-z-]+'" vscode-extension/src/chatPanel.ts | grep -v subcommand
+</span></code></pre></div>
 <p>(The <code>grep -v subcommand</code> matters: without it <code>subcommand === 'clear'</code>
 inflates VSCode's count to 16 — a mistake made and caught while writing this.)</p>
 <p>The VSCode block documents its own intercepts, and they are five kinds:</p>
@@ -3810,8 +3790,7 @@ legacy VSCode intercepts, and it may only shrink — the same discipline as
 <p><strong>The baseline now EXISTS, in code (step 3b, 2026-09-21).</strong>
 <code>LEGACY_INTERCEPTS</code> in <code>vscode-extension/src/commandRouter.ts</code>, with
 <code>LEGACY_HANDLERS</code> beside it, consulted only after the fail-closed
-gate. <code>tests/test_client_handled_commands_contract.py::
-TestVscodeRosterDrivenDispatchOrder</code> pins it at exactly
+gate. <code>tests/test_client_handled_commands_contract.py:: TestVscodeRosterDrivenDispatchOrder</code> pins it at exactly
 <code>{tools, checkpoint, context, ls, tree}</code>, pins that no command with a
 declared <code>client_action</code> appears in it, and pins that no legacy name
 leaked into <code>CLIENT_ACTIONS</code>. Step 5 inherits that list rather than

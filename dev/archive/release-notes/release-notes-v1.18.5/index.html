@@ -1272,8 +1272,7 @@ mode (1355 cmds), 66% on Unix bash hook (4338 cmds). Adding a new
 wrapper that fits one of the two patterns requires <strong>zero ppxai
 code changes</strong> — write the JSON config entry, drop the prompt
 hint markdown file, restart ppxai.</p>
-<p><strong>Theme 2 — Preview backend observability + universal <code>/preview
---serve</code> behavior.</strong> v1.17.1 wired the <code>--serve</code> flag through
+<p><strong>Theme 2 — Preview backend observability + universal <code>/preview --serve</code> behavior.</strong> v1.17.1 wired the <code>--serve</code> flag through
 <code>commands/display.py::handle_preview</code> and the web client's
 side-effects dispatcher, but the TUI side was never finished:
 Rich and Textual renderers ignored <code>result.metadata["mode"]</code> and
@@ -1425,8 +1424,7 @@ these notes provide the connective narrative.</p>
    filesystem; multiple consumers read with their preferred
    transport. Event-bus-equipped clients (Textual / Web / VSCode
    SSE) become caching layers ON TOP of the filesystem; bus-free
-   clients (Rich TUI direct read, ppxai-sre k8s pods, <code>kubectl
-   exec</code>) read the same files. Status: Proposed; retroactive
+   clients (Rich TUI direct read, ppxai-sre k8s pods, <code>kubectl exec</code>) read the same files. Status: Proposed; retroactive
    migration plan documented. Companion: caveat C5 ("agent-served
    services routing") filed in
    <code>ppxai-sre-repo/docs/PPXAI-INTEGRATION-V1.19.md</code> (commit
@@ -1490,8 +1488,7 @@ Stage 2 scope. v1.18.5 does NOT change the v1 wire shape.</p>
 <li><strong>For ppxai users:</strong> drop-in upgrade. Default behavior changes
   only when rtk is on PATH (then commands auto-wrap) or when a
   <code>/preview --serve</code> is invoked from a TUI (then the backend
-  actually spawns). Both are opt-out via <code>tools.shell.use_rtk:
-  never</code> or by not using <code>--serve</code> respectively.</li>
+  actually spawns). Both are opt-out via <code>tools.shell.use_rtk: never</code> or by not using <code>--serve</code> respectively.</li>
 <li><strong>For ppxai-sre / external <code>/v1/oneshot</code> consumers:</strong> no changes
   required. v1 surface preserved byte-identical.</li>
 <li><strong>For users with custom <code>tools.shell.use_rtk</code> / <code>use_rtk_prompt_hint</code>

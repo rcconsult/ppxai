@@ -1819,8 +1819,7 @@ choice, its own tool budget. Two ways to model this:</p>
 </ul>
 <h3 id="stage-3-v119x-sub-agent-tool">Stage 3 (v1.19.x) — Sub-agent tool<a class="headerlink" href="#stage-3-v119x-sub-agent-tool" title="Permanent link">&para;</a></h3>
 <ul>
-<li>New built-in tool <code>spawn_subagent(task, scope_files?, budget?,
-  return_mode: "summary" | "run_id")</code>.</li>
+<li>New built-in tool <code>spawn_subagent(task, scope_files?, budget?, return_mode: "summary" | "run_id")</code>.</li>
 <li>Engine-side: creates a child <code>EngineClient</code> (Decision D1) and a
   child run in the registry with <code>parent_run_id = current_run_id</code>.</li>
 <li><code>return_mode="summary"</code> (default) blocks the parent tool call
@@ -2030,8 +2029,7 @@ precede, or belong to a different session than the one that reads it).
 A run <code>artifact_id</code> is meaningless outside its <code>run_id</code> namespace.</p>
 </blockquote>
 <h3 id="6-run-workspace-triplet-files-for-co-located-readers-registry-api-for-remote">6. Run workspace — Triplet files for co-located readers, registry API for remote<a class="headerlink" href="#6-run-workspace-triplet-files-for-co-located-readers-registry-api-for-remote" title="Permanent link">&para;</a></h3>
-<p><code>~/.ppxai/runs/&lt;run_id&gt;/agent-&lt;n&gt;/{meta.json, state.json, events.jsonl,
-transcript.md, artifacts/}</code> — the <strong>ADR 0005 Inspection Triplet path</strong>
+<p><code>~/.ppxai/runs/&lt;run_id&gt;/agent-&lt;n&gt;/{meta.json, state.json, events.jsonl, transcript.md, artifacts/}</code> — the <strong>ADR 0005 Inspection Triplet path</strong>
 (canonical; <code>agent-&lt;n&gt;</code> scopes the per-agent slot, <code>&lt;n&gt;=0</code> for a top-level
 run, incrementing for sub-agents) — is <strong>both</strong> the storage layout <strong>and</strong>
 a first-class inspection contract for co-located / PVC-shared readers (per
@@ -2246,8 +2244,7 @@ is authoritative for the actual wire contract.</p>
 <ul>
 <li><code>AGENT_RESULT_READY</code> — <code>{run_id, status, body_ref, artifact_refs[]}</code> —
   emitted on <code>COMPLETED_PENDING_ACK</code>.</li>
-<li><code>AGENT_WAITING</code> — <code>{run_id, wait_kind: "consent"|"input", prompt,
-  resume_token, ttl_s}</code>. Mid-run gates only — end-of-run uses
+<li><code>AGENT_WAITING</code> — <code>{run_id, wait_kind: "consent"|"input", prompt, resume_token, ttl_s}</code>. Mid-run gates only — end-of-run uses
   <code>AGENT_RESULT_READY</code> + <code>/ack</code>, never a <code>WAITING</code> variant (§8).</li>
 <li><code>NETWORK_POLICY_DENIED</code> / <code>NETWORK_POLICY_ALLOWED</code> — <strong>MVP ship-gate,
   not Phase 5.</strong> The read-only research MVP's egress allowlist (§3 tier-c,
@@ -2455,8 +2452,7 @@ with isolation moved to the <strong>tool-execution</strong> boundary
    un-allowlistable under the MVP (http fallback). This was load-bearing:
    without it, the audit event named the wrong host and a confused-deputy
    exfil path stayed open.
-   <strong>No shell in /task (security review fix, 2026-06-16):</strong> <code>execute_shell_
-   command</code> runs arbitrary commands whose egress the allowlist cannot inspect
+   <strong>No shell in /task (security review fix, 2026-06-16):</strong> <code>execute_shell_ command</code> runs arbitrary commands whose egress the allowlist cannot inspect
    (a <code>curl</code>/<code>pip</code> would bypass the chokepoint with no <code>network_policy_denied</code>
    event), so it cannot satisfy AC-2 — only tier-d OS isolation can, which is
    deferred. The <code>/v1/agent/task</code> route rejects a grant containing a shell
@@ -2559,8 +2555,7 @@ with isolation moved to the <strong>tool-execution</strong> boundary
     Require-Approval) must fire <strong>before</strong> ppxai's consent dialog —
     otherwise the user sees a dialog for tier-1 read-only verbs that
     should auto-approve. Two options proposed by the consumer: (a)
-    <code>ToolEngineProtocol.pre_execute(tool_name, args) → AllowReason
-    | DenyReason | DefaultConsent</code>, or (b) consent contract documents
+    <code>ToolEngineProtocol.pre_execute(tool_name, args) → AllowReason | DenyReason | DefaultConsent</code>, or (b) consent contract documents
     a "headless mode" where decisions come from a registered policy
     callable. <strong>Recommended position:</strong> option (b), defer to
     v1.20.x. Keeps the consent contract as the single boundary and
@@ -2578,81 +2573,81 @@ with isolation moved to the <strong>tool-execution</strong> boundary
     as part of its run spec; ppxai's runtime (or k8s session-manager
     in production) reverse-proxies external traffic to those
     bindings.</p>
-<div class="language-text highlight"><pre><span></span><code>**Recommended position:** v1.19.x Phase 1 extends
-`POST /v1/agent/run`'s request body with an optional `services`
-object mapping name → `{port, path, auth}`; the response carries
-a `services` map of name → externally-reachable URL of the form
-`…/v1/agent/runs/&lt;id&gt;/services/&lt;name&gt;/`. ROADMAP Phase 1 row
-amended. When `services` is omitted or empty, ppxai's runtime
-skips reverse-proxy registration (the CronJob case, where the
-agent doesn't stay up to receive inbound traffic). The bound
-service's logs / state are exposed via the **Inspection
-Triplet pattern** (per [ADR 0005](0005-inspection-triplet.md))
-at `runs/&lt;run_id&gt;/agent-&lt;n&gt;/services/&lt;name&gt;/{state.json, events.jsonl}`
-— the C5 ask doesn't need to invent an inspection surface.
-
-Five sub-question resolutions pinned by peer outlook-monitor
-Phase-4 fit-test (sharpened in peer commit `b3ba0f6`):
-
-- **C5.1 — Auth surface scope.** Narrow v1.19.x to
-  `bearer | none`. The proposed `session` auth (cookie domain,
-  CSRF, SameSite, Secure all unspecified) is deferred to v1.20.x
-  alongside the OIDC work that's already deferred. One protocol
-  fully specified beats three half-specified.
-- **C5.2 — Bearer auth source.** `auth: "bearer"` does NOT
-  mandate the `/v1/tokens` source. Per-service field
-  `token_source: "v1-tokens"` (default) or
-  `token_source: "header:X-Custom-Token"` for per-deployment
-  static-secret models. outlook-monitor uses the latter
-  (`OUTLOOK_ADMIN_TOKEN` env var rotated via secret update); the
-  Phase 7 `/v1/tokens` registry is the default but not the
-  only validator.
-- **C5.3 — Inbound network policy shape.** Symmetric primitive
-  on the same allowlist as Phase 5's outbound. In `meta.json`:
-
-  ```yaml
-  network:
-    allow_outbound: [...]   # egress allowlist — MVP ship-gate (§3 tier-c / open-decision 8)
-    allow_inbound:          # C5
-      services/dashboard: {sources: [token-role:oncall], paths: [/]}
-      services/api: {sources: [token-role:slackbot], paths: [/v1/]}
-  ```
-
-  Committed in v1.19.x to avoid a v1.20.x retrofit.
-- **C5.4 — Lifecycle: restart policy + drain.** Adopt k8s
-  vocabulary: `restart_policy: "Always" | "OnFailure" | "Never"`
-  per service. Clean-exit drain via explicit
-  `POST /v1/agent/runs/&lt;id&gt;/terminate` that marks the run as
-  terminating before the next `AGENT_SERVICE_DOWN` fires (so
-  ppxai's restart loop doesn't re-spawn an agent that intends to
-  exit, e.g. outlook-monitor's `/admin/drain`). Pinned: explicit
-  terminate API, not exit-code conventions.
-- **C5.5 — Reverse-proxy path semantics.** ppxai injects
-  `X-Forwarded-Prefix` and the agent renders relative URLs
-  assuming that prefix. Standard ASGI/WSGI middleware handles it
-  on the agent side without code changes; avoids the
-  double-prefix / broken-relative-URL trap.
-
-Plus two clarifications folded directly into the wire shape:
-
-- **Multi-name-same-port.** Routing key is `(port, path)`, not
-  `port` alone. Outlook-monitor binds `/metrics` and `/healthz`
-  on port 9090; the `services` map allows multiple name entries
-  on the same port.
-- **CronJob compatibility.** `services` is optional and
-  explicitly empty for CronJob runs; ppxai's runtime skips
-  reverse-proxy registration when omitted.
-
-**Companion event type — `EventType.AGENT_SERVICE_DOWN`.**
-Symmetric with the existing `EventType.AGENT_ZOMBIE` (v1.18.0).
-Emitted by ppxai's runtime when a bound service exits or stops
-responding to liveness probes; consumers' restart policy
-(managed by ppxai per `C5.4` vs. agent-internal supervision)
-decides what happens next. Payload shape:
-`{run_id, service_name, port, reason: "exited" | "unresponsive", exit_code?}`.
-Doc-only addition to ADR 0003 until Phase 1 implementation ships;
-extends the v1.18.0 event-type list at line 9 (kept in sync there).
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>**Recommended position:** v1.19.x Phase 1 extends
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>`POST /v1/agent/run`'s request body with an optional `services`
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>object mapping name → `{port, path, auth}`; the response carries
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>a `services` map of name → externally-reachable URL of the form
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>`…/v1/agent/runs/&lt;id&gt;/services/&lt;name&gt;/`. ROADMAP Phase 1 row
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>amended. When `services` is omitted or empty, ppxai's runtime
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>skips reverse-proxy registration (the CronJob case, where the
+</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>agent doesn't stay up to receive inbound traffic). The bound
+</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>service's logs / state are exposed via the **Inspection
+</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a>Triplet pattern** (per [ADR 0005](0005-inspection-triplet.md))
+</span><span id="__span-9-11"><a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a>at `runs/&lt;run_id&gt;/agent-&lt;n&gt;/services/&lt;name&gt;/{state.json, events.jsonl}`
+</span><span id="__span-9-12"><a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a>— the C5 ask doesn't need to invent an inspection surface.
+</span><span id="__span-9-13"><a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a>
+</span><span id="__span-9-14"><a id="__codelineno-9-14" name="__codelineno-9-14" href="#__codelineno-9-14"></a>Five sub-question resolutions pinned by peer outlook-monitor
+</span><span id="__span-9-15"><a id="__codelineno-9-15" name="__codelineno-9-15" href="#__codelineno-9-15"></a>Phase-4 fit-test (sharpened in peer commit `b3ba0f6`):
+</span><span id="__span-9-16"><a id="__codelineno-9-16" name="__codelineno-9-16" href="#__codelineno-9-16"></a>
+</span><span id="__span-9-17"><a id="__codelineno-9-17" name="__codelineno-9-17" href="#__codelineno-9-17"></a>- **C5.1 — Auth surface scope.** Narrow v1.19.x to
+</span><span id="__span-9-18"><a id="__codelineno-9-18" name="__codelineno-9-18" href="#__codelineno-9-18"></a>  `bearer | none`. The proposed `session` auth (cookie domain,
+</span><span id="__span-9-19"><a id="__codelineno-9-19" name="__codelineno-9-19" href="#__codelineno-9-19"></a>  CSRF, SameSite, Secure all unspecified) is deferred to v1.20.x
+</span><span id="__span-9-20"><a id="__codelineno-9-20" name="__codelineno-9-20" href="#__codelineno-9-20"></a>  alongside the OIDC work that's already deferred. One protocol
+</span><span id="__span-9-21"><a id="__codelineno-9-21" name="__codelineno-9-21" href="#__codelineno-9-21"></a>  fully specified beats three half-specified.
+</span><span id="__span-9-22"><a id="__codelineno-9-22" name="__codelineno-9-22" href="#__codelineno-9-22"></a>- **C5.2 — Bearer auth source.** `auth: "bearer"` does NOT
+</span><span id="__span-9-23"><a id="__codelineno-9-23" name="__codelineno-9-23" href="#__codelineno-9-23"></a>  mandate the `/v1/tokens` source. Per-service field
+</span><span id="__span-9-24"><a id="__codelineno-9-24" name="__codelineno-9-24" href="#__codelineno-9-24"></a>  `token_source: "v1-tokens"` (default) or
+</span><span id="__span-9-25"><a id="__codelineno-9-25" name="__codelineno-9-25" href="#__codelineno-9-25"></a>  `token_source: "header:X-Custom-Token"` for per-deployment
+</span><span id="__span-9-26"><a id="__codelineno-9-26" name="__codelineno-9-26" href="#__codelineno-9-26"></a>  static-secret models. outlook-monitor uses the latter
+</span><span id="__span-9-27"><a id="__codelineno-9-27" name="__codelineno-9-27" href="#__codelineno-9-27"></a>  (`OUTLOOK_ADMIN_TOKEN` env var rotated via secret update); the
+</span><span id="__span-9-28"><a id="__codelineno-9-28" name="__codelineno-9-28" href="#__codelineno-9-28"></a>  Phase 7 `/v1/tokens` registry is the default but not the
+</span><span id="__span-9-29"><a id="__codelineno-9-29" name="__codelineno-9-29" href="#__codelineno-9-29"></a>  only validator.
+</span><span id="__span-9-30"><a id="__codelineno-9-30" name="__codelineno-9-30" href="#__codelineno-9-30"></a>- **C5.3 — Inbound network policy shape.** Symmetric primitive
+</span><span id="__span-9-31"><a id="__codelineno-9-31" name="__codelineno-9-31" href="#__codelineno-9-31"></a>  on the same allowlist as Phase 5's outbound. In `meta.json`:
+</span><span id="__span-9-32"><a id="__codelineno-9-32" name="__codelineno-9-32" href="#__codelineno-9-32"></a>
+</span><span id="__span-9-33"><a id="__codelineno-9-33" name="__codelineno-9-33" href="#__codelineno-9-33"></a>  ```yaml
+</span><span id="__span-9-34"><a id="__codelineno-9-34" name="__codelineno-9-34" href="#__codelineno-9-34"></a>  network:
+</span><span id="__span-9-35"><a id="__codelineno-9-35" name="__codelineno-9-35" href="#__codelineno-9-35"></a>    allow_outbound: [...]   # egress allowlist — MVP ship-gate (§3 tier-c / open-decision 8)
+</span><span id="__span-9-36"><a id="__codelineno-9-36" name="__codelineno-9-36" href="#__codelineno-9-36"></a>    allow_inbound:          # C5
+</span><span id="__span-9-37"><a id="__codelineno-9-37" name="__codelineno-9-37" href="#__codelineno-9-37"></a>      services/dashboard: {sources: [token-role:oncall], paths: [/]}
+</span><span id="__span-9-38"><a id="__codelineno-9-38" name="__codelineno-9-38" href="#__codelineno-9-38"></a>      services/api: {sources: [token-role:slackbot], paths: [/v1/]}
+</span><span id="__span-9-39"><a id="__codelineno-9-39" name="__codelineno-9-39" href="#__codelineno-9-39"></a>  ```
+</span><span id="__span-9-40"><a id="__codelineno-9-40" name="__codelineno-9-40" href="#__codelineno-9-40"></a>
+</span><span id="__span-9-41"><a id="__codelineno-9-41" name="__codelineno-9-41" href="#__codelineno-9-41"></a>  Committed in v1.19.x to avoid a v1.20.x retrofit.
+</span><span id="__span-9-42"><a id="__codelineno-9-42" name="__codelineno-9-42" href="#__codelineno-9-42"></a>- **C5.4 — Lifecycle: restart policy + drain.** Adopt k8s
+</span><span id="__span-9-43"><a id="__codelineno-9-43" name="__codelineno-9-43" href="#__codelineno-9-43"></a>  vocabulary: `restart_policy: "Always" | "OnFailure" | "Never"`
+</span><span id="__span-9-44"><a id="__codelineno-9-44" name="__codelineno-9-44" href="#__codelineno-9-44"></a>  per service. Clean-exit drain via explicit
+</span><span id="__span-9-45"><a id="__codelineno-9-45" name="__codelineno-9-45" href="#__codelineno-9-45"></a>  `POST /v1/agent/runs/&lt;id&gt;/terminate` that marks the run as
+</span><span id="__span-9-46"><a id="__codelineno-9-46" name="__codelineno-9-46" href="#__codelineno-9-46"></a>  terminating before the next `AGENT_SERVICE_DOWN` fires (so
+</span><span id="__span-9-47"><a id="__codelineno-9-47" name="__codelineno-9-47" href="#__codelineno-9-47"></a>  ppxai's restart loop doesn't re-spawn an agent that intends to
+</span><span id="__span-9-48"><a id="__codelineno-9-48" name="__codelineno-9-48" href="#__codelineno-9-48"></a>  exit, e.g. outlook-monitor's `/admin/drain`). Pinned: explicit
+</span><span id="__span-9-49"><a id="__codelineno-9-49" name="__codelineno-9-49" href="#__codelineno-9-49"></a>  terminate API, not exit-code conventions.
+</span><span id="__span-9-50"><a id="__codelineno-9-50" name="__codelineno-9-50" href="#__codelineno-9-50"></a>- **C5.5 — Reverse-proxy path semantics.** ppxai injects
+</span><span id="__span-9-51"><a id="__codelineno-9-51" name="__codelineno-9-51" href="#__codelineno-9-51"></a>  `X-Forwarded-Prefix` and the agent renders relative URLs
+</span><span id="__span-9-52"><a id="__codelineno-9-52" name="__codelineno-9-52" href="#__codelineno-9-52"></a>  assuming that prefix. Standard ASGI/WSGI middleware handles it
+</span><span id="__span-9-53"><a id="__codelineno-9-53" name="__codelineno-9-53" href="#__codelineno-9-53"></a>  on the agent side without code changes; avoids the
+</span><span id="__span-9-54"><a id="__codelineno-9-54" name="__codelineno-9-54" href="#__codelineno-9-54"></a>  double-prefix / broken-relative-URL trap.
+</span><span id="__span-9-55"><a id="__codelineno-9-55" name="__codelineno-9-55" href="#__codelineno-9-55"></a>
+</span><span id="__span-9-56"><a id="__codelineno-9-56" name="__codelineno-9-56" href="#__codelineno-9-56"></a>Plus two clarifications folded directly into the wire shape:
+</span><span id="__span-9-57"><a id="__codelineno-9-57" name="__codelineno-9-57" href="#__codelineno-9-57"></a>
+</span><span id="__span-9-58"><a id="__codelineno-9-58" name="__codelineno-9-58" href="#__codelineno-9-58"></a>- **Multi-name-same-port.** Routing key is `(port, path)`, not
+</span><span id="__span-9-59"><a id="__codelineno-9-59" name="__codelineno-9-59" href="#__codelineno-9-59"></a>  `port` alone. Outlook-monitor binds `/metrics` and `/healthz`
+</span><span id="__span-9-60"><a id="__codelineno-9-60" name="__codelineno-9-60" href="#__codelineno-9-60"></a>  on port 9090; the `services` map allows multiple name entries
+</span><span id="__span-9-61"><a id="__codelineno-9-61" name="__codelineno-9-61" href="#__codelineno-9-61"></a>  on the same port.
+</span><span id="__span-9-62"><a id="__codelineno-9-62" name="__codelineno-9-62" href="#__codelineno-9-62"></a>- **CronJob compatibility.** `services` is optional and
+</span><span id="__span-9-63"><a id="__codelineno-9-63" name="__codelineno-9-63" href="#__codelineno-9-63"></a>  explicitly empty for CronJob runs; ppxai's runtime skips
+</span><span id="__span-9-64"><a id="__codelineno-9-64" name="__codelineno-9-64" href="#__codelineno-9-64"></a>  reverse-proxy registration when omitted.
+</span><span id="__span-9-65"><a id="__codelineno-9-65" name="__codelineno-9-65" href="#__codelineno-9-65"></a>
+</span><span id="__span-9-66"><a id="__codelineno-9-66" name="__codelineno-9-66" href="#__codelineno-9-66"></a>**Companion event type — `EventType.AGENT_SERVICE_DOWN`.**
+</span><span id="__span-9-67"><a id="__codelineno-9-67" name="__codelineno-9-67" href="#__codelineno-9-67"></a>Symmetric with the existing `EventType.AGENT_ZOMBIE` (v1.18.0).
+</span><span id="__span-9-68"><a id="__codelineno-9-68" name="__codelineno-9-68" href="#__codelineno-9-68"></a>Emitted by ppxai's runtime when a bound service exits or stops
+</span><span id="__span-9-69"><a id="__codelineno-9-69" name="__codelineno-9-69" href="#__codelineno-9-69"></a>responding to liveness probes; consumers' restart policy
+</span><span id="__span-9-70"><a id="__codelineno-9-70" name="__codelineno-9-70" href="#__codelineno-9-70"></a>(managed by ppxai per `C5.4` vs. agent-internal supervision)
+</span><span id="__span-9-71"><a id="__codelineno-9-71" name="__codelineno-9-71" href="#__codelineno-9-71"></a>decides what happens next. Payload shape:
+</span><span id="__span-9-72"><a id="__codelineno-9-72" name="__codelineno-9-72" href="#__codelineno-9-72"></a>`{run_id, service_name, port, reason: "exited" | "unresponsive", exit_code?}`.
+</span><span id="__span-9-73"><a id="__codelineno-9-73" name="__codelineno-9-73" href="#__codelineno-9-73"></a>Doc-only addition to ADR 0003 until Phase 1 implementation ships;
+</span><span id="__span-9-74"><a id="__codelineno-9-74" name="__codelineno-9-74" href="#__codelineno-9-74"></a>extends the v1.18.0 event-type list at line 9 (kept in sync there).
+</span></code></pre></div>
 <h2 id="consequences">Consequences<a class="headerlink" href="#consequences" title="Permanent link">&para;</a></h2>
 <p>If accepted (post-Stage-1 instrumentation):</p>
 <ul>

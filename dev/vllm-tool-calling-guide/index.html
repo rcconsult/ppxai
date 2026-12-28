@@ -2243,8 +2243,8 @@ under "Recommended Configuration" below.)</p>
             required = "required" if param in tool['parameters'].get('required', []) else "optional"
             prompt += f"- <code>{param}</code> ({required}): {info.get('description', '')}\n"
         prompt += "\n"</p>
-<div class="language-text highlight"><pre><span></span><code>prompt += """## Rules:
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>prompt += """## Rules:
+</span></code></pre></div>
 <ol>
 <li>Output ONLY the JSON block when calling a tool</li>
 <li>After receiving results, continue or respond to user</li>
@@ -2255,74 +2255,7 @@ under "Recommended Configuration" below.)</p>
 </li>
 </ol>
 <h3 id="step-3-parse-tool-calls-from-response">Step 3: Parse Tool Calls from Response<a class="headerlink" href="#step-3-parse-tool-calls-from-response" title="Permanent link">&para;</a></h3>
-<p><code>python
-import json
-import re
-
-def parse_tool_call(text, tools):
-    """Parse tool call from model response."""
-    tool_names = {t['name'] for t in tools}
-
-    # Strategy 1: Entire response is JSON
-    text_stripped = text.strip()
-    if text_stripped.startswith('{') and text_stripped.endswith('}'):
-        try:
-            data = json.loads(text_stripped)
-            if data.get('tool') in tool_names:
-                return normalize_tool_call(data)
-        except json.JSONDecodeError:
-            pass
-
-    # Strategy 2: JSON in code blocks
-    pattern = r'</code>(?:json)?\s<em>({[\s\S]</em>?})\s*<code>'
-    for match in re.findall(pattern, text):
-        try:
-            data = json.loads(match)
-            if data.get('tool') in tool_names:
-                return normalize_tool_call(data)
-        except json.JSONDecodeError:
-            pass
-
-    # Strategy 3: Find {"tool" pattern
-    start = text.find('{"tool"')
-    if start != -1:
-        depth = 0
-        for i, char in enumerate(text[start:]):
-            if char == '{': depth += 1
-            elif char == '}': depth -= 1
-            if depth == 0:
-                try:
-                    data = json.loads(text[start:start+i+1])
-                    if data.get('tool') in tool_names:
-                        return normalize_tool_call(data)
-                except json.JSONDecodeError:
-                    pass
-                break
-
-    return None
-
-def normalize_tool_call(data):
-    """Unwrap nested structures and normalize parameters."""
-    tool = data.get('tool') or data.get('name')
-    args = data.get('arguments', {})
-
-    # Unwrap GPT-OSS nested structure
-    if isinstance(args, dict) and 'tool' in args and 'arguments' in args:
-        args = args['arguments']
-
-    # Normalize parameter names
-    aliases = {
-        'filepath': ['file_path', 'filePath', 'file', 'path'],
-        'command': ['cmd', 'shell_command'],
-        'query': ['search_query', 'query_text'],
-    }
-    for canonical, alias_list in aliases.items():
-        for alias in alias_list:
-            if alias in args and canonical not in args:
-                args[canonical] = args.pop(alias)
-                break
-
-    return {'tool': tool, 'arguments': args}</code></p>
+<p><code>python import json import re  def parse_tool_call(text, tools): """Parse tool call from model response.""" tool_names = {t['name'] for t in tools}  # Strategy 1: Entire response is JSON text_stripped = text.strip() if text_stripped.startswith('{') and text_stripped.endswith('}'): try: data = json.loads(text_stripped) if data.get('tool') in tool_names: return normalize_tool_call(data) except json.JSONDecodeError: pass  # Strategy 2: JSON in code blocks pattern = r'</code>(?:json)?\s<em>({[\s\S]</em>?})\s*<code>' for match in re.findall(pattern, text): try: data = json.loads(match) if data.get('tool') in tool_names: return normalize_tool_call(data) except json.JSONDecodeError: pass  # Strategy 3: Find {"tool" pattern start = text.find('{"tool"') if start != -1: depth = 0 for i, char in enumerate(text[start:]): if char == '{': depth += 1 elif char == '}': depth -= 1 if depth == 0: try: data = json.loads(text[start:start+i+1]) if data.get('tool') in tool_names: return normalize_tool_call(data) except json.JSONDecodeError: pass break  return None  def normalize_tool_call(data): """Unwrap nested structures and normalize parameters.""" tool = data.get('tool') or data.get('name') args = data.get('arguments', {})  # Unwrap GPT-OSS nested structure if isinstance(args, dict) and 'tool' in args and 'arguments' in args: args = args['arguments']  # Normalize parameter names aliases = { 'filepath': ['file_path', 'filePath', 'file', 'path'], 'command': ['cmd', 'shell_command'], 'query': ['search_query', 'query_text'], } for canonical, alias_list in aliases.items(): for alias in alias_list: if alias in args and canonical not in args: args[canonical] = args.pop(alias) break  return {'tool': tool, 'arguments': args}</code></p>
 <h3 id="step-4-chat-loop-with-tool-execution">Step 4: Chat Loop with Tool Execution<a class="headerlink" href="#step-4-chat-loop-with-tool-execution" title="Permanent link">&para;</a></h3>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">chat_with_tools</span><span class="p">(</span><span class="n">client</span><span class="p">,</span> <span class="n">messages</span><span class="p">,</span> <span class="n">tools</span><span class="p">,</span> <span class="n">max_iterations</span><span class="o">=</span><span class="mi">10</span><span class="p">):</span>
 </span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>    <span class="n">tool_prompt</span> <span class="o">=</span> <span class="n">generate_tool_prompt</span><span class="p">(</span><span class="n">tools</span><span class="p">)</span>
@@ -2490,8 +2423,7 @@ which overclaims on both counts.</p>
 (<code>ppxai/engine/model_facts.py</code>), and since ADR 0012 the resolved facts
 decide dispatch (<code>ppxai/engine/chat.py</code>:
 <code>use_native_tools = facts.tool_mode != "prompt_based"</code>). <strong>Your per-model
-facts override that row:</strong> <code>providers.&lt;p&gt;.models.&lt;m&gt;.facts.tool_mode:
-"native"</code> is applied on top of the shipped row (<code>resolve_model_facts()</code> in
+facts override that row:</strong> <code>providers.&lt;p&gt;.models.&lt;m&gt;.facts.tool_mode: "native"</code> is applied on top of the shipped row (<code>resolve_model_facts()</code> in
 <code>ppxai/engine/facts_config.py</code>), so the native block below is a working
 opt-in. Only the older <code>capabilities.native_tool_calling</code> key is dead and
 ignored. (The pin used to be a <code>model_profiles.py</code> profile; that module was

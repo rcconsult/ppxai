@@ -1211,14 +1211,12 @@
 
 <h1 id="a-stale-ppxai-server-on-port-54320-silently-invalidates-acceptance-runs">A stale ppxai-server on port 54320 silently invalidates acceptance runs<a class="headerlink" href="#a-stale-ppxai-server-on-port-54320-silently-invalidates-acceptance-runs" title="Permanent link">&para;</a></h1>
 <p><strong>TL;DR:</strong> ppxai-server binds a <strong>fixed</strong> port (54320). If a stale
-server already holds it, a freshly spawned binary dies on <code>address
-already in use</code> and every request hits the OLD process — so a
+server already holds it, a freshly spawned binary dies on <code>address already in use</code> and every request hits the OLD process — so a
 post-build acceptance run "passes" against exactly the build you were
 trying to replace.</p>
 <p><strong>Verify with:</strong> <code>grep -rn "54320" ppxai/server/ scripts/gateway-smoke.py</code>
 (the port is a hardcoded default, not auto-negotiated) — and reproduce:
-start one server, spawn a second; the second logs <code>[Errno 48] address
-already in use</code> (macOS/BSD errno for <code>EADDRINUSE</code>; Linux prints
+start one server, spawn a second; the second logs <code>[Errno 48] address already in use</code> (macOS/BSD errno for <code>EADDRINUSE</code>; Linux prints
 <code>[Errno 98]</code> for the same condition) and exits while the first keeps
 answering.</p>
 <h2 id="why-this-trips-people-up">Why this trips people up<a class="headerlink" href="#why-this-trips-people-up" title="Permanent link">&para;</a></h2>
@@ -1230,8 +1228,7 @@ connects to whatever is still listening. Nothing in the request path
 signals "you're talking to a different process than you launched."</p>
 <p>Two live incidents, same root cause:
 - <strong>2026-07-12 build-install:</strong> a new build's PPTX preview returned
-  <code>HTTP 500 "Error -3 while decompressing data: incorrect header
-  check"</code>. Looked like a <code>[data]</code>-extras / rendering regression in the
+  <code>HTTP 500 "Error -3 while decompressing data: incorrect header check"</code>. Looked like a <code>[data]</code>-extras / rendering regression in the
   fresh binary. It was a <strong>stale server</strong> on 54320 — the freshly
   installed binary never bound. After <code>pkill -9 -f ppxai-server</code> and
   freeing the port, the same test passed <code>200 image/png</code>.
@@ -1291,9 +1288,7 @@ any script that manages the server's lifecycle:</p>
 </ul>
 <p>Fix, used in <code>scripts/gateway-smoke.py</code> and <code>scripts/trial-task-lifecycle.py</code>:
 spawn with <code>start_new_session=True</code> (POSIX) so parent + child share a
-process group, and kill the <strong>group</strong> with <code>os.killpg(os.getpgid(pid),
-SIG*)</code> (fall back to <code>terminate()</code>/<code>kill()</code> on Windows). <code>pkill -f
-ppxai-server</code> is the shell equivalent — it matches every PID, which is why
+process group, and kill the <strong>group</strong> with <code>os.killpg(os.getpgid(pid), SIG*)</code> (fall back to <code>terminate()</code>/<code>kill()</code> on Windows). <code>pkill -f ppxai-server</code> is the shell equivalent — it matches every PID, which is why
 the manual <code>pkill; sleep 1</code> between runs always worked where <code>terminate()</code>
 did not.</p>
 <h2 id="related">Related<a class="headerlink" href="#related" title="Permanent link">&para;</a></h2>

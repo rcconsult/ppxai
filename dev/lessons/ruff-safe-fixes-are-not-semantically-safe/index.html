@@ -1223,8 +1223,7 @@
 <h1 id="ruffs-safeunsafe-split-is-syntactic-confidence-not-semantic-safety">ruff's safe/unsafe split is syntactic confidence, not semantic safety<a class="headerlink" href="#ruffs-safeunsafe-split-is-syntactic-confidence-not-semantic-safety" title="Permanent link">&para;</a></h1>
 <p><strong>TL;DR:</strong> <code>ruff check --fix</code> classifies a fix as <em>safe</em> when it is
 confident about the <strong>syntax</strong> of the rewrite — not when it is confident
-the program still means the same thing. A <strong>safe</strong> fix broke <code>import
-ppxai</code> outright, and an <strong>unsafe</strong> fix produced code worse than the
+the program still means the same thing. A <strong>safe</strong> fix broke <code>import ppxai</code> outright, and an <strong>unsafe</strong> fix produced code worse than the
 finding it removed. Read the diff of a bulk <code>--fix</code> before committing
 it, especially for <code>UP045</code> and <code>F841</code>.</p>
 <p><strong>Verify with:</strong>

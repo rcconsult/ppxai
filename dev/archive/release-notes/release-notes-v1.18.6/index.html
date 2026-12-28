@@ -1500,13 +1500,11 @@ plug-n-play artifact framework that v1.19.x agent platform work will
 consume, and ships a one-way v1 → v2 session migration with a
 documented breaking change for legacy multimodal sessions.</p>
 <p><strong>Theme 1 — ADR 0006 content-block schema separation.</strong> The
-historical shape <code>{"type": "image_url", "name": "shot.png",
-"file_id": "abc123", "image_url": {"url": "..."}}</code> jammed
+historical shape <code>{"type": "image_url", "name": "shot.png", "file_id": "abc123", "image_url": {"url": "..."}}</code> jammed
 engine-internal bookkeeping (<code>name</code>, <code>file_id</code>) into the OpenAI
 spec block. Strict OpenAI-compat endpoints (corporate gateways,
 NIM, vLLM with strict validators) reject these requests with
-<code>Invalid chat format. Unexpected keys in a message content image
-dict.</code> v1.18.6 reorganizes the data: image_url blocks now carry
+<code>Invalid chat format. Unexpected keys in a message content image dict.</code> v1.18.6 reorganizes the data: image_url blocks now carry
 ONLY the spec keys (<code>{type, image_url}</code>); engine-internal metadata
 lives on <code>Message.attachments</code> as typed
 <a href="../../../ppxai/engine/types.py">MarshallableArtifact</a> refs (<code>ImageAttachmentRef</code>,

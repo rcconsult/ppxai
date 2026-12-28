@@ -1413,8 +1413,7 @@ been stripped to 3 behavioral anchors only:</p>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"Use</span><span class="nv"> </span><span class="s">information</span><span class="nv"> </span><span class="s">returned</span><span class="nv"> </span><span class="s">by</span><span class="nv"> </span><span class="s">earlier</span><span class="nv"> </span><span class="s">tool</span><span class="nv"> </span><span class="s">calls</span><span class="nv"> </span><span class="s">when</span><span class="nv"> </span><span class="s">chaining</span><span class="nv"> </span><span class="s">subsequent</span><span class="nv"> </span><span class="s">calls."</span>
 </span></code></pre></div>
 <p>The <code>gpt-5*</code> fallback block in both <code>AGENTS.md</code> and <code>~/.ppxai/AGENTS.md</code>
-also had <code>CRITICAL: STOP retrying after 2 failures</code> and <code>Avoid duplicate /
-Chain DIFFERENT calls</code> removed in the same audit.</p>
+also had <code>CRITICAL: STOP retrying after 2 failures</code> and <code>Avoid duplicate / Chain DIFFERENT calls</code> removed in the same audit.</p>
 <p><strong>Upgrade to <code>gpt-5.5-pro</code></strong> ($30 / $180) only when:
 - The decision affects the next 6+ months of work (think: AppState codegen,
   multi-model routing, agent loop unification)
@@ -1799,8 +1798,7 @@ and <code>~/.ppxai/AGENTS.md</code>):</p>
 </table>
 <p><strong>The surgical hint strip thesis is validated.</strong> Pre-strip, gpt-5.5 WITH
 hints scored worse than WITHOUT (-5.6 score points) because two
-prescriptive hints in the <code>gpt-5*</code> blocks (<code>STOP retrying after 2
-failures</code> → fabrication; <code>Avoid duplicate / Chain DIFFERENT calls</code> →
+prescriptive hints in the <code>gpt-5*</code> blocks (<code>STOP retrying after 2 failures</code> → fabrication; <code>Avoid duplicate / Chain DIFFERENT calls</code> →
 skipped info-passing) caused 3 specific failures: <code>claim_without_action</code>,
 <code>fix_verify</code>, <code>multi_tool_sequence</code>. Removing those two hints — keeping
 the remaining behavioral guidance — recovered all 3 tests. gpt-5.5 now

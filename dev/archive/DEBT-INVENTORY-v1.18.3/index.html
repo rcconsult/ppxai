@@ -1474,8 +1474,7 @@ runtime knobs (vLLM-only parameters, NIM-specific extras).</p>
 <p>New event type distinguishes provider-side rate-limit / quota errors
 from generic model failures. <code>BaseProvider._classify_throttle()</code>
 detects <code>RateLimitError</code> (HTTP 429) and <code>APIStatusError</code> with status
-403, returning structured <code>{status_code, provider, model, message,
-retry_after}</code> payload. <code>openai_compat.py</code> emits <code>PROVIDER_THROTTLED</code>
+403, returning structured <code>{status_code, provider, model, message, retry_after}</code> payload. <code>openai_compat.py</code> emits <code>PROVIDER_THROTTLED</code>
 in place of <code>ERROR</code> when classification matches; <code>chat.py</code> treats both
 events identically on the abort path but tags <code>reason="provider_throttled"</code>
 in the <code>AGENT_RUN_ERROR</code> payload so post-mortems can distinguish quota
@@ -1517,8 +1516,7 @@ GLM go via <code>extra_body</code>) — nemotron has no extra-body knob.</p>
 <p><code>ppxai/config/providers.py::get_reasoning_trigger()</code> resolves a
 per-provider / per-model <code>reasoning_trigger</code> string (provider defaults,
 model overrides win). <code>BaseProvider._apply_reasoning_trigger()</code>
-appends the configured marker on its own line to the FIRST <code>role ==
-"system"</code> message. Idempotent: skipped when already present.
+appends the configured marker on its own line to the FIRST <code>role == "system"</code> message. Idempotent: skipped when already present.
 When no system message exists, one is prepended carrying just the
 trigger. <code>openai_compat.py</code> calls the helper after <code>_convert_messages</code>
 in both streaming and <code>chat_sync_simple</code> paths.</p>

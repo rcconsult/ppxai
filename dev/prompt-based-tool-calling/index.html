@@ -1481,8 +1481,8 @@
             req = "required" if param in required else "optional"
             prompt += f"- <code>{param}</code> ({req}): {info.get('description', '')}\n"
         prompt += "\n"</p>
-<div class="language-text highlight"><pre><span></span><code>prompt += """## Rules:
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>prompt += """## Rules:
+</span></code></pre></div>
 <ol>
 <li>Output ONLY the JSON block when calling a tool</li>
 <li>After receiving results, continue or call another tool</li>
@@ -1495,72 +1495,7 @@
 <h3 id="step-3-parse-tool-calls-multi-strategy">Step 3: Parse Tool Calls (Multi-Strategy)<a class="headerlink" href="#step-3-parse-tool-calls-multi-strategy" title="Permanent link">&para;</a></h3>
 <p>GPT-OSS and other models output tool calls in various formats. Use multiple parsing strategies:
 
-<code>python
-import json
-import re
-
-def parse_tool_call(text, tools):
-    """Parse tool call from model response."""
-    tool_names = {t['name'] for t in tools}
-
-    # Strategy 1: Entire response is JSON
-    text_stripped = text.strip()
-    if text_stripped.startswith('{') and text_stripped.endswith('}'):
-        result = try_parse(text_stripped, tool_names)
-        if result:
-            return result
-
-    # Strategy 2: JSON in markdown code blocks
-    for match in re.findall(r'</code>(?:json)?\s<em>([\s\S]</em>?)<code>', text):
-        if match.strip().startswith('{'):
-            result = try_parse(match.strip(), tool_names)
-            if result:
-                return result
-
-    # Strategy 3: Find {"tool" pattern with brace matching
-    start = text.find('{"tool"')
-    if start != -1:
-        depth = 0
-        for i, char in enumerate(text[start:]):
-            if char == '{': depth += 1
-            elif char == '}': depth -= 1
-            if depth == 0:
-                result = try_parse(text[start:start+i+1], tool_names)
-                if result:
-                    return result
-                break
-
-    return None
-
-
-def try_parse(json_str, tool_names):
-    """Parse JSON and normalize tool call."""
-    try:
-        data = json.loads(json_str)
-    except json.JSONDecodeError:
-        try:
-            data = json.loads(json_str.replace("'", '"'))
-        except:
-            return None
-
-    tool = data.get('tool') or data.get('name')
-    if not tool or tool not in tool_names:
-        return None
-
-    args = data.get('arguments', {})
-
-    # Unwrap GPT-OSS nested structure
-    if isinstance(args, dict) and 'tool' in args and 'arguments' in args:
-        args = args['arguments']
-
-    # Normalize parameter aliases
-    aliases = {'filepath': ['file_path', 'file', 'path']}
-    for canonical, alias_list in aliases.items():
-        for alias in alias_list:
-            if alias in args and canonical not in args:
-                args[canonical] = args.pop(alias)
-
-    return {'tool': tool, 'arguments': args}</code></p>
+<code>python import json import re  def parse_tool_call(text, tools): """Parse tool call from model response.""" tool_names = {t['name'] for t in tools}  # Strategy 1: Entire response is JSON text_stripped = text.strip() if text_stripped.startswith('{') and text_stripped.endswith('}'): result = try_parse(text_stripped, tool_names) if result: return result  # Strategy 2: JSON in markdown code blocks for match in re.findall(r'</code>(?:json)?\s<em>([\s\S]</em>?)<code>', text): if match.strip().startswith('{'): result = try_parse(match.strip(), tool_names) if result: return result  # Strategy 3: Find {"tool" pattern with brace matching start = text.find('{"tool"') if start != -1: depth = 0 for i, char in enumerate(text[start:]): if char == '{': depth += 1 elif char == '}': depth -= 1 if depth == 0: result = try_parse(text[start:start+i+1], tool_names) if result: return result break  return None   def try_parse(json_str, tool_names): """Parse JSON and normalize tool call.""" try: data = json.loads(json_str) except json.JSONDecodeError: try: data = json.loads(json_str.replace("'", '"')) except: return None  tool = data.get('tool') or data.get('name') if not tool or tool not in tool_names: return None  args = data.get('arguments', {})  # Unwrap GPT-OSS nested structure if isinstance(args, dict) and 'tool' in args and 'arguments' in args: args = args['arguments']  # Normalize parameter aliases aliases = {'filepath': ['file_path', 'file', 'path']} for canonical, alias_list in aliases.items(): for alias in alias_list: if alias in args and canonical not in args: args[canonical] = args.pop(alias)  return {'tool': tool, 'arguments': args}</code></p>
 <h3 id="step-4-chat-loop-with-tool-execution">Step 4: Chat Loop with Tool Execution<a class="headerlink" href="#step-4-chat-loop-with-tool-execution" title="Permanent link">&para;</a></h3>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">openai</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpenAI</span>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>

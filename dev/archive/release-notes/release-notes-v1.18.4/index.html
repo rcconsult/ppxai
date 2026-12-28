@@ -1389,8 +1389,7 @@ the connective narrative.</p>
 <p><strong><code>list_directory</code> tool echoes the resolved path in its header</strong>
    (<code>ee90bff4</code>). Reported 2026-05-04 from the web UI: after
    <code>/cd ppxai_demo</code>, asking the model "ls" produced
-   <code>"/path/to/exps contains the files and folders listed
-   above"</code> — the PARENT of the actual working dir. Root cause: the
+   <code>"/path/to/exps contains the files and folders listed above"</code> — the PARENT of the actual working dir. Root cause: the
    tool returned bare item names (e.g. <code>DIR foo\nFILE bar</code>) with no
    path header. The model called the tool with <code>path="."</code> (default)
    and had no way to know which directory it just listed, so it
@@ -1470,8 +1469,7 @@ the connective narrative.</p>
    macOS-arm64-shaped. Then, running it end-to-end on Windows for
    v1.18.4 surfaced two real PowerShell bugs in the parallel-build
    <code>Start-Job</code> snippet: (1) <code>$jobs = @( Start-Job { ... }, ... )</code>
-   array-literal form errors with <code>Cannot bind parameter because
-   parameter 'Name' is specified more than once</code> because PowerShell
+   array-literal form errors with <code>Cannot bind parameter because parameter 'Name' is specified more than once</code> because PowerShell
    parses the comma-list as one call with multiple <code>-ScriptBlock</code>
    arguments; (2) <code>Start-Job</code> runs in a child PowerShell process
    with CWD = <code>$HOME</code>, so a bare <code>.\.uv\uv.exe run ...</code> inside the

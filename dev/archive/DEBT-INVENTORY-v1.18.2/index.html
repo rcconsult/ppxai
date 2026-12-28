@@ -1545,8 +1545,7 @@ code don't realise the release page never materialised.</p>
   which caused <code>release</code> job to skip, which meant no GitHub Release
   was created. release.py's "Step 15: Verify" printed the
   "Could not fetch release info" warning, then printed the green
-  completion banner anyway. Caught only because we ran <code>gh release
-  view</code> ourselves per the project's "don't trust release.py's
+  completion banner anyway. Caught only because we ran <code>gh release view</code> ourselves per the project's "don't trust release.py's
   release complete" rule.</li>
 <li><strong>v1.18.2 second failure (2026-04-29 ~00:26 UTC, after build-dmg
   rerun)</strong> — release object now existed but <code>body</code> contained ONLY
@@ -1559,8 +1558,7 @@ code don't realise the release page never materialised.</p>
   has 15 assets — <code>gh release view</code> returns 200; the body just
   happens to be near-empty. <strong>Caught only because the user noticed
   the release page</strong> ~1 hour later showed only the changelog link.
-  Fixed manually with <code>gh release edit v1.18.2 --notes-file
-  docs/release-notes-v1.18.2.md</code>.</li>
+  Fixed manually with <code>gh release edit v1.18.2 --notes-file docs/release-notes-v1.18.2.md</code>.</li>
 </ul>
 <p><strong>Why this matters:</strong> the fix to v1.18.1's silent-failure mode
 was discipline (<code>gh release view</code> after every release). That's
@@ -1632,8 +1630,7 @@ integration noted in Item 8).</p>
 fix with the Item 8 build-info integration and any other
 release-tooling polish.</p>
 <p><strong>Effort:</strong> ~30 minutes — one function change + one constant +
-one test that asserts the script <code>sys.exit(1)</code>s when <code>gh release
-view</code> mocks return a non-zero exit code.</p>
+one test that asserts the script <code>sys.exit(1)</code>s when <code>gh release view</code> mocks return a non-zero exit code.</p>
 <p><strong>Branch when ready:</strong> fold into a <code>chore/release-tooling-v1.18.3</code>
 branch alongside Item 8's build-info integration. Or stand alone
 as a <code>fix/release-py-verify-fail-loud</code> branch if Item 8 isn't
@@ -1957,8 +1954,7 @@ are loaded by the webview's <code>media/main.js</code> as static assets via
 - The only <code>node_modules/</code> reference in the bundle is a string
   literal inside a <code>findFiles</code> exclusion pattern (not a require).</p>
 <p><strong>Deferred testing:</strong> activate/deactivate against a live VSCode
-host is a manual step — install the VSIX (<code>code --install-extension
-vscode-extension/ppxai-1.18.2.vsix</code>), open chat panel, verify
+host is a manual step — install the VSIX (<code>code --install-extension vscode-extension/ppxai-1.18.2.vsix</code>), open chat panel, verify
 streaming + slash commands + dotenv-loaded API key. The
 auto-checks above cover everything that can fail at build time;
 runtime exercises require human eyes.</p>
@@ -1973,9 +1969,7 @@ composing four typed contracts.</p>
 <ol>
 <li><strong><code>type WebviewMessage</code></strong> — discriminated union of every inbound
    webview message. Adding a new message type means adding a member.</li>
-<li><strong><code>type WebviewMessageHandlers</code></strong> — <code>Required&lt;{ [K in
-   WebviewMessage['type']]: (m: Extract&lt;WebviewMessage, { type: K }&gt;)
-   =&gt; Promise&lt;void&gt; }&gt;</code>. The <code>Required&lt;&gt;</code> wrap makes the dispatch
+<li><strong><code>type WebviewMessageHandlers</code></strong> — <code>Required&lt;{ [K in WebviewMessage['type']]: (m: Extract&lt;WebviewMessage, { type: K }&gt;) =&gt; Promise&lt;void&gt; }&gt;</code>. The <code>Required&lt;&gt;</code> wrap makes the dispatch
    table exhaustive at compile time — adding a <code>WebviewMessage</code>
    variant fails the build until a handler is registered.</li>
 <li><strong><code>function configureWebview(webview, extensionUri, renderHtml)</code></strong>
@@ -1983,8 +1977,7 @@ composing four typed contracts.</p>
 <li><strong><code>function installMessageRouter(webview, handlers): vscode.Disposable</code></strong>
    — registers the type-keyed dispatch table, returns the Disposable
    the caller owns. Phase 3.</li>
-<li><strong><code>function installFocusReanchor(onFocused: () =&gt; void):
-   vscode.Disposable</code></strong> — registers the focus listener, returns its
+<li><strong><code>function installFocusReanchor(onFocused: () =&gt; void): vscode.Disposable</code></strong> — registers the focus listener, returns its
    Disposable. Phase 4.</li>
 </ol>
 <p>The 16-case <code>switch</code> is gone — replaced by a typed handler map
@@ -2280,8 +2273,7 @@ across 12,781 nodes) could not:</p>
 hubs + community split, not the surprises.</p>
 <p>Reusable: <code>c:\tmp\subtree_build.py</code> — small wrapper around
 <code>graphify.{detect,extract,build,cluster,analyze,report,export}</code> that
-runs the AST-only pipeline against an arbitrary <code>&lt;input_path&gt;
-&lt;output_dir&gt;</code>, no LLM cost.</p>
+runs the AST-only pipeline against an arbitrary <code>&lt;input_path&gt; &lt;output_dir&gt;</code>, no LLM cost.</p>
 <h3 id="critique-items-closed-in-v1182">Critique items closed in v1.18.2<a class="headerlink" href="#critique-items-closed-in-v1182" title="Permanent link">&para;</a></h3>
 <p>All entries below were originally listed as critique items #1-#10. The
 ones not in "Open" above were closed during the test sweep on

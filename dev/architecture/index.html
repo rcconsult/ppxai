@@ -3122,8 +3122,7 @@ behavioural tests compile and drive the real TypeScript under Node.</p>
 <p><strong>Update (2026-09-21, commit <code>beffa197</code>).</strong> The fifth command,
 <code>checkpoint</code>, migrated too, and <code>LEGACY_INTERCEPTS</code> — along with
 <code>LEGACY_HANDLERS</code>, the router's legacy branch, <code>handlers/commands.ts</code>
-and <code>handlers/types.ts</code> — is deleted, not merely emptied. <code>/checkpoint
-clear</code> now asks first via <code>prompt_quick_pick</code> in all four clients
+and <code>handlers/types.ts</code> — is deleted, not merely emptied. <code>/checkpoint clear</code> now asks first via <code>prompt_quick_pick</code> in all four clients
 (<code>ppxai/commands/agent.py::_checkpoint_clear</code>), and both TUIs consume
 command <code>side_effects</code> for the first time. See
 <code>docs/plan-adr-0007-completion-service.md</code> open owner decision 7.</p>

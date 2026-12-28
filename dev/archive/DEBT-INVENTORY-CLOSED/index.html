@@ -2086,8 +2086,7 @@ sweep clean (307 across R15/agent-runs/session-schema/gemini-native-tool-loop;
 <code>docs/lessons/perplexity-alternation-retired-orphan-toolcalls-is-real.md</code>.</p>
 <hr />
 <h3 id="item-44-interactive-empty-response-retry-persists-an-empty-content-assistant-perplexity-400-chat-providers-fixed-2026-07-13-bugfixv1191">Item 44 — interactive empty-response retry persists an empty-content assistant → Perplexity 400 [chat / providers] — ✅ FIXED (2026-07-13, <code>bugfix/v1.19.1</code>)<a class="headerlink" href="#item-44-interactive-empty-response-retry-persists-an-empty-content-assistant-perplexity-400-chat-providers-fixed-2026-07-13-bugfixv1191" title="Permanent link">&para;</a></h3>
-<p><code>chat_simple</code> and <code>chat_with_tools</code> add a synthetic <code>Message("user", "Please
-proceed…")</code> on an empty response and retry. When retries exhausted, the loops
+<p><code>chat_simple</code> and <code>chat_with_tools</code> add a synthetic <code>Message("user", "Please proceed…")</code> on an empty response and retry. When retries exhausted, the loops
 fell through to <code>add_message(Message("assistant", full_response))</code> with
 <code>full_response == ""</code>, persisting an <strong>empty-content</strong> assistant AND leaving
 the synthetic nudge in history. On the next turn the empty assistant was
@@ -2166,8 +2165,7 @@ Item 41 added, but for the signature blob. <code>tests/test_gemini_native_tool_l
 is the natural home for the sentinel.</p>
 <hr />
 <h3 id="item-50-task-accepted-a-grant-naming-a-nonexistent-tool-agent-platform-validation-fixed-2026-07-22-bugfixv1191-edb74500">Item 50 — <code>/task</code> accepted a grant naming a nonexistent tool [agent platform / validation] — ✅ FIXED (2026-07-22, <code>bugfix/v1.19.1</code> <code>edb74500</code>)<a class="headerlink" href="#item-50-task-accepted-a-grant-naming-a-nonexistent-tool-agent-platform-validation-fixed-2026-07-22-bugfixv1191-edb74500" title="Permanent link">&para;</a></h3>
-<p>Observed live 2026-07-22 (desktop web): <code>/task run … --tools "weather,
-web_search"</code> was <strong>accepted and started</strong> although the tool is <code>get_weather</code>.
+<p>Observed live 2026-07-22 (desktop web): <code>/task run … --tools "weather, web_search"</code> was <strong>accepted and started</strong> although the tool is <code>get_weather</code>.
 The <code>ScopedToolManager</code> is only built inside the runner, so an unknown name
 sailed through run creation, the model was silently offered fewer tools than
 the caller believed it granted, and the run burned an LLM call before failing
@@ -2263,8 +2261,7 @@ Qwen3.6-27B <strong>confabulated evidence</strong> answering "can you use rtk?":
 a specific rtk-format output string (<code>* bugfix/v1.19.1…nothing to commit</code>) that
 <strong>never appeared</strong> in the transcript, and mislabeled the real assistant text as
 "rtk's compact format." The <em>conclusion</em> was correct — the engine shell-wrapper
-DID wrap the command (<code>engine-debug.log</code>: <code>Wrapper rtk: 'git status' -&gt; 'rtk
-git status'</code>, cross-platform v1.18.5 framework, not the bash hook) — but the
+DID wrap the command (<code>engine-debug.log</code>: <code>Wrapper rtk: 'git status' -&gt; 'rtk git status'</code>, cross-platform v1.18.5 framework, not the bash hook) — but the
 supporting quote was fabricated. Same "right-ish answer, invented evidence"
 class as Item 43's confabulation mode; tracked there, noted here for the trail.</p>
 <h3 id="item-52-the-local-in-process-sealed-task-egress-gate-denies-a-fallback-chain-tool-wholesale-does-not-affect-the-k8scoder-tier-get_weather-unallowlistable-locally-agent-platform-egress-tools-fixed-2026-08-02-adr-0009-step-2">Item 52 — the LOCAL in-process sealed <code>/task</code> egress gate denies a fallback-chain tool wholesale (does NOT affect the k8s/coder tier); <code>get_weather</code> unallowlistable locally [agent platform / egress / tools] — ✅ FIXED (2026-08-02, ADR 0009 step ②)<a class="headerlink" href="#item-52-the-local-in-process-sealed-task-egress-gate-denies-a-fallback-chain-tool-wholesale-does-not-affect-the-k8scoder-tier-get_weather-unallowlistable-locally-agent-platform-egress-tools-fixed-2026-08-02-adr-0009-step-2" title="Permanent link">&para;</a></h3>
@@ -2350,8 +2347,7 @@ the superset, and no Gemini grounded search.</p>
 (<code>tool_targets</code>) includes <strong><code>http://wttr.in/</code></strong> (the handler's real
 https-then-http fallback loop, <code>web.py:23</code>), which the https-only policy
 <strong>always</strong> denies. Under all-or-nothing, that one always-denied URL blocks the
-whole tool for <strong>any</strong> allowlist. Verified: <code>--allow
-wttr.in,api.open-meteo.com,geocoding-api.open-meteo.com</code> → still
+whole tool for <strong>any</strong> allowlist. Verified: <code>--allow wttr.in,api.open-meteo.com,geocoding-api.open-meteo.com</code> → still
 <code>denied: scheme 'http' not allowed (https only)</code>. There is <strong>no</strong> operator
 allowlist that makes weather work on <code>/task</code> today.</p>
 <p><strong>Fix direction (two parts):</strong>
@@ -2462,8 +2458,7 @@ archived snapshots:</p>
   attachments degrade like the file tree instead of rendering JSON as a slide
   image / PDF. Web-only; <code>node --check</code> clean, DOM = manual-smoke. v1.18.8
   Phase F (3/3). <strong>Follow-up (<code>84ee33c2</code>, post-review):</strong> (a) closed a residual
-  <code>renderSlideNavInto</code> leak — it created the object URL <em>after</em> <code>await
-  fetchSlideBlob</code>, so an unmount mid-fetch leaked the post-await URL; added a
+  <code>renderSlideNavInto</code> leak — it created the object URL <em>after</em> <code>await fetchSlideBlob</code>, so an unmount mid-fetch leaked the post-await URL; added a
   <code>disposed</code> flag (fixes attachment <strong>and</strong> file-tree PPT previews). (b) Fixed
   the <strong>VSCode</strong> twin of the web JSON-as-binary bug: <code>chatPanel.ts</code> wrote every
   ok <code>/files/preview</code> response to <code>.png</code>/<code>.pdf</code>, so the item-26 200 JSON
@@ -2689,8 +2684,7 @@ correctly is exactly what the old field also did.</p>
 <strong>neither</strong> mechanism — no prefix entry, and its profile declares <code>chat</code>. It
 was registered by the same <code>c4b6f431</code> as <code>gpt-5.3-codex</code>. Its row was filed
 by <strong>analogy</strong> with its siblings and then <strong>probed live 2026-08-31</strong>:
-<code>/v1/chat/completions</code> answers <code>404 "This is not a chat model and thus not
-supported in the v1/chat/completions endpoint"</code> — the same error, verbatim,
+<code>/v1/chat/completions</code> answers <code>404 "This is not a chat model and thus not supported in the v1/chat/completions endpoint"</code> — the same error, verbatim,
 that its siblings gave. The analogy is now a measurement, and every row in
 the resolved table rests on an observed response.</p>
 <hr />
@@ -2789,8 +2783,7 @@ because two of them were separately load-bearing:</p>
    pinned <code>mode="prompt_based"</code> in <code>model_profiles.py</code>. <code>chat.py:693</code>
    checks the mode FIRST and short-circuits without consulting provider
    capabilities, so <strong>the table alone would have been decorative</strong> —
-   measured: <code>profile.mode=prompt_based, caps.native=True → use_native=
-   False</code>. Both are now <code>"auto"</code>, which defers to the table. Same
+   measured: <code>profile.mode=prompt_based, caps.native=True → use_native= False</code>. Both are now <code>"auto"</code>, which defers to the table. Same
    "override exists but nothing reads it" shape as plan finding F1.</li>
 <li><strong>Admission guard</strong> — <code>_reject_tool_incapable_model</code> in
    <code>task_authorizer.py</code>. <code>sonar</code> and <code>sonar-deep-research</code> answer a tools
@@ -2984,11 +2977,10 @@ modules) cut a bare <code>import ppxai.engine.types</code> from <strong>72 ppxai
 24</strong>, with <code>from ppxai import EngineClient</code> still working. It unblocked
 <strong>zero</strong> baseline rows.</p>
 <p><em>The actual blocker</em>, found by hoisting anyway and reading the new error:</p>
-<div class="language-text highlight"><pre><span></span><code>config/__init__ → execution → facts_resolver → providers → base
-                                                    → config.get_extra_body
-</code></pre></div>
-<p>and independently on another row, <code>engine.tools.wrappers →
-config.get_tool_description_overrides</code>. <code>config</code> needs provider facts;
+<div class="language-text highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>config/__init__ → execution → facts_resolver → providers → base
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>                                                    → config.get_extra_body
+</span></code></pre></div>
+<p>and independently on another row, <code>engine.tools.wrappers → config.get_tool_description_overrides</code>. <code>config</code> needs provider facts;
 providers need config. <code>EngineClient</code> was never the constraint — it was one
 symptom of it, and the failure merely moved from <code>SESSIONS_DIR</code> to
 <code>get_extra_body</code>.</p>
@@ -3085,9 +3077,7 @@ let <code>consent → engine.tools.wrappers</code> hoist.</p>
 the named consumer moves the error to the next one, exactly as the original
 A diagnosis moved <code>SESSIONS_DIR</code> → <code>get_extra_body</code>. A package
 half-initialised has no single victim.</p>
-<p><strong>B. <code>config</code>'s loader/tls/store ring — 1 row.</strong> <code>loader → tls → store →
-loader</code>, entirely inside <code>config</code>. <code>tls.py:55</code> is <code>from .store import
-get_config</code>; <code>store.py:18</code> is <code>from .loader import load_config</code>.</p>
+<p><strong>B. <code>config</code>'s loader/tls/store ring — 1 row.</strong> <code>loader → tls → store → loader</code>, entirely inside <code>config</code>. <code>tls.py:55</code> is <code>from .store import get_config</code>; <code>store.py:18</code> is <code>from .loader import load_config</code>.</p>
 <p><strong>✅ IMPLEMENTED 2026-09-01.</strong> The ring is cut at its narrowest edge —
 <code>tls → store</code> is one call site already inside a <code>try/except</code> — which lets the
 baselined <code>loader → tls</code> row hoist to module scope. B is genuinely distinct
@@ -3135,8 +3125,7 @@ a row rather than saving one.</p>
 <p><strong>Fully breaking the ring</strong> would mean giving <code>tls</code> its config values without
 importing <code>store</code> at all — a signature change (pass the block in), not an
 import move. Not attempted.</p>
-<p><strong>C. <code>rendering/__init__ → base → commands/__init__ → handler →
-rich_renderer → base</code>. ✅ IMPLEMENTED 2026-09-01.</strong></p>
+<p><strong>C. <code>rendering/__init__ → base → commands/__init__ → handler → rich_renderer → base</code>. ✅ IMPLEMENTED 2026-09-01.</strong></p>
 <p><code>import ppxai.rendering</code> had failed standalone for some time — the only one
 of the three with a live symptom. Nothing caught it because the app never
 imports <code>rendering</code> first; any new script or tool that did, broke.</p>
@@ -3410,8 +3399,7 @@ conversions if the audit finds many.</p>
 <h3 id="item-49-cross-tier-cost-shared-resource-accounting-cost-under-reports-true-provider-spend-kv-cache-contention-unmodeled-engine-gateway-agent-platform-cost-adr-0008">Item 49 — cross-tier cost + shared-resource accounting: <code>/cost</code> under-reports true provider spend; KV-cache contention unmodeled [engine / gateway / agent platform / cost] → ADR 0008<a class="headerlink" href="#item-49-cross-tier-cost-shared-resource-accounting-cost-under-reports-true-provider-spend-kv-cache-contention-unmodeled-engine-gateway-agent-platform-cost-adr-0008" title="Permanent link">&para;</a></h3>
 <p><strong>✅ CLOSED 2026-09-06 — ADR 0008 Accepted, Option A implemented.</strong></p>
 <p>Gap #1 is fixed. <code>ppxai/usage_events.py</code> is an append-only event log every
-token-spending path reports to, keyed by <code>(provider, model, tier, owner,
-run_id)</code>. Two taps feed it: the F4 usage block in
+token-spending path reports to, keyed by <code>(provider, model, tier, owner, run_id)</code>. Two taps feed it: the F4 usage block in
 <code>ppxai/engine/task_runner.py</code> (which covers <code>/v1/oneshot</code> AND
 <code>/v1/agent/task</code> in one call, since the FU unification routed both through
 <code>build_task_runner</code> — the tier tag reads <code>RunMeta.kind</code>), and
@@ -3535,8 +3523,7 @@ it. Now in the result's <code>message</code> and <code>metadata</code>.</p>
 <code>server/routes/commands.py::execute_command</code> is an <code>async def</code> route that
 looks up ANY registered command and calls <code>spec.handler(...)</code> directly —
 nothing gates dispatch. <code>handle_agent</code> ran its loop with a bare
-<code>asyncio.run()</code>, which raises <code>RuntimeError: asyncio.run() cannot be called
-from a running event loop</code>. So <code>POST /command/auto</code> answered <strong>500</strong> for web
+<code>asyncio.run()</code>, which raises <code>RuntimeError: asyncio.run() cannot be called from a running event loop</code>. So <code>POST /command/auto</code> answered <strong>500</strong> for web
 and VSCode. Item 33's trigger was "a web/VSCode user reports missing output";
 the actual state was a crash. Fixed with the <code>is_event_loop_running()</code> +
 <code>ThreadPoolExecutor</code> guard already present in <code>commands/coding.py:109-118</code> —
@@ -3575,10 +3562,10 @@ non-coding command, or the v1.19.x command-context work opens the file set.</p>
 <hr />
 <h3 id="item-64-re-probe-perplexitys-pro-line-on-the-responses-wire-before-2026-09-27-providers-deadline">Item 64 — ⏰ re-probe Perplexity's pro line on the Responses wire BEFORE 2026-09-27 [providers / deadline]<a class="headerlink" href="#item-64-re-probe-perplexitys-pro-line-on-the-responses-wire-before-2026-09-27-providers-deadline" title="Permanent link">&para;</a></h3>
 <p><strong>✅ CLOSED 2026-09-10 — owner's direction, after a fourth probe.</strong></p>
-<div class="language-text highlight"><pre><span></span><code>perplexity/sonar-pro            ABSENT  (table says REJECTS)  ok
-perplexity/sonar-reasoning-pro  ABSENT  (table says REJECTS)  ok
-sonar-pro                       ABSENT  (table says NATIVE)   probe artifact
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>perplexity/sonar-pro            ABSENT  (table says REJECTS)  ok
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>perplexity/sonar-reasoning-pro  ABSENT  (table says REJECTS)  ok
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>sonar-pro                       ABSENT  (table says NATIVE)   probe artifact
+</span></code></pre></div>
 <p>Four probes across ten days — 2026-08-31, 09-01, 09-06, 09-10 — returned
 byte-identical <code>400 validation failed: model "..." is not supported</code> on the
 Responses wire. Perplexity never moved the pro line. <strong>No code changed at
@@ -3642,10 +3629,10 @@ The shipped deprecation rows are correct as written; no change needed.</p>
 <p><strong>✅ PROBE 2 — 2026-09-01: STILL 400. Run early, at the owner's direction.</strong>
 All three ids answer <code>400 validation failed: model "..." is not supported</code>
 on the Responses wire, unchanged from probe 1:</p>
-<div class="language-text highlight"><pre><span></span><code>perplexity/sonar-pro            ABSENT  (table says REJECTS)  ok
-perplexity/sonar-reasoning-pro  ABSENT  (table says REJECTS)  ok
-sonar-pro                       ABSENT  (table says NATIVE)   see below
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>perplexity/sonar-pro            ABSENT  (table says REJECTS)  ok
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>perplexity/sonar-reasoning-pro  ABSENT  (table says REJECTS)  ok
+</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>sonar-pro                       ABSENT  (table says NATIVE)   see below
+</span></code></pre></div>
 <p><strong>So the shipped rows are correct and final.</strong> Perplexity has not moved the
 pro line to Responses, <code>perplexity/sonar</code> remains the only survivor, and
 every <code>sonar-pro</code> / <code>sonar-reasoning-pro</code> operator is correctly told to
@@ -3661,10 +3648,10 @@ bearing on the table.</p>
 days before the obligation's date. All three ids answer
 <code>400 validation failed: model "..." is not supported</code> on the Responses wire,
 byte-identical to probes 1 and 2:</p>
-<div class="language-text highlight"><pre><span></span><code>perplexity/sonar-pro            ABSENT  (table says REJECTS)  ok
-perplexity/sonar-reasoning-pro  ABSENT  (table says REJECTS)  ok
-sonar-pro                       ABSENT  (table says NATIVE)   DRIFT
-</code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>perplexity/sonar-pro            ABSENT  (table says REJECTS)  ok
+</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>perplexity/sonar-reasoning-pro  ABSENT  (table says REJECTS)  ok
+</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>sonar-pro                       ABSENT  (table says NATIVE)   DRIFT
+</span></code></pre></div>
 <p>The <code>sonar-pro</code> DRIFT row is the same probe artifact documented under probe
 2 — a chat-completions model asked about the Responses wire — not a table
 defect. <strong>No code change: the shipped <code>replacement</code> rows remain correct.</strong></p>
@@ -3753,8 +3740,7 @@ fallback can extract without LibreOffice". That fallback does not use
 <code>python-docx</code> and never did: <code>ppxai/engine/tools/builtin/docx_tools.py</code>
 extracts with stdlib <code>zipfile</code> + <code>xml.etree</code> — its module docstring says so
 in those words — and <code>server/routes/files.py:868</code> calls that same
-<code>_extract_docx_text</code> for the <code>.docx</code> text fallback. Verified today: <code>grep -rn
-"import docx"</code> over <code>ppxai/</code> and <code>tests/</code> returns <strong>nothing</strong>, and the only
+<code>_extract_docx_text</code> for the <code>.docx</code> text fallback. Verified today: <code>grep -rn "import docx"</code> over <code>ppxai/</code> and <code>tests/</code> returns <strong>nothing</strong>, and the only
 two mentions of the name in the tree are that docstring and a comment about
 legacy <code>.doc</code>/<code>.ppt</code>. Adding the dependency would grow every binary by a
 package nothing imports.</p>
@@ -4263,8 +4249,7 @@ file with <strong>no consent prompt</strong>. Confirmed by source + live config:
 <li>The <code>/task</code> interactive consent gate is wired <strong>only</strong> for <code>spawn_subagent</code>
   (<code>agent_v1.py:923–952</code>, <code>consent_policy = spawn_consent or "deny"</code>,
   deny-by-default → parks <code>waiting{consent}</code> + card). Proven live: subagent
-  run <code>run_f07d4f8c3209</code> fired <code>agent_waiting kind=consent</code> → <code>agent_resumed
-  approved:true</code>.</li>
+  run <code>run_f07d4f8c3209</code> fired <code>agent_waiting kind=consent</code> → <code>agent_resumed approved:true</code>.</li>
 <li><strong><code>read_file</code> and every non-spawn tool have no consent tier</strong> — they are
   gated <em>solely</em> by the <code>--tools</code> allowlist. Granting the tool IS the consent.</li>
 <li>The <strong>T2 filesystem seal</strong> (path jail) is the intended confinement, but it
@@ -4397,8 +4382,7 @@ text instead of being refused, because LibreOffice opens it. Minor.</p>
   <code>grep -rn "\.&lt;method&gt;(" vscode-extension/src ppxai tests</code> and a second
   pass, <code>grep -rn "&lt;method&gt;" vscode-extension --include="*.ts" --include="*.js" | grep -v node_modules | grep -v httpClient.ts</code>,
   both return nothing outside their own definitions in <code>httpClient.ts</code>.
-  These four were the HTTP-client half of the <code>/ls</code>/<code>/tree</code>/<code>/context
-  reload</code>/<code>/context show</code> VSCode intercepts that step 5 replaced with
+  These four were the HTTP-client half of the <code>/ls</code>/<code>/tree</code>/<code>/context reload</code>/<code>/context show</code> VSCode intercepts that step 5 replaced with
   factory routing (<code>POST /command/&lt;name&gt;</code>) — the intercepts calling them
   were deleted, the client methods were not.
 - <code>ppxai/rich/ui.py::display_tool_help</code> had no production caller.

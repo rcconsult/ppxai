@@ -1343,8 +1343,7 @@ module-level <code>Path.home()</code> root cause.</p>
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>tests/test_v1_session_migration.py<span class="w"> </span>-q<span class="w">   </span><span class="c1"># 9 passed</span>
 </span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>stat<span class="w"> </span>-c<span class="w"> </span><span class="s1">'%y'</span><span class="w"> </span>~/.ppxai/session-state.json<span class="w">      </span><span class="c1"># 23:08:06  ← the test wrote it</span>
 </span></code></pre></div>
-<p>The pointer then named a fixture session (<code>v1_with_image</code>, <code>working_dir:
-/home/user/projects/ops</code> — not a path on the machine). The TUI found a pointer
+<p>The pointer then named a fixture session (<code>v1_with_image</code>, <code>working_dir: /home/user/projects/ops</code> — not a path on the machine). The TUI found a pointer
 whose session file did not exist, cleared it as stale (correct behaviour), fell
 back to newest-on-disk, and restored nothing.</p>
 <p>Web and VSCode were unaffected because the server resolves sessions through its
@@ -1451,8 +1450,7 @@ getting it backwards is how this class of bug recurs:</p>
   first means every one of them resolves into the throwaway home, including
   ones nobody remembered to list. <code>tests/conftest.py::_redirect_home_to_tmp</code>
   does exactly this, and asserts the ordering premise instead of trusting
-  it (<code>tests/test_home_hermeticity.py::TestTheRedirectIsInstalled::
-  test_no_ppxai_module_was_imported_before_the_redirect</code>).</li>
+  it (<code>tests/test_home_hermeticity.py::TestTheRedirectIsInstalled:: test_no_ppxai_module_was_imported_before_the_redirect</code>).</li>
 </ul>
 <h2 id="the-rule">The rule<a class="headerlink" href="#the-rule" title="Permanent link">&para;</a></h2>
 <ul>

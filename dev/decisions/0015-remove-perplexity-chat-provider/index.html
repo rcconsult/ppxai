@@ -1460,8 +1460,7 @@ INFO event. The owner's <code>~/.ppxai/session-state.json</code> records
 </ul>
 <h2 id="implementation-notes-2026-09-27">Implementation notes (2026-09-27)<a class="headerlink" href="#implementation-notes-2026-09-27" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>The block is filtered in one place.</strong> <code>config/providers.py::
-  _get_providers()</code> drops removed providers, so the provider list, the
+<li><strong>The block is filtered in one place.</strong> <code>config/providers.py:: _get_providers()</code> drops removed providers, so the provider list, the
   default, <code>config.PROVIDERS</code>, <code>set_provider</code>, <code>/v1/oneshot</code> and the task
   tier agree without each checking. <code>set_provider</code> also refuses by name,
   with the message; the filter alone already made it return False (no API

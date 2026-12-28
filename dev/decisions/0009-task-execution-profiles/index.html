@@ -1495,11 +1495,7 @@ that can't take effect" (<code>network_policy.py</code> L179-187). A pin contrad
 per-provider override is the same class of dead config.</p>
 <p><strong>Sign-off Q5 settles the pin's semantics, and the divergence fix follows from
 it:</strong> <code>preferred</code> becomes an <strong>ordering</strong>, with narrowing available only via an
-explicit <code>strict: true</code>. The alternative — making <code>pinned_web_search_backend()
-provider-aware while *preserving* hard-pin semantics — would have made the two
-resolvers agree, but by ratifying the "only, never fall back" reading that is the
-opposite of the session parity Problems 1-3 ask for. Under the settled ordering
-semantics the divergence largely dissolves by construction: with no</code>strict`
+explicit <code>strict: true</code>. The alternative — making <code>pinned_web_search_backend() provider-aware while *preserving* hard-pin semantics — would have made the two resolvers agree, but by ratifying the "only, never fall back" reading that is the opposite of the session parity Problems 1-3 ask for. Under the settled ordering semantics the divergence largely dissolves by construction: with no</code>strict`
 flag there is no narrowing to disagree about, and the shared resolver (see
 "Requires", below) is what keeps the two call sites in agreement when there is.</p>
 <hr />
@@ -1537,8 +1533,7 @@ migration.</p>
 schema shape — a profile <em>is</em> an <code>AgentSpec</code> mapping in a config location.</p>
 <h3 id="2-per-tool-egress-baselines-generalize-task_default_allow-toolstoolegress">2. Per-tool egress baselines (generalize <code>task_default_allow</code> → <code>tools.&lt;tool&gt;.egress</code>)<a class="headerlink" href="#2-per-tool-egress-baselines-generalize-task_default_allow-toolstoolegress" title="Permanent link">&para;</a></h3>
 <p>The egress baseline becomes per-tool, not <code>web_search</code>-only, under the ADR 0010
-final name <strong><code>tools.&lt;tool&gt;.egress</code></strong> (today's <code>tools.web_search.
-task_default_allow</code> is the legacy spelling, honored during the dual-read
+final name <strong><code>tools.&lt;tool&gt;.egress</code></strong> (today's <code>tools.web_search. task_default_allow</code> is the legacy spelling, honored during the dual-read
 window). <code>_with_task_default_allow</code> reads the union across the run's granted
 tools. This <strong>subsumes Item 52</strong>: <code>get_weather</code>'s key-free hosts (Open-Meteo,
 https wttr.in) become <code>tools.get_weather.egress</code> (or a profile's <code>network</code>),
@@ -1578,8 +1573,7 @@ consequences must be documented rather than discovered: the run loses the
 fallback chain, so a single backend outage returns it to closed-book; and the
 existing "a backend pinned without its API key is no pin at all" fail-safe
 (<code>network_policy.py</code> L179-187) is what keeps a dead <code>strict</code> pin from silently
-starving enrichment. <code>/doctor</code> should warn on <code>strict: true</code> + <code>enrichment:
-true</code> for exactly that reason. <code>strict</code> is therefore <strong>compatible</strong> with
+starving enrichment. <code>/doctor</code> should warn on <code>strict: true</code> + <code>enrichment: true</code> for exactly that reason. <code>strict</code> is therefore <strong>compatible</strong> with
 enrichment — it is not a grant-time error.</p>
 <h3 id="4-v1oneshot-enrichment-model-triggered-search-via-a-scoped-slice-of-the-task-tier-loop">4. <code>/v1/oneshot</code> enrichment — model-triggered search via a scoped slice of the task-tier loop<a class="headerlink" href="#4-v1oneshot-enrichment-model-triggered-search-via-a-scoped-slice-of-the-task-tier-loop" title="Permanent link">&para;</a></h3>
 <p>Oneshot is where the closed-book problem bites hardest: a custom or local model
@@ -1928,8 +1922,7 @@ compete.</p>
   exactly <code>{task, system, tools, provider, model, budget, network, read_paths}</code>
   (<code>agent_spec.py</code> L38-39), and <code>spec_from_mapping</code> <strong>drops unknown keys with a
   warning</strong> (<code>agent_spec.py</code> L110-112). So a profile written per §1 today
-  resolves to a grant with no <code>web_search</code> and an <code>ignored unknown spec keys:
-  ['enrichment']</code> line buried in <code>spec.warnings</code> — the silent closed-book failure
+  resolves to a grant with no <code>web_search</code> and an <code>ignored unknown spec keys: ['enrichment']</code> line buried in <code>spec.warnings</code> — the silent closed-book failure
   of Problem 3, arriving through the very feature meant to fix it. The field must
   land in <code>_SPEC_FIELDS</code>, in normalization (scalar, tri-state:
   true / false / absent-means-inherit), and in the §5 resolution order.
@@ -1973,8 +1966,7 @@ compete.</p>
 this repo", caveats C1–C5, asks A1–A3). ppxai-sre is the primary Stage-2
 consumer, so this ADR must not contradict its ownership boundaries.</p>
 <p><strong>Aligned — profiles are a config convenience OVER the primitive, and SRE
-doesn't consume them.</strong> ppxai-sre drives runs through the <strong>wire</strong> (<code>POST
-/v1/agent/run</code> + tools, C4) with an explicit per-run grant it computes itself;
+doesn't consume them.</strong> ppxai-sre drives runs through the <strong>wire</strong> (<code>POST /v1/agent/run</code> + tools, C4) with an explicit per-run grant it computes itself;
 it does not select ppxai config profiles. A profile is resolved to the same
 <code>AgentSpec</code>/<code>tools</code>/<code>network</code> a request already carries, so the wire surface SRE
 depends on is <strong>unchanged</strong> — profiles add a naming/default layer local operators
@@ -2026,8 +2018,7 @@ conflict with A2 and must be re-litigated with the SRE boundary in view.</p>
 <h2 id="sign-off">Sign-off<a class="headerlink" href="#sign-off" title="Permanent link">&para;</a></h2>
 <h3 id="settled-2026-08-01">Settled (2026-08-01)<a class="headerlink" href="#settled-2026-08-01" title="Permanent link">&para;</a></h3>
 <ol>
-<li><strong>Precedence</strong> — <strong>the draft order stands: <code>request &gt; spec &gt; profile &gt;
-   default_subagent &gt; built-in default</code>.</strong> A <code>--spec</code> file is authored for one
+<li><strong>Precedence</strong> — <strong>the draft order stands: <code>request &gt; spec &gt; profile &gt; default_subagent &gt; built-in default</code>.</strong> A <code>--spec</code> file is authored for one
    run; a profile is a standing, curated grant — so the spec is the more specific
    layer and correctly outranks the profile.</li>
 </ol>

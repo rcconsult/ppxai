@@ -1679,8 +1679,7 @@ in <code>test_pdf_tools.py</code>, <code>test_csv_tools.py</code>, <code>test_ex
 <li><strong>T5 run park:</strong> a run needing a human decision emits <code>AGENT_WAITING</code>
   (<code>token</code>, <code>ttl_s</code> — the field is <code>token</code>, not <code>resume_token</code>; see
   <code>ppxai/engine/agent_runs.py:769</code>) and halts at <code>status=waiting</code>. The human answers
-  via <code>POST /v1/agent/runs/{id}/respond</code> (<code>RespondRequest{token, approved?,
-  text?}</code>); a consent park requires <code>approved: true</code> to proceed — a
+  via <code>POST /v1/agent/runs/{id}/respond</code> (<code>RespondRequest{token, approved?, text?}</code>); a consent park requires <code>approved: true</code> to proceed — a
   text-only answer is a denial. If the TTL lapses before a response, the
   park resolves to denial, same fail-closed posture as shell consent.</li>
 <li>See <a href="../agent-task-lifecycle.html">docs/agent-task-lifecycle.html</a> for the

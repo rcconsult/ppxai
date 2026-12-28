@@ -1614,8 +1614,7 @@ protocol already has to route around it:</p>
 </table>
 <p><code>GeminiProvider._convert_messages</code>
 (<a href="../../ppxai/engine/providers/gemini.py#L655"><code>gemini.py:655</code></a>) overrides the
-base method <strong>with an incompatible return type</strong> — <code>(contents,
-system_instruction)</code> instead of <code>List[Dict[str, Any]]</code>. That is a Liskov
+base method <strong>with an incompatible return type</strong> — <code>(contents, system_instruction)</code> instead of <code>List[Dict[str, Any]]</code>. That is a Liskov
 violation living in shipped code, and it exists because the base class
 asserts a shape only one protocol uses.</p>
 <p>There is a second, sharper consequence. ADR 0006's wire validator
@@ -2286,8 +2285,7 @@ site).</p>
 <p><strong>Measured demotion risk (2026-08-30, example config + a real user config,
 90 configured models): 14 models resolve their mode via the profile default
 alone, and the conservative default demotes effectively none of them</strong> —
-13 are held native by a provider-level <code>capabilities.native_tool_calling:
-true</code> (which the translation above preserves), and the 14th
+13 are held native by a provider-level <code>capabilities.native_tool_calling: true</code> (which the translation above preserves), and the 14th
 (<code>meta-llama/Llama-3-70b</code> on example <code>local-vllm</code>) is already configured
 <code>prompt_based</code>, so the new default agrees with it. <strong>One exception needs an
 explicit row:</strong> <code>gpt-5.1</code> on <code>openai</code> is native by the shipped code table

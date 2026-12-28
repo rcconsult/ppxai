@@ -1309,8 +1309,7 @@ flushed yet.</p>
 thing you actually want to run.</p>
 <h3 id="2b-and-byte-count-is-not-the-tell-either">2b. …and byte count is not the tell either<a class="headerlink" href="#2b-and-byte-count-is-not-the-tell-either" title="Permanent link">&para;</a></h3>
 <p>The obvious lesson from §2 is "watch for no new bytes since launch". That is
-<strong>wrong</strong>, and measuring it is how we found out: a command ending in <code>| tail
--N</code> legitimately sits at <strong>0 bytes for its entire run</strong>, because <code>tail</code>
+<strong>wrong</strong>, and measuring it is how we found out: a command ending in <code>| tail -N</code> legitimately sits at <strong>0 bytes for its entire run</strong>, because <code>tail</code>
 buffers until the upstream pipeline ends.</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>pytest<span class="w"> </span>tests/...<span class="w"> </span>-q<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-3<span class="w"> </span>&gt;<span class="w"> </span>run.log<span class="w"> </span><span class="p">&amp;</span>
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>sleep<span class="w"> </span><span class="m">3</span><span class="p">;</span><span class="w"> </span>wc<span class="w"> </span>-c<span class="w"> </span>&lt;<span class="w"> </span>run.log<span class="w">   </span><span class="c1"># 0   — healthy, still running</span>
@@ -1335,8 +1334,7 @@ Quoting either without saying which denominator produced it misleads. Use
 looked for. Widened, the count was 24.</p>
 <p>The inverse also happened: a search for <code>patch("ppxai.engine.task_authorizer.X")</code>
 returned zero hits and was read as "this annotation is unfounded". But a patch
-does not have to name the importing module — <code>monkeypatch.setattr(provmod,
-"get_provider_class", boom)</code> patches the <strong>source</strong> module, and the lazy import
+does not have to name the importing module — <code>monkeypatch.setattr(provmod, "get_provider_class", boom)</code> patches the <strong>source</strong> module, and the lazy import
 is what routes the call through it. Hoisting those imports broke seven tests.
 The zero-hit count was measuring the wrong shape.</p>
 <h2 id="why-this-species-is-worth-its-own-lesson">Why this species is worth its own lesson<a class="headerlink" href="#why-this-species-is-worth-its-own-lesson" title="Permanent link">&para;</a></h2>

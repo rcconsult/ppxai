@@ -1446,8 +1446,7 @@ plan.</p>
 <ol>
 <li><code>uv sync --extra mcp</code> (one-time; installs <code>mcp&gt;=1.0</code>).</li>
 <li>Install <code>ppxai-outlook-agent</code> to <code>~/.local/bin/</code> (peer ships
-   either a PyInstaller build or <code>pipx install
-   ppxai-sre-agent-outlook-monitor</code>).</li>
+   either a PyInstaller build or <code>pipx install ppxai-sre-agent-outlook-monitor</code>).</li>
 <li>Run <code>ppxai-outlook-agent bootstrap-token</code> once to populate the
    token cache (device-code flow for the cloud path).</li>
 <li>Add to <code>~/.ppxai/ppxai-config.json</code>:
@@ -1491,12 +1490,10 @@ plan.</p>
      by name, owns spawn/reap, exposes <code>tools()</code> aggregating across
      servers.</li>
 <li><code>tool_wrapper.py</code> — <code>MCPTool(BaseTool)</code>: bridges
-     <code>ToolManager</code>-expected interface to <code>MCPRegistry.call_tool(server,
-     tool, args)</code>.</li>
+     <code>ToolManager</code>-expected interface to <code>MCPRegistry.call_tool(server, tool, args)</code>.</li>
 <li><code>config.py</code> — schema + loader for the <code>mcp_servers</code> block in
      <code>ppxai-config.json</code>.</li>
-<li><code>events.py</code> — new <code>EventType.MCP_SERVER_STARTED /
-     MCP_SERVER_STOPPED / MCP_SERVER_ERROR / MCP_TOOL_CALLED</code> so the
+<li><code>events.py</code> — new <code>EventType.MCP_SERVER_STARTED / MCP_SERVER_STOPPED / MCP_SERVER_ERROR / MCP_TOOL_CALLED</code> so the
      four clients can react via the existing SSE stream.</li>
 <li><strong>Bootstrap hook</strong> — extend <code>EngineClient.__init__</code> (or whatever
    already calls <code>_register_builtin_tools</code>) to invoke
@@ -1528,10 +1525,8 @@ plan.</p>
      log file</li>
 <li><code>/mcp reload</code> → re-read config + reconcile (no full engine
      restart)
-   Uses the standard envelope (<code>{ok, result, side_effects, events,
-   version}</code>) like every other command since v1.18.1.</li>
-<li><strong>AppState extension</strong> — new <code>appstate.mcp_servers: {name →
-   {status, tools_count, last_error}}</code> field. JSON schema in
+   Uses the standard envelope (<code>{ok, result, side_effects, events, version}</code>) like every other command since v1.18.1.</li>
+<li><strong>AppState extension</strong> — new <code>appstate.mcp_servers: {name → {status, tools_count, last_error}}</code> field. JSON schema in
    <code>engine/app_state_schema.json</code> + sentinel-test parity across JS
    (<code>web/shared/app-state.js</code>) and TS (<code>vscode-extension/src/appState.ts</code>).</li>
 <li><strong>Per-client surface</strong> (minimum viable Day-0):</li>
@@ -1776,8 +1771,7 @@ because:
 <li>[ ] <code>uv sync --extra mcp</code> then a fresh ppxai start spawns an
   <code>outlook-monitor</code> child when configured.</li>
 <li>[ ] <code>/mcp list</code> shows the server as running with 6 tools.</li>
-<li>[ ] <code>/tools</code> lists <code>outlook.{search_messages, scan_headers,
-  get_message, list_recent, top_senders, sync_status}</code> with
+<li>[ ] <code>/tools</code> lists <code>outlook.{search_messages, scan_headers, get_message, list_recent, top_senders, sync_status}</code> with
   <code>source: "mcp:outlook"</code>.</li>
 <li>[ ] An LLM tool call to <code>outlook.list_recent</code> succeeds end-to-end
   in all four clients.</li>

@@ -1652,8 +1652,7 @@ cover this case.</p>
 <ol>
 <li><strong>A user attached a screenshot to gpt-5.5 on an internal
    <code>https://your-vllm-host/v1</code>-style OpenAI-compat endpoint.</strong> The endpoint's strict
-   validator returned <code>"Invalid chat format. Unexpected keys in a
-   message content image dict."</code> The attachment was silently
+   validator returned <code>"Invalid chat format. Unexpected keys in a message content image dict."</code> The attachment was silently
    dropped — the model never saw it.</li>
 <li><strong>ADR 0004's v1 gateway (<code>POST /v1/oneshot</code>) is the supported
    external surface for ppxai-sre.</strong> Future ppxai-sre agents will
@@ -2082,8 +2081,7 @@ before moving to the next.</p>
 </li>
 <li>
 <p><strong>Drop in-block keys from producer.</strong> <code>file_preprocessing.py</code>
-   line 264-272 emits the spec-clean <code>{"type": "image_url",
-   "image_url": {"url": ...}}</code> shape only. The corresponding writes
+   line 264-272 emits the spec-clean <code>{"type": "image_url", "image_url": {"url": ...}}</code> shape only. The corresponding writes
    in <code>session._rewrite_content_for_serialize</code> (lines 339-340,
    349-350) also drop — the function still rewrites data URIs to
    <code>file://uploads/...</code> references but doesn't re-populate name/file_id

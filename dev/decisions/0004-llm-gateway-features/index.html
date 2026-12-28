@@ -1477,8 +1477,7 @@ need their own <code>oneshot()</code> with provider-specific quirks
 Responses API). Each is independently small but together they're a
 pre-emptive scope expansion. Defer until a user actually asks.
 The 400 message names this explicitly so the gap is visible:
-<code>"Provider X doesn't support /v1/oneshot yet. Use POST /chat with
-X-Session-Id for now."</code></p>
+<code>"Provider X doesn't support /v1/oneshot yet. Use POST /chat with X-Session-Id for now."</code></p>
 <h3 id="why-single-shared-token-for-v1-auth-not-multi-token">Why single shared token for v1 auth, not multi-token?<a class="headerlink" href="#why-single-shared-token-for-v1-auth-not-multi-token" title="Permanent link">&para;</a></h3>
 <p>Multi-token requires a registry, persistence, rotation mechanism,
 revocation API — see ADR 0004's complement in

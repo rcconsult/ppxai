@@ -1419,8 +1419,7 @@ Three sentinel tests in <code>tests/test_engine_client_protocol.py</code> pin:</
 <ul>
 <li>Real <code>EngineClient</code> satisfies the protocol structurally
   (<code>isinstance(engine, EngineClientProtocol)</code>).</li>
-<li>Structural satisfaction, not inheritance — <code>EngineClientProtocol
-  not in EngineClient.__mro__</code>.</li>
+<li>Structural satisfaction, not inheritance — <code>EngineClientProtocol not in EngineClient.__mro__</code>.</li>
 <li>Neither <code>protocol.py</code> nor <code>context.py</code> slip back to importing the
   concrete class.</li>
 </ul>
@@ -1436,8 +1435,7 @@ Three sentinel tests in <code>tests/test_engine_client_protocol.py</code> pin:</
 macOS, Windows (esbuild's <code>optionalDependencies</code> install the right
 native binary per host). <code>vscode:prepublish</code> runs the production
 bundle so <code>vsce package</code> always ships minified.</p>
-<p>CI gains a 500 KB VSIX size-budget gate using <code>stat -c%s ||
-stat -f%z</code> (Linux+BSD compatible) so any future dep that bloats
+<p>CI gains a 500 KB VSIX size-budget gate using <code>stat -c%s || stat -f%z</code> (Linux+BSD compatible) so any future dep that bloats
 the bundle fails the build instead of silently shipping.</p>
 <table>
 <thead>
@@ -1667,8 +1665,7 @@ caught us out three times in the same shape:</p>
   the actual architecture (<code>EventType</code>, <code>CommandResult</code>,
   <code>SessionManager</code>, <code>BaseTool</code>, <code>BaseProvider</code>,
   <code>ToolManagerProtocol</code>).</li>
-<li><strong>Subtree-build pattern documented.</strong> <code>c:\tmp\subtree_build.py
-  &lt;input_path&gt; &lt;output_dir&gt;</code> runs the AST-only graphify pipeline
+<li><strong>Subtree-build pattern documented.</strong> <code>c:\tmp\subtree_build.py &lt;input_path&gt; &lt;output_dir&gt;</code> runs the AST-only graphify pipeline
   against a subtree. Used 5 times this branch (<code>engine</code>, <code>server</code>,
   <code>commands</code>, <code>vscode</code>, <code>tui</code>) to surface subsystem-internal
   structure that the whole-repo graph hides.</li>

@@ -1729,10 +1729,8 @@ payload dict.</p>
 <h3 id="extra_body-config-pass-through-tier-1-1"><code>extra_body</code> config pass-through (Tier 1 #1)<a class="headerlink" href="#extra_body-config-pass-through-tier-1-1" title="Permanent link">&para;</a></h3>
 <p>New <code>ppxai/config/providers.py::get_extra_body()</code> resolves a
 per-provider / per-model <code>extra_body</code> dict (provider defaults, model
-overrides win on conflict; comment keys stripped). <code>BaseProvider.
-_get_extra_body()</code> is a thin instance wrapper. <code>openai_compat.py</code>
-forwards the resolved dict via <code>client.chat.completions.create(
-extra_body=...)</code> only when non-empty (empty dict skipped to avoid
+overrides win on conflict; comment keys stripped). <code>BaseProvider. _get_extra_body()</code> is a thin instance wrapper. <code>openai_compat.py</code>
+forwards the resolved dict via <code>client.chat.completions.create( extra_body=...)</code> only when non-empty (empty dict skipped to avoid
 breaking strict endpoints).</p>
 <p>Config example:</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">"providers"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
@@ -1759,8 +1757,7 @@ via an in-prompt convention: <code>/think</code> enables, <code>/no_think</code>
 This is distinct from <code>chat_template_kwargs.enable_thinking</code> (Qwen3.5
 / GLM go via <code>extra_body</code>) — nemotron has no extra-body knob.</p>
 <p><code>ppxai/config/providers.py::get_reasoning_trigger()</code> resolves a
-per-provider / per-model <code>reasoning_trigger</code> string. <code>BaseProvider.
-_apply_reasoning_trigger()</code> appends the configured marker on its own
+per-provider / per-model <code>reasoning_trigger</code> string. <code>BaseProvider. _apply_reasoning_trigger()</code> appends the configured marker on its own
 line to the FIRST <code>role == "system"</code> message. Idempotent: skipped
 when already present at the end. When no system message exists, one
 is prepended carrying just the trigger.</p>
@@ -2059,8 +2056,7 @@ then they return 400 with a clear message. +14 tests.</p>
 where the Rich/Textual TUI, web app, and VSCode extension talk to
 ppxai-server on loopback without an <code>Authorization</code> header. When
 set, every non-OPTIONS request needs <code>Authorization: Bearer &lt;token&gt;</code>
-matching the value or gets <code>401</code> with <code>WWW-Authenticate: Bearer
-realm="ppxai"</code>. Token read on every request so operators can rotate
+matching the value or gets <code>401</code> with <code>WWW-Authenticate: Bearer realm="ppxai"</code>. Token read on every request so operators can rotate
 without restart; empty/whitespace values treated as auth disabled
 (prevents lockout from a stray empty config). CORS preflight
 exempted — browsers don't send <code>Authorization</code> on OPTIONS by spec.

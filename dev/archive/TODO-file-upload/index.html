@@ -3776,8 +3776,7 @@ an out-of-scope variable mid-function:</p>
 </span><span id="__span-21-7"><a id="__codelineno-21-7" name="__codelineno-21-7" href="#__codelineno-21-7"></a>    <span class="n">headers</span><span class="o">=</span><span class="p">{</span><span class="s2">"Cache-Control"</span><span class="p">:</span> <span class="s2">"no-cache, must-revalidate"</span><span class="p">}</span>
 </span><span id="__span-21-8"><a id="__codelineno-21-8" name="__codelineno-21-8" href="#__codelineno-21-8"></a><span class="p">)</span>
 </span></code></pre></div>
-<p>Tool <strong>reported success</strong>: <code>"✓ Successfully applied patch to
-ppxai/server/routes/static.py (91 lines modified, +12 lines)"</code>.
+<p>Tool <strong>reported success</strong>: <code>"✓ Successfully applied patch to ppxai/server/routes/static.py (91 lines modified, +12 lines)"</code>.
 The same run also corrupted <code>ppxai/web/shared/formatters.js</code> — Node
 <code>-c</code> fails with <code>SyntaxError: Unexpected token '}'</code>.</p>
 <p><strong>Why this is serious.</strong>
@@ -3963,8 +3962,7 @@ three back-to-back 400 errors from Perplexity sonar-reasoning-pro:</p>
 <p>Tracing the request:
 1. Previous turn ended with an <code>assistant</code> message in session history
 2. VSCode sent <code>POST /chat</code> carrying a "user" turn whose body was
-   ONLY a context block: <code>"[Context: Working in VSCode workspace
-   \"ppxai\" at /path/to/ppxai]"</code> — no actual user
+   ONLY a context block: <code>"[Context: Working in VSCode workspace \"ppxai\" at /path/to/ppxai]"</code> — no actual user
    prompt following
 3. Perplexity saw <code>assistant → context (treated as user) → assistant</code>
    but somewhere in the sequence the pattern broke its strict

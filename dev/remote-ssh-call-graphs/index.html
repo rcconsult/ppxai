@@ -1297,8 +1297,7 @@ disagree, fix the graph.</p>
 <h2 id="the-spine-two-processes-one-browser-origin">The spine: two processes, one browser origin<a class="headerlink" href="#the-spine-two-processes-one-browser-origin" title="Permanent link">&para;</a></h2>
 <p>The hub is <strong>not a separate program</strong>. It is the local <code>ppxai-server</code>, which
 turns the hub on when <code>remote.hosts</code> names at least one host. Each remote
-server is <strong>the same <code>ppxai-server</code> binary</strong>, started with <code>--uds --announce
---detach</code>. The hub reaches it through the user's own <code>ssh</code>.</p>
+server is <strong>the same <code>ppxai-server</code> binary</strong>, started with <code>--uds --announce --detach</code>. The hub reaches it through the user's own <code>ssh</code>.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a> browser  ── http://127.0.0.1:54320 ──┬── /…                 local flow (unchanged)
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>                                      │     middleware → routes → EngineClient → providers/tools (LOCAL)
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>                                      │

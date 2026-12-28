@@ -1498,8 +1498,7 @@ rewrite, transparent to the user, opt-out via config.</p>
 </ul>
 <h2 id="safety-classification-interaction">Safety classification interaction<a class="headerlink" href="#safety-classification-interaction" title="Permanent link">&para;</a></h2>
 <p>The shell tool requests user consent on the <strong>raw</strong> command, before any
-wrapping happens. So in normal flow the consent classifier sees <code>git
-status</code>, not <code>rtk git status</code>, and the wrapping doesn't change the
+wrapping happens. So in normal flow the consent classifier sees <code>git status</code>, not <code>rtk git status</code>, and the wrapping doesn't change the
 safety verdict.</p>
 <p>Even so, the classifier strips leading wrapper tokens via the registry
 before pattern matching. This handles the corner case where a user

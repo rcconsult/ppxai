@@ -1633,8 +1633,7 @@ onto <code>response_mime_type</code> / <code>response_schema</code>:</p>
   existing tool-schema sanitizer and then stripped of <code>additionalProperties</code>.
   The strip is load-bearing and the mechanism is worth knowing: the
   google-genai SDK's <code>Schema</code> model <strong>accepts</strong> that key — so nothing fails
-  client-side — while the REST API answers <code>400 INVALID_ARGUMENT — Unknown
-  name "additional_properties" at 'generation_config.response_schema'</code>. It is
+  client-side — while the REST API answers <code>400 INVALID_ARGUMENT — Unknown name "additional_properties" at 'generation_config.response_schema'</code>. It is
   in virtually every OpenAI-generated schema. <strong>Passing SDK validation is not
   evidence the API will accept a payload</strong>, and only a live call surfaces the
   gap: this one was found by a 502 after unit tests were green.</li>

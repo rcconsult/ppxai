@@ -1228,8 +1228,7 @@ opened (3.0–3.1 s uptime), and the terminal showed <code>^C</code> followed by
 and the server survived, which is why nobody had seen it.</p>
 <p>The evidence that pinned it, in order: <code>~/.ppxai/logs/server-debug.log</code>
 (<code>Received SIGINT</code>, <code>reason: ctrl_c</code>; the Stop button logs
-<code>api_request</code>), the "Python Environments" output log (<code>Shell execution
-timed out: source …/activate</code> ~200 ms after each SIGINT), and the
+<code>api_request</code>), the "Python Environments" output log (<code>Shell execution timed out: source …/activate</code> ~200 ms after each SIGINT), and the
 extension's own code (<code>grep -n "x03\|sendText" vscode-extension/src/*.ts</code>
 showed nothing of ours sends Ctrl+C there).</p>
 <h2 id="whats-actually-true">What's actually true<a class="headerlink" href="#whats-actually-true" title="Permanent link">&para;</a></h2>
