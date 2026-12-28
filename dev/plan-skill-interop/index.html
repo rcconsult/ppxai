@@ -1,0 +1,1901 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Multi-LLM Interface for Developers - Terminal & VSCode">
+      
+      
+      
+        <link rel="canonical" href="https://rcconsult.github.io/ppxai/dev/plan-skill-interop/">
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Plan — Claude ⇄ ppxai skill interop (claude2ppxai, ppxai2claude) - ppxai Documentation</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="blue" data-md-color-accent="cyan">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#plan-claude-ppxai-skill-interop-claude2ppxai-ppxai2claude" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="ppxai Documentation" class="md-header__button md-logo" aria-label="ppxai Documentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            ppxai Documentation
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Plan — Claude ⇄ ppxai skill interop (claude2ppxai, ppxai2claude)
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="blue" data-md-color-accent="cyan"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="blue" data-md-color-accent="cyan"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/rcconsult/ppxai" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    rcconsult/ppxai
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="ppxai Documentation" class="md-nav__button md-logo" aria-label="ppxai Documentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    ppxai Documentation
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/rcconsult/ppxai" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    rcconsult/ppxai
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting Started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../provider-setup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Provider Setup
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User Guides
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    User Guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../task-agent-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task Agent Platform
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../session-agent-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Session Agent Mode
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bootstrap-context-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bootstrap Context
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../context-injection/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Context Injection
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../checkpoint-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Checkpoint & Undo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../file-editing-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    File Editing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../shell-consent-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Shell Consent
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Development
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Development
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../custom-tool-development-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom Tools
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../custom-command-development-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom Commands
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ollama-limitations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ollama Limitations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../vllm-tool-calling-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    vLLM Tool Calling
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../container-tools-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Container Tools
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../autorouter-config/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Autorouter Config
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release Notes
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Release Notes
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../RELEASE-NOTES-v1.16.1.md" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    v1.16.1
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../RELEASE-NOTES-v1.16.0.md" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    v1.16.0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../RELEASE-NOTES-v1.15.6.md" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    v1.15.6
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#goal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Goal
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#not-in-this-plan" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Not in this plan
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#facts-the-design-rests-on-checked-2026-12-28" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Facts the design rests on (checked 2026-12-28)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#design-one-portable-skillmd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Design: one portable SKILL.md
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Design: one portable SKILL.md">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#how-ppxai-reads-a-portable-skill-phase-1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How ppxai reads a portable skill (Phase 1)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#converter-claude2ppxai" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Converter: claude2ppxai
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#converter-ppxai2claude" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Converter: ppxai2claude
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tool-names" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tool names
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#round-trip-guarantees-tested-in-phase-2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Round-trip guarantees (tested in Phase 2)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#where-the-code-lives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where the code lives
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#security" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Security
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#phase-0-decisions-no-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 0 — Decisions (no code)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#phase-1-ppxai-reads-the-portable-form-size-s" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 1 — ppxai reads the portable form (size S)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#phase-2-converter-library-both-directions-size-m" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 2 — Converter library, both directions (size M)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#phase-3-skill-command-size-sm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 3 — /skill command (size S–M)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#phase-4-owner-trial" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase 4 — Owner trial
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#follow-ups-separate-plans" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Follow-ups (separate plans)
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="plan-claude-ppxai-skill-interop-claude2ppxai-ppxai2claude">Plan — Claude ⇄ ppxai skill interop (claude2ppxai, ppxai2claude)<a class="headerlink" href="#plan-claude-ppxai-skill-interop-claude2ppxai-ppxai2claude" title="Permanent link">&para;</a></h1>
+<p><strong>Date:</strong> 2026-12-28
+<strong>Status:</strong> Proposed. Nothing built. Phase 0 needs the owner's answers, and
+the design wants an ADR (0022, written in Phase 0) before code.
+<strong>Background:</strong> <a href="../research/2026-12-28-claude-skills-vs-ppxai-skills/">research/2026-12-28-claude-skills-vs-ppxai-skills.md</a>
+(side-by-side of the two formats). Builds on <code>/task</code> T3 (spec files) and T4
+(skills) in <a href="../plan-task-command-sequencing/">plan-task-command-sequencing.md</a>.</p>
+<p>Each phase is a gate: it lands with its tests, the owner tries it, and the
+next phase starts on instruction.</p>
+<hr />
+<h2 id="goal">Goal<a class="headerlink" href="#goal" title="Permanent link">&para;</a></h2>
+<p>One skill folder that works unchanged in ppxai <code>/task</code>, Claude Code,
+claude.ai and the Claude API, plus two converters that bring existing skills
+into that form and say plainly what did not carry over:</p>
+<ul>
+<li><strong>claude2ppxai</strong>: a Claude skill becomes a ppxai skill (adds a reviewed
+  tool grant, egress list and budget).</li>
+<li><strong>ppxai2claude</strong>: a ppxai skill becomes a Claude skill (adds the <code>name</code>
+  and <code>description</code> Claude needs, and links its files so Claude reads them).</li>
+</ul>
+<h2 id="not-in-this-plan">Not in this plan<a class="headerlink" href="#not-in-this-plan" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Running scripts.</strong> Converters keep <code>scripts/</code> and report it. Running it
+  in <code>/task</code> needs the container tier (T9).</li>
+<li><strong>The model choosing skills in ppxai chat</strong> (Claude's discovery by
+  description). Without it, an imported Claude skill still has to be started
+  by name. That is its own plan.</li>
+<li><strong>Installing into <code>skills_dir</code>.</strong> That folder belongs to the operator;
+  converters write only under the working directory.</li>
+<li><strong>Fetching skills from the internet</strong> or from a marketplace.</li>
+</ul>
+<hr />
+<h2 id="facts-the-design-rests-on-checked-2026-12-28">Facts the design rests on (checked 2026-12-28)<a class="headerlink" href="#facts-the-design-rests-on-checked-2026-12-28" title="Permanent link">&para;</a></h2>
+<p><strong>Claude side</strong> (<a href="https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview">Agent Skills overview</a>,
+<a href="https://code.claude.com/docs/en/skills">Claude Code skills</a>,
+<a href="https://agentskills.io/specification">Agent Skills specification</a>):</p>
+<ul>
+<li>The open standard allows six front-matter keys: <code>name</code>, <code>description</code>,
+  <code>license</code>, <code>compatibility</code>, <code>metadata</code>, <code>allowed-tools</code>. Outside Claude
+  Code (claude.ai upload, Skills API) <strong>any other key is a hard error</strong>
+  ("Unexpected key(s) in SKILL.md frontmatter"). Claude Code ignores unknown
+  keys and adds its own (<code>when_to_use</code>, <code>disable-model-invocation</code>,
+  <code>user-invocable</code>, <code>model</code>, <code>effort</code>, <code>context</code>, <code>agent</code>, <code>hooks</code>, <code>paths</code>,
+  <code>disallowed-tools</code>, <code>arguments</code>, <code>argument-hint</code>, <code>shell</code>, <code>background</code>).</li>
+<li><code>name</code>: 1–64 characters, <code>a-z</code>, <code>0-9</code> and hyphens, no hyphen at either
+  end, no <code>--</code>, <strong>must match the folder name</strong>, and must not contain the
+  reserved words <code>anthropic</code> or <code>claude</code>.</li>
+<li><code>description</code>: 1–1,024 characters, saying what the skill does and when to
+  use it. <code>compatibility</code>: 1–500 characters, for environment needs.</li>
+<li><code>metadata</code>: <strong>a map from string keys to string values</strong>. Nested maps and
+  lists are not allowed.</li>
+<li><code>allowed-tools</code>: a space-separated string, marked experimental. It
+  <strong>pre-approves</strong> tools ("unlisted tools still need permission"); it does
+  not restrict the skill to them.</li>
+<li>Folder layout: <code>SKILL.md</code>, optional <code>scripts/</code>, <code>references/</code>, <code>assets/</code>.
+  Keep <code>SKILL.md</code> under 500 lines and its body under about 5,000 tokens.
+  Claude reads other files only when <code>SKILL.md</code> links to them.</li>
+<li>Runtime: the Claude API has no network and no package installs; Claude
+  Code has full network; claude.ai depends on the admin's settings.</li>
+</ul>
+<p><strong>ppxai side</strong> (master <code>afd777a2</code>):</p>
+<ul>
+<li><code>SKILL.md</code> is a T3 spec: <code>_SPEC_FIELDS</code> in <code>ppxai/engine/agent_spec.py</code>
+  (<code>task</code>, <code>system</code>, <code>tools</code>, <code>provider</code>, <code>model</code>, <code>budget</code>, <code>network</code>,
+  <code>read_paths</code>, <code>enrichment</code>). Unknown keys are ignored. The body becomes
+  the run's system prompt.</li>
+<li>The whole skill folder is added to the run's read scope
+  (<code>ppxai/engine/agent_skill.py</code>), so <code>references/</code> and <code>assets/</code> are
+  readable with <code>read_file</code>.</li>
+<li>A non-empty <code>scripts/</code> is refused unless <code>allow_skill_scripts</code> is on, and
+  that setting only acknowledges that scripts stay inert
+  (<code>load_skills()</code> in <code>ppxai/engine/task_authorizer.py</code>). A shell tool can
+  never be in a <code>/task</code> grant.</li>
+<li>The grant is exclusive and enforced; egress is denied by default, and each
+  <code>network</code> entry is a bare host or <code>{host, paths}</code> (host may be
+  <code>*.suffix</code>), all under the deployment's egress ceiling.</li>
+<li>Skill names: any name that is safe as a path (<code>reject_unsafe_name</code>),
+  resolved under <code>execution.task.sandbox.skills_dir</code>. Claude's name rules
+  are stricter, so they constrain only the ppxai2claude direction.</li>
+</ul>
+<hr />
+<h2 id="design-one-portable-skillmd">Design: one portable SKILL.md<a class="headerlink" href="#design-one-portable-skillmd" title="Permanent link">&para;</a></h2>
+<p>The front matter holds only the six standard keys, so the file loads
+everywhere Claude does. ppxai's run fields go in <code>metadata</code> under <code>ppxai-</code>
+keys, as strings. The body stays the body: Claude's instructions and ppxai's
+system prompt are the same text.</p>
+<div class="language-markdown highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>---
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>name: fill-word-template
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>description: Fill a Word template from a JSON record. Use when the user asks to produce a letter or form from a .dotx template.
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>compatibility: Needs Python 3 with python-docx.
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>metadata:
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>  ppxai-format: "1"
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>  ppxai-tools: read_file list_directory search_files write_file
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>  ppxai-network: pypi.org files.pythonhosted.org
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="gu">  ppxai-budget: iterations=20 time_s=600</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="gu">---</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="gh"># Fill a Word template</span>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>...
+</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>ppxai field</th>
+<th><code>metadata</code> key</th>
+<th>String form</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tools</code></td>
+<td><code>ppxai-tools</code></td>
+<td>tool names, space-separated</td>
+</tr>
+<tr>
+<td><code>network</code></td>
+<td><code>ppxai-network</code></td>
+<td>one entry per line: <code>host</code> or <code>host /path /path</code>; a single line may list bare hosts space-separated</td>
+</tr>
+<tr>
+<td><code>budget</code></td>
+<td><code>ppxai-budget</code></td>
+<td><code>iterations=N time_s=N tokens=N</code>, any subset</td>
+</tr>
+<tr>
+<td><code>provider</code>, <code>model</code></td>
+<td><code>ppxai-provider</code>, <code>ppxai-model</code></td>
+<td>as is</td>
+</tr>
+<tr>
+<td><code>enrichment</code></td>
+<td><code>ppxai-enrichment</code></td>
+<td><code>true</code> or <code>false</code></td>
+</tr>
+<tr>
+<td><code>read_paths</code></td>
+<td><code>ppxai-read-allow</code>, <code>ppxai-read-deny</code></td>
+<td>one path per line</td>
+</tr>
+<tr>
+<td><code>task</code></td>
+<td><code>ppxai-task</code></td>
+<td>as is (the run's default task)</td>
+</tr>
+<tr>
+<td><code>system</code></td>
+<td>(the body)</td>
+<td>unchanged</td>
+</tr>
+<tr>
+<td>(version)</td>
+<td><code>ppxai-format</code></td>
+<td><code>"1"</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Why <code>metadata</code> and not the alternatives.</strong> Top-level ppxai keys are a hard
+error on claude.ai and the API. A sidecar file (say <code>ppxai.yaml</code>) works, but
+two files drift apart and one gets lost when a skill is zipped by hand.
+<code>metadata</code> keeps one file valid in all four places; its string-only rule is
+why every value above has a string form.</p>
+<p><strong>ppxai keeps reading today's top-level fields.</strong> T3 spec files that are not
+skills use them, and existing skills keep working.</p>
+<h3 id="how-ppxai-reads-a-portable-skill-phase-1">How ppxai reads a portable skill (Phase 1)<a class="headerlink" href="#how-ppxai-reads-a-portable-skill-phase-1" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>name</code> and <code>description</code> become <code>AgentSpec</code> fields (shown by <code>/skill ls</code>
+  and in run metadata). A <code>name</code> that differs from the folder name is a
+  warning, not an error, so existing skills still load.</li>
+<li><code>metadata</code> keys starting with <code>ppxai-</code> fill the spec fields; other
+  <code>metadata</code> keys are kept but ignored.</li>
+<li><strong>A field set both at top level and in <code>metadata</code> with different values
+  refuses the skill</strong> (400 naming the field). The same value in both is
+  fine.</li>
+<li><code>allowed-tools</code> is <strong>never</strong> used as a ppxai grant: it pre-approves in
+  Claude, while a ppxai grant restricts. It is reported, not mapped.</li>
+<li><code>when_to_use</code> and other Claude Code-only keys are ignored with a warning.</li>
+<li>A body over about 5,000 tokens (estimated) gets a warning: ppxai sends the
+  whole body as the system prompt of every run, where Claude loads it only
+  when the skill triggers.</li>
+</ul>
+<hr />
+<h2 id="converter-claude2ppxai">Converter: claude2ppxai<a class="headerlink" href="#converter-claude2ppxai" title="Permanent link">&para;</a></h2>
+<p><strong>Input:</strong> a Claude skill folder, in the portable or the Claude Code
+dialect.</p>
+<ol>
+<li><strong>Check the input.</strong> Front matter parses; <code>name</code> and <code>description</code> meet
+   the standard; <code>SKILL.md</code> is at most 256 KiB (<code>MAX_SPEC_BYTES</code>); the
+   folder is under a size cap; no symlink, absolute path or <code>..</code> leads out
+   of it. A failure stops the conversion with the reason.</li>
+<li><strong>Keep everything Claude needs as is:</strong> body, files, the six standard
+   keys.</li>
+<li><strong>Propose the ppxai fields.</strong> Nothing is widened without an explicit
+   flag:</li>
+<li><code>ppxai-tools</code>: mapped from <code>allowed-tools</code> when present (table below);
+     otherwise the read-only default <code>read_file list_directory search_files</code>.
+     A <code>Bash</code> entry is reported as blocked, since a shell can't be granted.
+     Write tools taken from <code>allowed-tools</code> are kept and flagged for review.</li>
+<li><code>ppxai-network</code>: hosts found in the body, references and scripts are
+     listed in the report as suggestions, and written only with
+     <code>--accept-network</code>.</li>
+<li><code>ppxai-budget</code>: not written unless <code>--budget</code> is given, so the server
+     default applies.</li>
+<li>Claude Code's <code>model</code> is dropped (a Claude model id means nothing to a
+     ppxai provider) and reported.</li>
+<li><strong>Claude Code-only keys</strong> (<code>when_to_use</code>, <code>hooks</code>, <code>paths</code>, …) would make
+   the file a hard error on claude.ai. By default they move into <code>metadata</code>
+   as <code>claude-code-&lt;key&gt;</code> strings (maps such as <code>hooks</code> as JSON), so
+   ppxai2claude can restore them. <code>--keep-claude-code-keys</code> leaves them at
+   top level, and the file then works only in Claude Code and ppxai.</li>
+<li><strong>Scripts</strong> are copied and reported: "<code>/task</code> will refuse this skill
+   unless <code>allow_skill_scripts</code> is on, and even then the scripts never run."</li>
+<li><strong>Report</strong> (printed and written as <code>&lt;out&gt;/&lt;name&gt;.conversion.json</code>, outside
+   the skill folder so it never lands in a run's read scope): what was
+   mapped, defaulted, dropped and blocked, and what needs review; hosts and
+   shell commands found in the body or scripts; the body's estimated token
+   count.</li>
+</ol>
+<p><strong>Output:</strong> a new folder under <code>--out</code> (default
+<code>./converted-skills/&lt;name&gt;/</code>). It is still a valid Claude skill.</p>
+<h2 id="converter-ppxai2claude">Converter: ppxai2claude<a class="headerlink" href="#converter-ppxai2claude" title="Permanent link">&para;</a></h2>
+<p><strong>Input:</strong> a ppxai skill folder with top-level fields, or a bare T3 spec
+<code>.md</code> file.</p>
+<ol>
+<li><strong>Name.</strong> The folder name is made valid for Claude: lowercased, other
+   characters turned into hyphens, <code>--</code> collapsed, at most 64 characters,
+   no reserved word. The output folder takes that name; a change is
+   reported.</li>
+<li><strong>Description.</strong> Taken from <code>description</code> if present. Otherwise a draft
+   is made from the first paragraph of the body or of <code>task</code>, cut to 1,024
+   characters, and flagged <strong>needs review</strong>: a ppxai skill never had to say
+   when to use it. <code>--description</code> overrides it.</li>
+<li><strong>ppxai fields</strong> move into <code>metadata</code> (<code>ppxai-*</code>) without loss.</li>
+<li><strong>Body.</strong> Kept, plus up to three sections Claude needs:</li>
+<li><code>## Reference files</code>: links to each file in <code>references/</code> and
+     <code>assets/</code> that the body doesn't already link, since Claude reads only
+     linked files.</li>
+<li><code>## Scripts</code>: the files in <code>scripts/</code>, noting that ppxai never ran them
+     and they are untested under Claude.</li>
+<li><code>## Limits</code>: the tools, hosts and budget as plain instructions
+     (<code>--no-limits-section</code> leaves it out). Claude does not enforce them, so
+     prose is the only way to carry them. The report says enforcement was
+     lost.</li>
+<li><strong><code>allowed-tools</code></strong> is left out by default: it is experimental and means
+   something different. <code>--target claude-code</code> maps the grant into it as
+   pre-approvals, and restores any <code>claude-code-*</code> keys from <code>metadata</code>.</li>
+<li><strong><code>compatibility</code></strong> says which network hosts the skill needs, if any
+   (maximum 500 characters). The report notes that on the Claude API a
+   skill has no network.</li>
+<li><strong>Check the output</strong> against the standard with the converter's own
+   checker. <code>skills-ref validate</code> is run as well if it happens to be
+   installed, but it is not a dependency.</li>
+</ol>
+<h2 id="tool-names">Tool names<a class="headerlink" href="#tool-names" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Claude Code</th>
+<th>ppxai</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Read</code></td>
+<td><code>read_file</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>Grep</code></td>
+<td><code>search_files</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>Glob</code></td>
+<td><code>list_directory</code></td>
+<td>approximate: no glob patterns</td>
+</tr>
+<tr>
+<td><code>Edit</code></td>
+<td><code>apply_patch</code>, <code>replace_block</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>Write</code></td>
+<td><code>write_file</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>WebFetch</code></td>
+<td><code>fetch_url</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>WebSearch</code></td>
+<td><code>web_search</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>Bash</code>, <code>Bash(…)</code></td>
+<td><code>execute_shell_command</code></td>
+<td>never grantable in <code>/task</code>: blocked, reported</td>
+</tr>
+<tr>
+<td><code>Skill</code>, <code>AskUserQuestion</code>, <code>Agent</code>, <code>NotebookEdit</code>, <code>PowerShell</code>, MCP tools</td>
+<td>none</td>
+<td>dropped, reported</td>
+</tr>
+<tr>
+<td>none</td>
+<td><code>insert_text</code>, <code>delete_lines</code>, <code>get_weather</code>, <code>get_datetime</code>, <code>calculator</code>, <code>read_preview_log</code>, office tools</td>
+<td>described in the <code>## Limits</code> prose only</td>
+</tr>
+</tbody>
+</table>
+<p>The Claude Code docs give no complete tool list, so this table is a starting
+point. Phase 2 pins it in a test, and an unknown name is always reported,
+never guessed.</p>
+<h2 id="round-trip-guarantees-tested-in-phase-2">Round-trip guarantees (tested in Phase 2)<a class="headerlink" href="#round-trip-guarantees-tested-in-phase-2" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>ppxai → Claude → ppxai</strong> gives the same <code>AgentSpec</code> (all nine fields).</li>
+<li><strong>Claude → ppxai → Claude</strong> gives the same body and files byte for byte,
+  and the same front matter as a parsed mapping (key order may change).
+  With <code>--target claude-code</code>, Claude Code-only keys come back too.</li>
+<li><strong>A portable skill is a fixed point:</strong> converting it either way changes
+  nothing; only the report is produced.</li>
+</ul>
+<h2 id="where-the-code-lives">Where the code lives<a class="headerlink" href="#where-the-code-lives" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Library:</strong> <code>ppxai/engine/skill_interop.py</code>. Pure functions: parse, check,
+  convert and emit, returning the files and a report. No network, no
+  execution, no imports from <code>ppxai.commands</code> (the existing engine fence).</li>
+<li><strong>Phase 1 reader change:</strong> <code>ppxai/engine/agent_spec.py</code> (new fields,
+  <code>metadata</code> parsing, the conflict rule). <code>agent_skill.py</code> needs no change.</li>
+<li><strong>Surface (Q3):</strong> proposed is a <code>/skill</code> command with <code>ls</code> (skills in
+  <code>skills_dir</code>, with name and description), <code>check &lt;path&gt;</code> (is it portable,
+  and what would each side make of it), <code>import &lt;path&gt;</code> (claude2ppxai) and
+  <code>export &lt;name|path&gt;</code> (ppxai2claude). It is declared once in <code>CommandSpec</code>
+  (ADR 0007), so web and VSCode get it from the roster; the terminal apps
+  are being retired (ADR 0021). It reads and writes only under the working
+  directory.</li>
+</ul>
+<h2 id="security">Security<a class="headerlink" href="#security" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>An imported skill is untrusted content.</strong> The converter reads text and
+  copies files; it runs nothing, never adds a shell, and never widens the
+  grant past read-only or adds hosts without an explicit flag. Its output is
+  a proposal for an operator to review and install.</li>
+<li><strong>Paths:</strong> symlinks, absolute paths and <code>..</code> are refused, sizes are capped,
+  and a zip-slip check comes with zip input if that is ever added.</li>
+<li><strong><code>skills_dir</code> stays operator-owned.</strong> A skill can't exceed the operator's
+  ceiling, but it sets a run's defaults, so installing one is a deliberate
+  act, not a side effect of <code>/skill import</code>.</li>
+<li><strong>Prompt injection:</strong> the description and body pass through unchanged and
+  are never interpreted. The report lists the URLs and shell commands found
+  in them for a human to read.</li>
+</ul>
+<hr />
+<h2 id="phase-0-decisions-no-code">Phase 0 — Decisions (no code)<a class="headerlink" href="#phase-0-decisions-no-code" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Question</th>
+<th>Proposal</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Q1</td>
+<td>Where ppxai fields travel in a portable skill</td>
+<td><code>metadata</code> <code>ppxai-*</code> strings (above), not top-level keys or a sidecar</td>
+</tr>
+<tr>
+<td>Q2</td>
+<td>A field in both places with different values</td>
+<td>Refuse the skill and name the field</td>
+</tr>
+<tr>
+<td>Q3</td>
+<td>Surface</td>
+<td><code>/skill ls·check·import·export</code> in all clients; an extra <code>scripts/skill-convert.py</code> only if wanted (it would need PyYAML, so <code>uv run</code>)</td>
+</tr>
+<tr>
+<td>Q4</td>
+<td>Default grant for an imported skill</td>
+<td>Read-only: <code>read_file list_directory search_files</code></td>
+</tr>
+<tr>
+<td>Q5</td>
+<td>Claude Code-only keys on import</td>
+<td>Move into <code>metadata</code> as <code>claude-code-*</code>, restorable on export</td>
+</tr>
+<tr>
+<td>Q6</td>
+<td>Record</td>
+<td>ADR 0022 "Skills follow the Agent Skills standard" (Proposed), for the owner to accept</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Exit:</strong> ADR 0022 written with the answers, still Proposed.</p>
+<h2 id="phase-1-ppxai-reads-the-portable-form-size-s">Phase 1 — ppxai reads the portable form (size S)<a class="headerlink" href="#phase-1-ppxai-reads-the-portable-form-size-s" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>agent_spec.py</code>: <code>name</code> and <code>description</code> fields; <code>ppxai-*</code> metadata
+  parsing; the conflict rule; warnings for a name/folder mismatch, ignored
+  Claude Code keys and a large body.</li>
+<li><strong>Tests:</strong></li>
+<li>A portable skill and its top-level twin load into the same <code>AgentSpec</code>.</li>
+<li>A conflict is refused.</li>
+<li>A Claude skill with no <code>ppxai-*</code> keys loads with no grant, so the request
+    must supply tools (the existing 400 path).</li>
+<li>The six standard keys never reach the spec as run fields.</li>
+<li>Each rule is mutation-checked.</li>
+<li><strong>Docs:</strong> the skills section of the <code>/task</code> docs; a CHANGELOG entry.</li>
+</ul>
+<p><strong>Exit:</strong> the owner runs a portable skill through <code>/task</code> on a test
+deployment.</p>
+<h2 id="phase-2-converter-library-both-directions-size-m">Phase 2 — Converter library, both directions (size M)<a class="headerlink" href="#phase-2-converter-library-both-directions-size-m" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>skill_interop.py</code>: checker, both converters, the report type, the
+  tool-name table.</li>
+<li><strong>Tests:</strong></li>
+<li>Hand-written fixtures: a Claude skill in each dialect, a ppxai skill with
+    top-level fields, a portable skill, one with <code>scripts/</code> and one with
+    <code>references/</code> and <code>assets/</code>.</li>
+<li>The three round-trip guarantees.</li>
+<li>Refusals: bad names, a description too long, unknown keys, a symlink
+    out, an oversize file.</li>
+<li>The tool table pinned.</li>
+<li>Nothing in the library opens a socket or a subprocess.</li>
+<li>No user surface yet.</li>
+</ul>
+<p><strong>Exit:</strong> the round-trip tests pass, and the owner reads three sample
+reports.</p>
+<h2 id="phase-3-skill-command-size-sm">Phase 3 — <code>/skill</code> command (size S–M)<a class="headerlink" href="#phase-3-skill-command-size-sm" title="Permanent link">&para;</a></h2>
+<ul>
+<li>A <code>CommandSpec</code> with the four verbs; the web and VSCode results come from
+  the roster; the parity fence holds.</li>
+<li><strong>Tests:</strong> each verb through the <code>/command</code> envelope; output stays inside
+  the working directory; <code>ls</code> with no <code>skills_dir</code> says how to enable it.</li>
+<li>CHANGELOG entry.</li>
+</ul>
+<p><strong>Exit:</strong> the owner imports and exports a skill from the web app.</p>
+<h2 id="phase-4-owner-trial">Phase 4 — Owner trial<a class="headerlink" href="#phase-4-owner-trial" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Import a sample of real Claude skills (for example from a
+  citizen-development kit) and run one through <code>/task</code>.</li>
+<li>Export a ppxai skill and load it in Claude Code and on claude.ai. The
+  claude.ai upload is the strict check, because unknown keys fail there.</li>
+<li>Results recorded here.</li>
+</ul>
+<p><strong>Exit:</strong> owner sign-off; ADR 0022 Accepted.</p>
+<hr />
+<h2 id="follow-ups-separate-plans">Follow-ups (separate plans)<a class="headerlink" href="#follow-ups-separate-plans" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>The model chooses skills in chat:</strong> list each skill's name and
+  description in the system prompt, and let the model read the body on
+  demand. This is what would make imported Claude skills behave in ppxai as
+  they do in Claude.</li>
+<li><strong>Scripts:</strong> the container tier (T9), or a decision to let chat run a
+  skill's scripts under the existing shell consent.</li>
+<li><strong>Zip input</strong> (the form claude.ai downloads use), with a zip-slip check.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/rcconsult/ppxai" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.sections", "navigation.expand", "navigation.top", "search.highlight", "search.suggest", "content.code.copy", "content.code.annotate"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
