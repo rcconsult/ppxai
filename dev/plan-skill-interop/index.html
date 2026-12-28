@@ -1363,6 +1363,9 @@
 <strong>Status:</strong> Phase 0 ✅ done 2026-12-28: the owner took all six proposals,
 recorded in <a href="../decisions/0022-skills-follow-the-agent-skills-standard/">ADR 0022</a>
 (Proposed until the Phase 4 trial). Phases 1–4 not started; nothing built.
+<strong>Revised 2026-12-28:</strong> <code>allowed-tools</code> now means what it means in Claude,
+per <a href="../decisions/0023-task-tools-pre-approve-not-restrict/">ADR 0023</a>, and
+Q4 changed with it. Phase 1 needs ADR 0023's chokepoint change first.
 <strong>Background:</strong> <a href="../research/2026-12-28-claude-skills-vs-ppxai-skills/">research/2026-12-28-claude-skills-vs-ppxai-skills.md</a>
 (side-by-side of the two formats). Builds on <code>/task</code> T3 (spec files) and T4
 (skills) in <a href="../plan-task-command-sequencing/">plan-task-command-sequencing.md</a>.</p>
@@ -1532,8 +1535,10 @@ skills use them, and existing skills keep working.</p>
 <li><strong>A field set both at top level and in <code>metadata</code> with different values
   refuses the skill</strong> (400 naming the field). The same value in both is
   fine.</li>
-<li><code>allowed-tools</code> is <strong>never</strong> used as a ppxai grant: it pre-approves in
-  Claude, while a ppxai grant restricts. It is reported, not mapped.</li>
+<li><code>allowed-tools</code> and <code>disallowed-tools</code> are read as in Claude (ADR 0023):
+  tools that run without asking, and tools that are never available. Names
+  may be ppxai's or Claude Code's (the table below). <code>Bash</code> entries are
+  dropped with a warning, and unknown names are warned about.</li>
 <li><code>when_to_use</code> and other Claude Code-only keys are ignored with a warning.</li>
 <li>A body over about 5,000 tokens (estimated) gets a warning: ppxai sends the
   whole body as the system prompt of every run, where Claude loads it only
@@ -1552,10 +1557,11 @@ dialect.</p>
    keys.</li>
 <li><strong>Propose the ppxai fields.</strong> Nothing is widened without an explicit
    flag:</li>
-<li><code>ppxai-tools</code>: mapped from <code>allowed-tools</code> when present (table below);
-     otherwise the read-only default <code>read_file list_directory search_files</code>.
-     A <code>Bash</code> entry is reported as blocked, since a shell can't be granted.
-     Write tools taken from <code>allowed-tools</code> are kept and flagged for review.</li>
+<li>Tools: <code>allowed-tools</code> is kept as it is, since ppxai reads it the
+     same way (ADR 0023). No <code>ppxai-tools</code> is written, so tools outside the
+     list ask before first use. <code>--restrict</code> writes <code>ppxai-tools</code> from the
+     mapped <code>allowed-tools</code> for an exclusive list. A <code>Bash</code> entry is
+     reported as blocked, since a shell is never available.</li>
 <li><code>ppxai-network</code>: hosts found in the body, references and scripts are
      listed in the report as suggestions, and written only with
      <code>--accept-network</code>.</li>
@@ -1601,9 +1607,11 @@ dialect.</p>
      (<code>--no-limits-section</code> leaves it out). Claude does not enforce them, so
      prose is the only way to carry them. The report says enforcement was
      lost.</li>
-<li><strong><code>allowed-tools</code></strong> is left out by default: it is experimental and means
-   something different. <code>--target claude-code</code> maps the grant into it as
-   pre-approvals, and restores any <code>claude-code-*</code> keys from <code>metadata</code>.</li>
+<li><strong><code>allowed-tools</code></strong> carries ppxai's allowed list, in Claude Code names
+   where one exists, since both now mean pre-approval (ADR 0023). An
+   exclusive <code>tools</code> list has no Claude equivalent: it goes into <code>metadata</code>
+   as <code>ppxai-tools</code> and into the <code>## Limits</code> prose. <code>--target claude-code</code>
+   restores any <code>claude-code-*</code> keys from <code>metadata</code>.</li>
 <li><strong><code>compatibility</code></strong> says which network hosts the skill needs, if any
    (maximum 500 characters). The report notes that on the Claude API a
    skill has no network.</li>
@@ -1703,9 +1711,9 @@ never guessed.</p>
 <h2 id="security">Security<a class="headerlink" href="#security" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>An imported skill is untrusted content.</strong> The converter reads text and
-  copies files; it runs nothing, never adds a shell, and never widens the
-  grant past read-only or adds hosts without an explicit flag. Its output is
-  a proposal for an operator to review and install.</li>
+  copies files; it runs nothing, never adds a shell, never pre-approves a
+  tool the source didn't, and adds hosts only with an explicit flag. Its
+  output is a proposal for an operator to review and install.</li>
 <li><strong>Paths:</strong> symlinks, absolute paths and <code>..</code> are refused, sizes are capped,
   and a zip-slip check comes with zip input if that is ever added.</li>
 <li><strong><code>skills_dir</code> stays operator-owned.</strong> A skill can't exceed the operator's
@@ -1744,7 +1752,7 @@ never guessed.</p>
 <tr>
 <td>Q4</td>
 <td>Default grant for an imported skill</td>
-<td>✅ Read-only: <code>read_file list_directory search_files</code></td>
+<td>✅ Read-only: <code>read_file list_directory search_files</code>. <strong>Revised 2026-12-28 (ADR 0023):</strong> the skill keeps its <code>allowed-tools</code>; other tools ask; <code>--restrict</code> makes the list exclusive</td>
 </tr>
 <tr>
 <td>Q5</td>
@@ -1768,8 +1776,10 @@ complete.</strong></p>
 <li><strong>Tests:</strong></li>
 <li>A portable skill and its top-level twin load into the same <code>AgentSpec</code>.</li>
 <li>A conflict is refused.</li>
-<li>A Claude skill with no <code>ppxai-*</code> keys loads with no grant, so the request
-    must supply tools (the existing 400 path).</li>
+<li>A Claude skill with no <code>ppxai-*</code> keys runs: its <code>allowed-tools</code> (in
+    Claude Code names) pre-approve the mapped ppxai tools, and other tools
+    ask (ADR 0023).</li>
+<li><code>Bash</code> in <code>allowed-tools</code> never makes a shell available.</li>
 <li>The six standard keys never reach the spec as run fields.</li>
 <li>Each rule is mutation-checked.</li>
 <li><strong>Docs:</strong> the skills section of the <code>/task</code> docs; a CHANGELOG entry.</li>

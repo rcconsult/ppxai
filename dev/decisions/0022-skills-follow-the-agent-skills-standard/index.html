@@ -1246,13 +1246,17 @@
 <ul>
 <li><strong>Status:</strong> Proposed 2026-12-28. The owner decided all six Phase 0
   questions the same day, each as proposed in the plan. Accepted after the
-  Phase 4 owner trial.</li>
+  Phase 4 owner trial. <strong>Revised 2026-12-28:</strong> points 2 and 4 follow
+  <a href="../0023-task-tools-pre-approve-not-restrict/">ADR 0023</a>, so ppxai reads
+  <code>allowed-tools</code> as Claude does (pre-approval) instead of ignoring it, and
+  an imported skill is no longer limited to read-only tools.</li>
 <li><strong>Deciders:</strong> owner</li>
 <li><strong>Target:</strong> not set. Phases 1–3 only add things, so they can ship in any
   release.</li>
 <li><strong>Plan:</strong> <a href="../../plan-skill-interop/"><code>../plan-skill-interop.md</code></a></li>
 <li><strong>Background:</strong> <a href="../../research/2026-12-28-claude-skills-vs-ppxai-skills/"><code>../research/2026-12-28-claude-skills-vs-ppxai-skills.md</code></a></li>
-<li><strong>Related:</strong> ADR 0003 (agent platform; T9 container tier deferred),
+<li><strong>Related:</strong> ADR 0023 (<code>/task</code> tools are pre-approved, not restricted),
+  ADR 0003 (agent platform; T9 container tier deferred),
   ADR 0007 (commands are declared once in <code>CommandSpec</code>), ADR 0011 (the
   <code>/task</code> family), ADR 0021 (the terminal apps are retired in v1.20.0),
   <code>docs/plan-task-command-sequencing.md</code> T3 (spec files) and T4 (skills).</li>
@@ -1360,8 +1364,11 @@ Claude, or a ppxai skill shared with Claude users.</p>
 <li><strong>Today's top-level fields keep working.</strong> A field set both at top
      level and in <code>metadata</code> with different values <strong>refuses the skill</strong>
      (400 naming the field); the same value in both is fine.</li>
-<li><code>allowed-tools</code> is <strong>never</strong> a ppxai grant, because it means the
-     opposite: pre-approval, not restriction.</li>
+<li><code>allowed-tools</code> and <code>disallowed-tools</code> mean what they mean in Claude:
+     tools that run without asking, and tools that are never available
+     (ADR 0023). They may name ppxai tools or Claude Code tools (mapped,
+     <code>Read</code> → <code>read_file</code> and so on). <code>ppxai-tools</code> stays the exclusive
+     list.</li>
 <li>
 <p>Warnings, not errors:</p>
 <ul>
@@ -1389,11 +1396,12 @@ Claude, or a ppxai skill shared with Claude users.</p>
      <code>export</code>, declared once in <code>CommandSpec</code>. There is no separate script.</p>
 </li>
 <li>
-<p><strong>Importing never widens anything.</strong></p>
+<p><strong>Importing never widens anything on its own.</strong></p>
 </li>
-<li>An imported skill gets the read-only grant
-     <code>read_file list_directory search_files</code>, unless its <code>allowed-tools</code>
-     maps to more. Write tools taken that way are flagged for review.</li>
+<li>An imported skill keeps its <code>allowed-tools</code>, so it pre-approves in
+     ppxai exactly what it pre-approves in Claude, and any other tool asks
+     before its first use (ADR 0023). No exclusive <code>ppxai-tools</code> list is
+     written unless <code>--restrict</code> is given.</li>
 <li>A shell is never granted; <code>Bash</code> entries are reported as blocked.</li>
 <li>Hosts found in a skill are suggestions, written only with
      <code>--accept-network</code>.</li>
@@ -1420,7 +1428,8 @@ Claude, or a ppxai skill shared with Claude users.</p>
 <li>No new trust is added:</li>
 <li>The grant, egress list and budget are still enforced by <code>/task</code> under
     the operator's ceiling.</li>
-<li>An imported skill starts read-only.</li>
+<li>An imported skill pre-approves only what its <code>allowed-tools</code> lists;
+    anything else waits for a human (ADR 0023).</li>
 <li><code>skills_dir</code> stays the operator's.</li>
 <li><strong>Costs:</strong></li>
 <li>Lists and budgets are encoded as strings, because <code>metadata</code> takes
@@ -1460,7 +1469,8 @@ Claude, or a ppxai skill shared with Claude users.</p>
   standard allows string values only.</li>
 <li><strong>Using <code>allowed-tools</code> as the ppxai grant.</strong> It reads the field backwards:
   Claude pre-approves the listed tools and still allows others with
-  permission, while ppxai allows only the listed ones.</li>
+  permission, while a ppxai <code>tools</code> list allows only the listed ones.
+  ADR 0023 instead gives ppxai Claude's meaning.</li>
 <li><strong>Import only.</strong> It is simpler, but it leaves ppxai skills unusable by
   Claude users.</li>
 <li><strong>Copying Claude's model-chosen skills into chat now.</strong> That is a larger

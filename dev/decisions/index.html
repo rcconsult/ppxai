@@ -1309,10 +1309,15 @@
 <td>Skills follow the Agent Skills standard (one portable <code>SKILL.md</code>; claude2ppxai and ppxai2claude converters)</td>
 <td>📝 Proposed 2026-12-28 — owner decided Phase 0 (all six as proposed), not implemented; ppxai's run fields go in <code>metadata</code> as <code>ppxai-*</code> strings, top-level fields still read, a conflict refuses the skill, <code>allowed-tools</code> never a grant, imports start read-only, <code>/skill ls·check·import·export</code>; Accepted after the Phase 4 trial. Plan: <a href="../plan-skill-interop/"><code>../plan-skill-interop.md</code></a></td>
 </tr>
+<tr>
+<td><a href="0023-task-tools-pre-approve-not-restrict/">0023</a></td>
+<td><code>/task</code> tools are pre-approved, not restricted (Claude's <code>allowed-tools</code> meaning)</td>
+<td>📝 Proposed 2026-12-28 — not implemented; with no <code>tools</code> list a run may use every non-shell tool under a new <code>execution.task.tool_ceiling</code>, read-only tools never ask, other tools park in <code>waiting{consent}</code> on first use and an approval lasts the run, <code>disallowed_tools</code> always wins, sub-agents inherit the parent's lists and approvals, <code>execution.task.consent.unlisted_tools: ask|deny</code>; <code>tools</code> keeps its exclusive meaning. Amends 0022 points 2 and 4</td>
+</tr>
 </tbody>
 </table>
-<p>Records 0001–0018 and 0020 are accepted and implemented (0013 shipped in v1.19.4; 0016, 0017, 0018 and 0020 are implemented on <code>feature/v1.19.5</code>, unreleased); 0019 is accepted, implementation in progress; 0021 is accepted, not started; 0022 is proposed (Phase 0 decided), not started.
-Numbering is sequential — the next record is <code>0023</code>.</p>
+<p>Records 0001–0018 and 0020 are accepted and implemented (0013 shipped in v1.19.4; 0016, 0017, 0018 and 0020 are implemented on <code>feature/v1.19.5</code>, unreleased); 0019 is accepted, implementation in progress; 0021 is accepted, not started; 0022 and 0023 are proposed, not started.
+Numbering is sequential — the next record is <code>0024</code>.</p>
 <h2 id="about-these-records">About these records<a class="headerlink" href="#about-these-records" title="Permanent link">&para;</a></h2>
 <p>Short, dated records of architecture decisions where the chosen
 option is non-obvious or where we deliberately deferred a "proper"
