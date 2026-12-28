@@ -1304,10 +1304,15 @@
 <td>Retire the terminal apps (<code>ppxai</code>, <code>ppxaide</code>)</td>
 <td>✅ Accepted 2026-12-27, not implemented — both removed in v1.20.0 and frozen until then; server, web app, desktop launcher, VS Code extension, <code>/v1</code> and <code>EngineClient</code> stay; chat without a desktop is given up</td>
 </tr>
+<tr>
+<td><a href="0022-skills-follow-the-agent-skills-standard/">0022</a></td>
+<td>Skills follow the Agent Skills standard (one portable <code>SKILL.md</code>; claude2ppxai and ppxai2claude converters)</td>
+<td>📝 Proposed 2026-12-28 — owner decided Phase 0 (all six as proposed), not implemented; ppxai's run fields go in <code>metadata</code> as <code>ppxai-*</code> strings, top-level fields still read, a conflict refuses the skill, <code>allowed-tools</code> never a grant, imports start read-only, <code>/skill ls·check·import·export</code>; Accepted after the Phase 4 trial. Plan: <a href="../plan-skill-interop/"><code>../plan-skill-interop.md</code></a></td>
+</tr>
 </tbody>
 </table>
-<p>Records 0001–0018 and 0020 are accepted and implemented (0013 shipped in v1.19.4; 0016, 0017, 0018 and 0020 are implemented on <code>feature/v1.19.5</code>, unreleased); 0019 is accepted, implementation in progress; 0021 is accepted, not started.
-Numbering is sequential — the next record is <code>0022</code>.</p>
+<p>Records 0001–0018 and 0020 are accepted and implemented (0013 shipped in v1.19.4; 0016, 0017, 0018 and 0020 are implemented on <code>feature/v1.19.5</code>, unreleased); 0019 is accepted, implementation in progress; 0021 is accepted, not started; 0022 is proposed (Phase 0 decided), not started.
+Numbering is sequential — the next record is <code>0023</code>.</p>
 <h2 id="about-these-records">About these records<a class="headerlink" href="#about-these-records" title="Permanent link">&para;</a></h2>
 <p>Short, dated records of architecture decisions where the chosen
 option is non-obvious or where we deliberately deferred a "proper"

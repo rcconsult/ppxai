@@ -1360,8 +1360,9 @@
 
 <h1 id="plan-claude-ppxai-skill-interop-claude2ppxai-ppxai2claude">Plan — Claude ⇄ ppxai skill interop (claude2ppxai, ppxai2claude)<a class="headerlink" href="#plan-claude-ppxai-skill-interop-claude2ppxai-ppxai2claude" title="Permanent link">&para;</a></h1>
 <p><strong>Date:</strong> 2026-12-28
-<strong>Status:</strong> Proposed. Nothing built. Phase 0 needs the owner's answers, and
-the design wants an ADR (0022, written in Phase 0) before code.
+<strong>Status:</strong> Phase 0 ✅ done 2026-12-28: the owner took all six proposals,
+recorded in <a href="../decisions/0022-skills-follow-the-agent-skills-standard/">ADR 0022</a>
+(Proposed until the Phase 4 trial). Phases 1–4 not started; nothing built.
 <strong>Background:</strong> <a href="../research/2026-12-28-claude-skills-vs-ppxai-skills/">research/2026-12-28-claude-skills-vs-ppxai-skills.md</a>
 (side-by-side of the two formats). Builds on <code>/task</code> T3 (spec files) and T4
 (skills) in <a href="../plan-task-command-sequencing/">plan-task-command-sequencing.md</a>.</p>
@@ -1721,43 +1722,44 @@ never guessed.</p>
 <tr>
 <th>#</th>
 <th>Question</th>
-<th>Proposal</th>
+<th>Decided 2026-12-28 (owner, as proposed)</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Q1</td>
 <td>Where ppxai fields travel in a portable skill</td>
-<td><code>metadata</code> <code>ppxai-*</code> strings (above), not top-level keys or a sidecar</td>
+<td>✅ <code>metadata</code> <code>ppxai-*</code> strings (above), not top-level keys or a sidecar</td>
 </tr>
 <tr>
 <td>Q2</td>
 <td>A field in both places with different values</td>
-<td>Refuse the skill and name the field</td>
+<td>✅ Refuse the skill and name the field</td>
 </tr>
 <tr>
 <td>Q3</td>
 <td>Surface</td>
-<td><code>/skill ls·check·import·export</code> in all clients; an extra <code>scripts/skill-convert.py</code> only if wanted (it would need PyYAML, so <code>uv run</code>)</td>
+<td>✅ <code>/skill ls·check·import·export</code> in all clients; no separate script</td>
 </tr>
 <tr>
 <td>Q4</td>
 <td>Default grant for an imported skill</td>
-<td>Read-only: <code>read_file list_directory search_files</code></td>
+<td>✅ Read-only: <code>read_file list_directory search_files</code></td>
 </tr>
 <tr>
 <td>Q5</td>
 <td>Claude Code-only keys on import</td>
-<td>Move into <code>metadata</code> as <code>claude-code-*</code>, restorable on export</td>
+<td>✅ Move into <code>metadata</code> as <code>claude-code-*</code>, restorable on export</td>
 </tr>
 <tr>
 <td>Q6</td>
 <td>Record</td>
-<td>ADR 0022 "Skills follow the Agent Skills standard" (Proposed), for the owner to accept</td>
+<td>✅ <a href="../decisions/0022-skills-follow-the-agent-skills-standard/">ADR 0022</a> "Skills follow the Agent Skills standard", Proposed until Phase 4</td>
 </tr>
 </tbody>
 </table>
-<p><strong>Exit:</strong> ADR 0022 written with the answers, still Proposed.</p>
+<p><strong>Exit:</strong> ADR 0022 written with the answers, still Proposed. <strong>Phase 0 is
+complete.</strong></p>
 <h2 id="phase-1-ppxai-reads-the-portable-form-size-s">Phase 1 — ppxai reads the portable form (size S)<a class="headerlink" href="#phase-1-ppxai-reads-the-portable-form-size-s" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>agent_spec.py</code>: <code>name</code> and <code>description</code> fields; <code>ppxai-*</code> metadata
