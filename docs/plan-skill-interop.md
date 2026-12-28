@@ -1,8 +1,9 @@
 # Plan — Claude ⇄ ppxai skill interop (claude2ppxai, ppxai2claude)
 
 **Date:** 2026-12-28
-**Status:** Proposed. Nothing built. Phase 0 needs the owner's answers, and
-the design wants an ADR (0022, written in Phase 0) before code.
+**Status:** Phase 0 ✅ done 2026-12-28: the owner took all six proposals,
+recorded in [ADR 0022](decisions/0022-skills-follow-the-agent-skills-standard.md)
+(Proposed until the Phase 4 trial). Phases 1–4 not started; nothing built.
 **Background:** [research/2026-12-28-claude-skills-vs-ppxai-skills.md](research/2026-12-28-claude-skills-vs-ppxai-skills.md)
 (side-by-side of the two formats). Builds on `/task` T3 (spec files) and T4
 (skills) in [plan-task-command-sequencing.md](plan-task-command-sequencing.md).
@@ -286,16 +287,17 @@ never guessed.
 
 ## Phase 0 — Decisions (no code)
 
-| # | Question | Proposal |
+| # | Question | Decided 2026-12-28 (owner, as proposed) |
 |---|---|---|
-| Q1 | Where ppxai fields travel in a portable skill | `metadata` `ppxai-*` strings (above), not top-level keys or a sidecar |
-| Q2 | A field in both places with different values | Refuse the skill and name the field |
-| Q3 | Surface | `/skill ls·check·import·export` in all clients; an extra `scripts/skill-convert.py` only if wanted (it would need PyYAML, so `uv run`) |
-| Q4 | Default grant for an imported skill | Read-only: `read_file list_directory search_files` |
-| Q5 | Claude Code-only keys on import | Move into `metadata` as `claude-code-*`, restorable on export |
-| Q6 | Record | ADR 0022 "Skills follow the Agent Skills standard" (Proposed), for the owner to accept |
+| Q1 | Where ppxai fields travel in a portable skill | ✅ `metadata` `ppxai-*` strings (above), not top-level keys or a sidecar |
+| Q2 | A field in both places with different values | ✅ Refuse the skill and name the field |
+| Q3 | Surface | ✅ `/skill ls·check·import·export` in all clients; no separate script |
+| Q4 | Default grant for an imported skill | ✅ Read-only: `read_file list_directory search_files` |
+| Q5 | Claude Code-only keys on import | ✅ Move into `metadata` as `claude-code-*`, restorable on export |
+| Q6 | Record | ✅ [ADR 0022](decisions/0022-skills-follow-the-agent-skills-standard.md) "Skills follow the Agent Skills standard", Proposed until Phase 4 |
 
-**Exit:** ADR 0022 written with the answers, still Proposed.
+**Exit:** ADR 0022 written with the answers, still Proposed. **Phase 0 is
+complete.**
 
 ## Phase 1 — ppxai reads the portable form (size S)
 
