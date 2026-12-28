@@ -17,6 +17,7 @@ routing logic that the Rich TUI already has.
 import base64
 import json
 import re
+from contextlib import aclosing
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -31,7 +32,11 @@ from ...engine.provider_ops import ModelSwitchInFlightError
 from ...engine.types import Event, EventType
 from ..models import ChatRequest, CodingTaskRequest
 from ..state import Session, get_session
-from ..streaming import sse_coding_task_generator, sse_event_generator
+from ..streaming import (
+    ClosingStreamingResponse,
+    sse_coding_task_generator,
+    sse_event_generator,
+)
 
 logger = get_logger("server")
 
@@ -460,14 +465,19 @@ async def chat(
         # Wrap generator to ensure lock is held during streaming
         async def locked_generator():
             """Generator that streams events while holding the lock."""
-            async for event in sse_event_generator(
+            # aclosing: closing this generator closes the SSE generator too,
+            # which stops the engine (`async for` alone would leave it open).
+            async with aclosing(sse_event_generator(
                 chat_payload, s.engine, s.id, request=raw_request,
                 attachment_refs=attachment_refs, typed_text=request.message,
-            ):
-                yield event
+            )) as events:
+                async for event in events:
+                    yield event
             logger.info(f"Chat request completed for session {s.id} - releasing lock")
 
-        return StreamingResponse(
+        # Closes the generator even when the client leaves mid-send, so a
+        # Stop never leaves `is_streaming` set (POST /models would 409).
+        return ClosingStreamingResponse(
             locked_generator(),
             media_type="text/event-stream",
             headers={

@@ -7,12 +7,74 @@ import json
 import traceback
 from collections.abc import AsyncGenerator
 
+import anyio
 from fastapi import Request
+from starlette.responses import StreamingResponse
+from starlette.types import Receive, Scope, Send
 
 from ..common.logger import get_logger
 from ..engine import EngineClient, EventType
 
 logger = get_logger("server")
+
+# How long a stream that ended early waits for `engine.chat()` to stop.
+# Bounded, so a tool that ignores cancellation cannot hold the response
+# task forever.
+ENGINE_STOP_TIMEOUT = 10.0
+
+
+async def _stop_engine_chat(engine_iter, pending_next, session_id: str) -> None:
+    """Stop `engine.chat()` when the SSE stream ends before the engine does.
+
+    The web Stop button POSTs /interrupt and then aborts the fetch.
+    Starlette notices the disconnect and cancels the response task from
+    outside, so the B11 poll below never sees it. Before this, nothing
+    closed the engine's generator: `chat()`'s `finally` never ran,
+    `is_streaming` stayed True, and POST /models answered 409 "A response
+    is still in progress" until garbage collection finalized the
+    abandoned generator (seen live 2026-12-28, ~30 s after a Stop).
+
+    Cancels the engine's in-flight step, if any, then closes the
+    generator, which runs `chat()`'s `finally`. Shielded: Starlette
+    cancels through an anyio cancel scope, which would otherwise cancel
+    every await here too.
+    """
+    with anyio.move_on_after(ENGINE_STOP_TIMEOUT, shield=True) as scope:
+        if pending_next is not None:
+            if not pending_next.done():
+                pending_next.cancel()
+            await asyncio.wait({pending_next})
+            if not pending_next.cancelled():
+                pending_next.exception()  # mark retrieved, so asyncio logs nothing
+        try:
+            await engine_iter.aclose()
+        except Exception as e:
+            logger.warning(f"Closing the engine stream failed (session={session_id}): {e}")
+    if scope.cancelled_caught:
+        logger.warning(
+            f"Engine did not stop within {ENGINE_STOP_TIMEOUT:g}s after the "
+            f"stream ended (session={session_id})"
+        )
+
+
+class ClosingStreamingResponse(StreamingResponse):
+    """A StreamingResponse that always closes its body generator.
+
+    When the client goes away while a chunk is being sent, Starlette
+    cancels the send and leaves the body generator suspended at its
+    `yield`, so the generator's `finally` blocks run only when garbage
+    collection gets to it. Closing it here runs them at once; for
+    `sse_event_generator` that is what stops `engine.chat()`.
+    """
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            aclose = getattr(self.body_iterator, "aclose", None)
+            if aclose is not None:
+                with anyio.CancelScope(shield=True):
+                    await aclose()
 
 
 async def sse_event_generator(prompt, engine: EngineClient, session_id: str = "default", request: Request = None, attachment_refs=None, typed_text: str | None = None) -> AsyncGenerator[str, None]:
@@ -50,6 +112,9 @@ async def sse_event_generator(prompt, engine: EngineClient, session_id: str = "d
     else:
         logger.log_user_message(str(prompt)[:200])
 
+    engine_iter = None
+    pending_next = None  # asyncio.Task for the next engine event
+    engine_finished = False  # engine.chat() ran to its end
     try:
         # v1.16.0: Use racing iterator to poll consent queue while engine is blocked.
         # The engine generator suspends during consent (await Future), so `async for`
@@ -57,7 +122,6 @@ async def sse_event_generator(prompt, engine: EngineClient, session_id: str = "d
         engine_iter = engine.chat(
             prompt, attachment_refs=attachment_refs, typed_text=typed_text).__aiter__()
         engine_done = False
-        pending_next = None  # asyncio.Task for the next engine event
         last_event_time = asyncio.get_event_loop().time()
         KEEPALIVE_INTERVAL = 5  # seconds — must be shorter than client heartbeat (15s) to prevent false disconnects
 
@@ -121,7 +185,8 @@ async def sse_event_generator(prompt, engine: EngineClient, session_id: str = "d
                 event = pending_next.result()
                 pending_next = None
             except StopAsyncIteration:
-                engine_done = True
+                engine_done = engine_finished = True
+                pending_next = None
                 break
 
             # Drain side-channel queue one more time (event may have been queued just before yield)
@@ -184,6 +249,11 @@ async def sse_event_generator(prompt, engine: EngineClient, session_id: str = "d
                 )
             except Exception as cleanup_error:
                 logger.error(f"Session cleanup failed: {cleanup_error}")
+    finally:
+        # However the stream ended (client gone, cancelled, error), the
+        # engine must not be left running with `is_streaming` set.
+        if engine_iter is not None and not engine_finished:
+            await _stop_engine_chat(engine_iter, pending_next, session_id)
 
     # Auto-save usage and session to persistent storage after each chat
     # This ensures usage is never lost even if server crashes
