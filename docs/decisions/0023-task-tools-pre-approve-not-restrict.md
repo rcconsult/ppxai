@@ -1,8 +1,8 @@
 # ADR 0023: `/task` tools are pre-approved, not restricted
 
-- **Status:** Proposed 2026-12-28 (owner asked for it the same day). Not
-  implemented. The questions under "Open for the owner" are answered before
-  Accepted.
+- **Status:** Accepted 2026-12-28 (owner). Not implemented. Proposed and
+  accepted the same day, after the owner answered O1–O5, all as proposed
+  (see "Decided by the owner").
 - **Deciders:** owner
 - **Target:** not set.
 - **Amends:** ADR 0022 (Proposed): its points 2 and 4 about `allowed-tools`
@@ -206,15 +206,15 @@ impractical, and wants ppxai to read `allowed-tools` the way Claude does.
   pattern-match, and three lists cover the tools ppxai has. Revisit if
   argument-level rules are ever needed.
 
-## Open for the owner
+## Decided by the owner (2026-12-28)
 
-| # | Question | Proposal |
+| # | Question | Answer (all as proposed) |
 |---|---|---|
-| O1 | Which tools never ask | `read_file`, `list_directory`, `search_files`, `get_datetime`, `calculator` |
-| O2 | How long an approval lasts | The rest of the run, for that tool |
-| O3 | Where a sub-agent's ask is answered | On the child's own run id; the parent waits |
-| O4 | `/task` flag names | `--allow` and `--disallow`, next to `--tools` |
-| O5 | Default `execution.task.tool_ceiling` | Every registered non-shell tool |
+| O1 | Which tools never ask | ✅ `read_file`, `list_directory`, `search_files`, `get_datetime`, `calculator` |
+| O2 | How long an approval lasts | ✅ The rest of the run, for that tool |
+| O3 | Where a sub-agent's ask is answered | ✅ On the child's own run id; the parent waits |
+| O4 | `/task` flag names | ✅ `--allow` and `--disallow`, next to `--tools` |
+| O5 | Default `execution.task.tool_ceiling` | ✅ Every registered non-shell tool |
 
 ## Triggers to revisit
 
